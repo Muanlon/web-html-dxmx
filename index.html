@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="theme-color" content="#08131f">
+  <title>地心冒险 · 初版 Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">CA</span><div><b>地心冒险</b><small>CORE ADVENTURE · V0.1</small></div></div>
+      <div class="top-actions">
+        <button data-panel="missions">任务</button>
+        <button data-panel="inventory">背包</button>
+        <button data-panel="forge">锻造</button>
+        <button data-panel="talents">天赋</button>
+        <button data-panel="codex">图鉴</button>
+        <button id="saveBtn">保存</button>
+      </div>
+    </header>
+
+    <section class="game-wrap">
+      <canvas id="game" width="960" height="540" aria-label="地心冒险游戏画面"></canvas>
+      <div class="hud">
+        <div class="bars">
+          <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
+          <div class="hud-row"><span>LV</span><div class="bar xp"><i id="xpBar"></i></div><b id="levelText">1</b></div>
+        </div>
+        <div class="hud-meta"><b id="zoneText">地表营地</b><span id="weaponText">雾钢长剑 · 无属性</span></div>
+        <div class="resources"><span>暗铁 <b id="ironText">0</b></span><span>孢子 <b id="sporeText">0</b></span><span>晶核 <b id="coreText">0</b></span></div>
+      </div>
+      <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
+      <div id="toast" class="toast"></div>
+      <div id="prompt" class="prompt hidden">按 E 互动</div>
+
+      <div id="startScreen" class="cover">
+        <div class="cover-card">
+          <p class="eyebrow">BROWSER PLAYABLE DEMO</p>
+          <h1>向地心而行，<br><em>让荒芜重新生长。</em></h1>
+          <p>完成一次从营地出发、击败精英、激活补给点、挑战区域首领并解放腐根林地的核心循环。</p>
+          <button id="startBtn" class="primary">开始探索</button>
+          <button id="resetBtn" class="ghost">清除存档</button>
+          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · 1–4 技能 · E 互动</small>
+        </div>
+      </div>
+
+      <div class="skill-dock" aria-label="战斗操作">
+        <button id="autoBtn" class="auto"><small>AUTO</small><b>自动战斗</b></button>
+        <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
+        <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
+        <button class="skill" data-skill="0"><kbd>1</kbd><b>裂空</b><span></span></button>
+        <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
+        <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
+        <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
+      </div>
+    </section>
+
+    <footer class="statusbar"><span id="objective">目标：从营地进入腐根林地</span><span>初版 Demo · 数据保存于本机浏览器</span></footer>
+  </main>
+
+  <dialog id="panel">
+    <div class="panel-head"><div><small id="panelKicker">FIELD SYSTEM</small><h2 id="panelTitle">系统</h2></div><button id="closePanel" aria-label="关闭">×</button></div>
+    <div id="panelBody" class="panel-body"></div>
+  </dialog>
+
+  <script src="game.js"></script>
+</body>
+</html>
