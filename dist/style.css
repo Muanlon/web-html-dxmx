@@ -1,7 +1,7 @@
 :root{--line:rgba(150,233,192,.23);--panel:rgba(5,15,21,.96)}
 body{background:radial-gradient(circle at 50% -20%,#1c4d4d,#07151d 54%,#02070b)}
 .game-wrap{border-color:rgba(128,237,191,.36);box-shadow:0 30px 90px rgba(0,0,0,.58),0 0 42px rgba(43,193,147,.08)}
-.cover{background:linear-gradient(90deg,rgba(2,9,13,.95) 0%,rgba(3,12,17,.78) 46%,rgba(3,10,14,.18) 74%),url('assets/map-bg-v3.png') center/cover no-repeat}
+.cover{background:linear-gradient(90deg,rgba(2,9,13,.95) 0%,rgba(3,12,17,.78) 46%,rgba(3,10,14,.18) 74%),url('assets/bg-far-v4.png') center/cover no-repeat}
 .cover:after{border-color:rgba(128,244,196,.24);box-shadow:0 0 110px rgba(49,222,159,.28),inset 0 0 80px rgba(43,193,147,.14)}
 .cover h1{text-shadow:0 5px 28px #000}
 .cover-card{width:min(620px,84%);margin-right:28%}
