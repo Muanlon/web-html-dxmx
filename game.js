@@ -196,10 +196,10 @@
     if(state.zone==='boss'&&state.bossDefeated&&player.x<170){enterZone('forest',3300);return;}
   }
 
-  function selectAutoTarget(exclude=null){
+  function selectAutoTarget(exclude=null,samePlatform=false){
     const start=clamp(player.platformId,0,platforms().length-1);
-    return enemies.filter(e=>!e.dead&&e!==exclude).sort((a,b)=>{
-      const score=e=>(e.platformId===start?0:(platformPath(start,e.platformId).length||20)*420)+Math.abs(e.x-player.x);
+    return enemies.filter(e=>!e.dead&&e!==exclude&&(!samePlatform||e.platformId===start)&&(e.platformId===start||platformPath(start,e.platformId).length)).sort((a,b)=>{
+      const score=e=>(e.platformId===start?0:platformPath(start,e.platformId).length*420)+Math.abs(e.x-player.x);
       return score(a)-score(b);
     })[0]||null;
   }
@@ -224,9 +224,10 @@
   }
 
   function tryAutoEvade(target){
-    if(!player.onGround||player.dash>0||player.dashCd>0)return false;const start=clamp(player.platformId,0,platforms().length-1),p=platforms()[start],pc=player.x+player.w/2,tc=target.x+target.w/2,toward=Math.sign(tc-pc)||player.dir,retreat=-toward,travel=132,room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);
+    const contactGap=Math.max(0,Math.max(player.x,target.x)-Math.min(player.x+player.w,target.x+target.w));
+    if(contactGap>3||!player.onGround||player.dash>0||player.dashCd>0)return false;const start=clamp(player.platformId,0,platforms().length-1),p=platforms()[start],pc=player.x+player.w/2,tc=target.x+target.w/2,toward=Math.sign(tc-pc)||player.dir,retreat=-toward,travel=132,room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);
     const blocked=enemies.some(e=>e!==target&&!e.dead&&e.platformId===start&&((e.x+e.w/2-pc)*retreat)>-8&&((e.x+e.w/2-pc)*retreat)<travel+38);if(room<travel||blocked)return false;
-    if(!doDodge(retreat))return false;player.dashCd=1.15;player.dir=toward;return true;
+    if(!doDodge(retreat))return false;player.dashCd=2.8;player.dir=toward;return true;
   }
   function autoDirection(target){
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
@@ -235,10 +236,9 @@
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformPath(start,goal);
     if(start===goal){
       const d=targetCenter-playerCenter,abs=Math.abs(d),weapon=weaponData[state.weapon],toward=Math.sign(d)||player.dir;
-      if(abs<weapon.preferred){player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=weapon.range*.92){player.autoTargetTime=0;doAttack();return 0;}}
-      player.dir=toward;if(abs<=weapon.range*.92){player.autoTargetTime=0;doAttack();return 0;}return toward;
+      player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=weapon.range*.92){player.autoTargetTime=0;doAttack();return 0;}return toward;
     }
-    if(path.length<2)return Math.sign(targetCenter-playerCenter);
+    if(path.length<2)return 0;
     const from=platforms()[start],to=platforms()[path[1]];
     if(to.y<from.y){
       const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,airDir=Math.sign(platformCenter(to)-playerCenter)||player.dir;
@@ -257,7 +257,12 @@
     player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);player.coyote=player.onGround ? .11 : Math.max(0,player.coyote-dt);
     if(state.auto&&state.zone!=='camp'&&!manualMove){
       if(!player.autoTarget||player.autoTarget.dead||!enemies.includes(player.autoTarget)){player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
-      else if((player.autoTargetTime+=dt)>=.8){const next=selectAutoTarget(player.autoTarget);if(next)player.autoTarget=next;player.autoTargetTime=0;}
+      else{
+        const start=clamp(player.platformId,0,platforms().length-1),goal=player.autoTarget.platformId;
+        if(start!==goal){player.autoTargetTime=0;if(!platformPath(start,goal).length)player.autoTarget=selectAutoTarget(player.autoTarget);}
+        else if(Math.abs(player.autoTarget.x+player.autoTarget.w/2-player.x-player.w/2)<=weaponData[state.weapon].range*.92)player.autoTargetTime=0;
+        else if((player.autoTargetTime+=dt)>=.8){const next=selectAutoTarget(player.autoTarget,true);if(next)player.autoTarget=next;player.autoTargetTime=0;}
+      }
       if(player.autoTarget)desiredMove=autoDirection(player.autoTarget);
     }
     if(player.dash>0){player.dash-=dt;player.vx=player.dashDir*520;}
