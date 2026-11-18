@@ -27,7 +27,7 @@
   const art = {
     far:loadArt('assets/bg-far-v4.png'), mid:loadArt('assets/bg-mid-v4.png'), near:loadArt('assets/bg-near-v4.png'),
     ground:loadArt('assets/ground-tile-v4.png'), platform:loadArt('assets/platform-v3.png'),
-    hero:loadArt('assets/hero-sheet-v5.png'),staffHero:loadArt('assets/hero-staff-v6.png'),bowHero:loadArt('assets/hero-bow-v6.png'),enemy:loadArt('assets/enemy-sheet-v4.png'), boss:loadArt('assets/boss-v3.png')
+    hero:loadArt('assets/hero-sheet-v7.png'),staffHero:loadArt('assets/hero-staff-v7.png'),bowHero:loadArt('assets/hero-bow-v7.png'),enemy:loadArt('assets/enemy-sheet-v4.png'), boss:loadArt('assets/boss-v3.png')
   };
   const zonePlatforms = {
     camp:[{x:-40,y:452,w:1040,h:120,kind:'ground'}],
