@@ -13,12 +13,11 @@
     <header class="topbar">
       <div class="brand"><span class="brand-mark">CA</span><div><b>地心冒险</b><small>CORE ADVENTURE · V0.1</small></div></div>
       <div class="top-actions">
-        <button data-panel="missions">任务</button>
-        <button data-panel="inventory">背包</button>
-        <button data-panel="forge">锻造</button>
-        <button data-panel="talents">天赋</button>
-        <button data-panel="codex">图鉴</button>
-        <button id="saveBtn">保存</button>
+        <button data-panel="missions"><i>◆</i><span>任务</span></button>
+        <button data-panel="inventory"><i>▦</i><span>背包</span></button>
+        <button data-panel="forge"><i>⚒</i><span>锻造</span></button>
+        <button data-panel="talents"><i>✦</i><span>天赋</span></button>
+        <button data-panel="codex"><i>◉</i><span>图鉴</span></button>
       </div>
     </header>
 
@@ -27,10 +26,10 @@
       <div class="hud">
         <div class="bars">
           <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
-          <div class="hud-row"><span>LV</span><div class="bar xp"><i id="xpBar"></i></div><b id="levelText">1</b></div>
+          <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
         </div>
-        <div class="hud-meta"><b id="zoneText">地表营地</b><span id="weaponText">雾钢长剑 · 无属性</span></div>
-        <div class="resources"><span>暗铁 <b id="ironText">0</b></span><span>孢子 <b id="sporeText">0</b></span><span>晶核 <b id="coreText">0</b></span></div>
+        <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
+        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span></div>
       </div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
       <div id="toast" class="toast"></div>
@@ -55,6 +54,11 @@
         <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
         <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
         <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
+      </div>
+      <div class="xp-dock">
+        <div class="level-badge"><small>LEVEL</small><b id="levelText">1</b></div>
+        <div class="xp-track"><i id="xpBar"></i><span></span><span></span><span></span><span></span></div>
+        <b id="xpText">0 / 35 EXP</b>
       </div>
     </section>
 

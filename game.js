@@ -12,7 +12,7 @@
   const shuffle = (a) => {for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
   const fresh = () => ({
-    level:1,xp:0,maxHp:100,hp:100,attack:14,defense:3,iron:4,spore:2,core:0,
+    level:1,xp:0,maxHp:100,hp:100,maxMp:100,mp:100,attack:14,defense:3,gold:0,iron:4,spore:2,core:0,
     weapon:'sword',element:'none',enhance:0,proficiency:1,talentPoints:1,talents:{power:0,vitality:0,element:0},
     unlockedSkills:1,zone:'camp',checkpoint:false,bossDefeated:false,liberated:false,
     auto:false,blueprints:['雾钢长剑'],codex:{'穴居菇兽':false,'腐化飞蛾':false,'灼根精英':false,'腐根母体':false},
@@ -63,11 +63,13 @@
     boss:{name:'腐根巢穴',sky:'#281f2d',far:'#3b2632',ground:'#20191e'}
   };
   const weaponData = {
-    sword:{name:'雾钢长剑',range:72,color:'#bce9da'},
-    staff:{name:'孢光法杖',range:190,color:'#72e6ff'},
-    bow:{name:'风痕弓',range:270,color:'#f3d879'}
+    sword:{name:'雾钢长剑',range:82,preferred:62,min:42,color:'#bce9da'},
+    staff:{name:'孢光法杖',range:210,preferred:165,min:112,color:'#72e6ff'},
+    bow:{name:'风痕弓',range:290,preferred:235,min:158,color:'#f3d879'}
   };
   const weaponSkills={sword:['裂空','剑潮','旋刃','踏月'],staff:['孢光弹','藤脉爆发','星辉环','闪烁'],bow:['穿云箭','连射','箭雨','后跃射']};
+  const weaponSkillIcons={sword:['◒','≈','⟲','➤'],staff:['✦','♒','⊛','◇'],bow:['➶','≋','☄','↶']};
+  const skillCosts=[12,20,28,36];
   const skillNames=()=>weaponSkills[state.weapon];
 
   function save(show=true){
@@ -79,10 +81,11 @@
   }
   function syncHud(){
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
-    const need=state.level*35; $('#xpBar').style.width=`${100*state.xp/need}%`; $('#levelText').textContent=state.level;
-    $('#zoneText').textContent=maps[state.zone].name; $('#weaponText').textContent=`${weaponData[state.weapon].name} · ${{none:'无属性',fire:'火',wind:'风',thunder:'雷'}[state.element]}`;
-    $('#ironText').textContent=state.iron; $('#sporeText').textContent=state.spore; $('#coreText').textContent=state.core;
-    $$('.skill').forEach((b,i)=>{b.classList.toggle('locked',i>=state.unlockedSkills);b.querySelector('b').textContent=skillNames()[i];});
+    $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
+    const need=state.level*35; $('#xpBar').style.width=`${100*state.xp/need}%`; $('#xpText').textContent=`${Math.floor(state.xp)} / ${need} EXP`; $('#levelText').textContent=state.level;
+    $('#zoneText').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
+    $('#goldText').textContent=state.gold;
+    $$('.skill').forEach((b,i)=>{b.classList.toggle('locked',i>=state.unlockedSkills);b.classList.toggle('no-mana',state.mp<skillCosts[i]);b.querySelector('b').textContent=skillNames()[i];b.dataset.icon=weaponSkillIcons[state.weapon][i];b.title=`${skillNames()[i]} · 消耗 ${skillCosts[i]} MP`;});
     $('#autoBtn').classList.toggle('active',state.auto);
     $('#objective').textContent='目标：'+objective();
   }
@@ -122,7 +125,7 @@
     if(e.dead||e.hit>0)return; e.hp-=amount; e.hit=.16; e.vx=knock;shake=Math.max(shake,e.type==='boss'?7:3);burst(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#f59a74':'#b6ef9e',8);
     if(e.hp<=0){
       e.dead=true; const names={mush:'穴居菇兽',moth:'腐化飞蛾',elite:'灼根精英',boss:'腐根母体'}; state.codex[names[e.type]]=true;
-      const reward={mush:[2,1,12],moth:[1,2,13],elite:[8,5,55],boss:[12,8,130]}[e.type]; state.iron+=reward[0]; state.spore+=reward[1]; gainXp(reward[2]);
+      const reward={mush:[2,1,12,6],moth:[1,2,13,8],elite:[8,5,55,32],boss:[12,8,130,90]}[e.type]; state.iron+=reward[0]; state.spore+=reward[1]; gainXp(reward[2]);spawnGold(e,reward[3]);
       if(e.type==='elite'){state.core+=1; notify('精英已净化 · 获得异星晶核');}
       if(e.type==='boss'){state.core+=3; state.bossDefeated=true; state.questStage=Math.max(state.questStage,3); notify('区域首领已击败！返回补给点'); save(false);}
       else notify(`击败 ${names[e.type]} · 获得材料`);
@@ -133,7 +136,7 @@
     state.xp+=n; state.proficiency+=.35;
     const unlock=clamp(Math.floor(state.proficiency),1,4);
     if(unlock>state.unlockedSkills){state.unlockedSkills=unlock; notify(`武器熟练度提升 · 解锁 ${skillNames()[unlock-1]}`);}
-    while(state.xp>=state.level*35){state.xp-=state.level*35; state.level++; state.maxHp+=12; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);}
+    while(state.xp>=state.level*35){state.xp-=state.level*35; state.level++; state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);}
   }
   function playerHit(amount,from){
     if(player.inv>0||player.dash>0)return; const reduced=Math.max(1,amount-state.defense); state.hp-=reduced; player.inv=.7; player.vx=from<player.x?180:-180;shake=Math.max(shake,6);burst(player.x+15,player.y+20,'#ff7c78',10);
@@ -141,6 +144,7 @@
     syncHud();
   }
   function burst(x,y,color,count){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.8)*180,life:.55+Math.random()*.3,color});}
+  function spawnGold(e,total){const count=clamp(Math.ceil(total/8),1,6),base=Math.floor(total/count),extra=total-base*count;for(let i=0;i<count;i++)drops.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*150,vy:-170-Math.random()*90,value:base+(i===0?extra:0),life:0});}
   function addAttack(spec){attacks.push({...spec,hits:new Set()});}
   function fireProjectile(kind,mult,speed,life,w,h,delay=0,yOffset=0){
     const dir=player.dir,color=weaponData[state.weapon].color,damage=(state.attack+state.enhance*3+state.talents.power*2)*mult;
@@ -158,7 +162,7 @@
   }
   function useSkill(i){
     if(i>=state.unlockedSkills){notify(`熟练度 ${i+1} 解锁 ${skillNames()[i]}`);return;}
-    if(player.skillCd[i]>0)return; const cds=[3,5,7,9];player.skillCd[i]=cds[i];player.attackTime=.42;
+    if(player.skillCd[i]>0)return;if(state.mp<skillCosts[i]){notify(`MP 不足 · 需要 ${skillCosts[i]}`);return;}state.mp-=skillCosts[i]; const cds=[3,5,7,9];player.skillCd[i]=cds[i];player.attackTime=.42;syncHud();
     const damage=state.attack+state.enhance*3;
     if(state.weapon==='sword'){
       if(i===0)doAttack(1.5,160,'cleave');if(i===1){launchWave();launchWave(130);}
@@ -182,7 +186,7 @@
     if(state.zone==='forest'&&player.x>2890&&player.x<3160){
       if(!state.checkpoint){const eliteAlive=enemies.some(e=>e.type==='elite'&&!e.dead);if(eliteAlive){notify('精英领域仍在笼罩，无法激活');return;}state.checkpoint=true;state.questStage=2;notify('补给点已激活 · 进度已保存');save(false);}
       else if(state.bossDefeated&&!state.liberated){state.liberated=true;state.questStage=4;save(false);enterZone('camp');notify('腐根林地已解放 · 生态开始复苏');}
-      else {state.hp=state.maxHp;save(false);notify('生命已恢复，仓库已同步');}
+      else {state.hp=state.maxHp;state.mp=state.maxMp;save(false);notify('生命与魔力已恢复，仓库已同步');}
       syncHud(); return;
     }
     if(state.zone==='forest'&&player.x>3370){if(!state.checkpoint){notify('先激活补给点');return;}enterZone('boss');return;}
@@ -193,7 +197,13 @@
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
     if(!player.onGround)return player.autoAirDir;
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformPath(start,goal);
-    if(start===goal){const d=targetCenter-playerCenter,reach=weaponData[state.weapon].range*.72;player.dir=Math.sign(d)||player.dir;if(Math.abs(d)<=reach){doAttack();return 0;}return Math.sign(d);}
+    if(start===goal){
+      const d=targetCenter-playerCenter,abs=Math.abs(d),weapon=weaponData[state.weapon],toward=Math.sign(d)||player.dir;player.dir=toward;
+      if(abs<=weapon.range*.92)doAttack();
+      if(abs<weapon.preferred){const retreat=-toward,p=platforms()[start],room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);if(room>48)return retreat;}
+      if(abs<=weapon.range*.92)return 0;
+      return toward;
+    }
     if(path.length<2)return Math.sign(targetCenter-playerCenter);
     const from=platforms()[start],to=platforms()[path[1]];
     if(to.y<from.y){
@@ -206,6 +216,7 @@
 
   function update(dt){
     if(!running)return;
+    const oldMp=Math.floor(state.mp);state.mp=Math.min(state.maxMp,state.mp+3.5*dt);if(Math.floor(state.mp)!==oldMp)syncHud();
     const manualMove=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
     let desiredMove=manualMove;
     if(keys['Space']||keys['KeyW']||keys['ArrowUp']){player.jumpBuffer=.12;keys['Space']=keys['KeyW']=keys['ArrowUp']=false;}
@@ -215,7 +226,7 @@
       if(target)desiredMove=autoDirection(target);
     }
     if(player.dash>0){player.dash-=dt;player.vx=player.dir*520;}
-    else{const speed=player.attackTime>0?185:240;player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(desiredMove)player.dir=desiredMove;}
+    else{const speed=player.attackTime>0?185:240;player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(desiredMove&&(!state.auto||manualMove))player.dir=desiredMove;}
     if(player.jumpBuffer>0&&player.coyote>0){player.vy=-480;player.onGround=false;player.coyote=0;player.jumpBuffer=0;}
     const previousBottom=player.y+player.h;
     player.vy+=900*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,20,state.zone==='camp'?900:zoneWidth-player.w-15);
@@ -243,9 +254,10 @@
       e.vx*=Math.pow(.45,dt);e.x+=e.vx*dt;
       if(e.x<=e.minX||e.x>=e.maxX){e.x=clamp(e.x,e.minX,e.maxX);e.vx*=-.65;e.dir=e.vx<0?-1:1;}
     });
-    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);damageEnemy(e,a.damage,a.dir*13);e.hit=.1;}});});attacks=attacks.filter(a=>a.life>0);
+    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);damageEnemy(e,a.damage,a.dir*13);e.hit=.1;effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:a.dir,kind:a.kind==='arrow'||a.kind==='pierce'?'impactPierce':a.kind==='orb'||a.kind==='orbBig'||a.kind==='nova'?'impactMagic':'impactSlash',life:.34,maxLife:.34,color:a.color});}});});attacks=attacks.filter(a=>a.life>0);
     effects.forEach(f=>f.life-=dt);effects=effects.filter(f=>f.life>0);shake=Math.max(0,shake-dt*24);
     particles.forEach(p=>{p.life-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});particles=particles.filter(p=>p.life>0);
+    drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life>.45&&dist<230){d.vx+=dx*dt*9;d.vy+=dy*dt*9;}else d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.28;}if(dist<26){d.picked=true;state.gold+=d.value;burst(d.x,d.y,'#ffd55d',5);syncHud();}});drops=drops.filter(d=>!d.picked);
     enemies=enemies.filter(e=>!e.dead);
     camera+=(clamp(player.x-W*.42,0,Math.max(0,(state.zone==='camp'?960:zoneWidth)-W))-camera)*Math.min(1,dt*6);
     nearby='';if(state.zone==='camp'&&player.x>700)nearby='进入腐根林地';if(state.zone==='forest'&&player.x>2890&&player.x<3160)nearby=state.checkpoint?'使用补给点':'激活补给点';if(state.zone==='forest'&&player.x>3370)nearby='进入腐根巢穴';if(state.zone==='boss'&&state.bossDefeated&&player.x<170)nearby='离开巢穴';
@@ -262,20 +274,21 @@
     drawPlatforms();
     if(state.zone==='camp')drawCamp();else if(state.zone==='forest')drawForestProps();else drawBossProps();
     attacks.forEach(drawAttack);effects.forEach(drawEffect);
-    enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();
+    drops.forEach(drawDrop);enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();
     const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,560);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,5,8,.5)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
   }
+  function drawDrop(d){ctx.save();ctx.translate(d.x,d.y);const pulse=1+Math.sin(d.life*8)*.12;ctx.scale(pulse,pulse);ctx.shadowBlur=14;ctx.shadowColor='#ffcf47';ctx.fillStyle='#ffd557';ctx.strokeStyle='#fff0a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#9c6517';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('G',0,3);ctx.restore();}
   function drawAttack(a){
-    const t=1-a.life/a.maxLife,alpha=Math.sin(clamp(t,0,1)*Math.PI);ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.shadowBlur=22;ctx.shadowColor=a.color;ctx.lineCap='round';
-    if(a.kind==='wave'){ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(a.x,a.y+a.h*.78);ctx.quadraticCurveTo(a.x+a.w*.5,a.y-18,a.x+a.w,a.y+a.h*.3);ctx.stroke();ctx.globalAlpha*=.7;ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();}
-    else if(a.kind==='spin'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.rotate(t*Math.PI*2);for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.lineWidth=7-i;ctx.beginPath();ctx.arc(0,0,a.w*.36+i*9,-.8,.65);ctx.stroke();}}
-    else if(a.kind==='dash'){ctx.lineWidth=12;for(let i=0;i<4;i++){ctx.globalAlpha=alpha*(1-i*.18);ctx.beginPath();ctx.moveTo(a.x-a.dir*i*24,a.y+16+i*12);ctx.lineTo(a.x+a.w-a.dir*i*10,a.y+2+i*8);ctx.stroke();}}
-    else if(a.kind==='orb'||a.kind==='orbBig'){const r=Math.min(a.w,a.h)/2;ctx.translate(a.x+r,a.y+r);ctx.rotate(t*5);ctx.globalAlpha=.38+alpha*.55;ctx.beginPath();ctx.arc(0,0,r*.72,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,Math.PI*2);ctx.stroke();}}
-    else if(a.kind==='arrow'||a.kind==='pierce'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.scale(a.dir,1);ctx.lineWidth=a.kind==='pierce'?8:5;ctx.beginPath();ctx.moveTo(-a.w/2,0);ctx.lineTo(a.w/2-12,0);ctx.stroke();ctx.beginPath();ctx.moveTo(a.w/2-22,-10);ctx.lineTo(a.w/2,0);ctx.lineTo(a.w/2-22,10);ctx.stroke();if(a.kind==='pierce'){ctx.globalAlpha*=.45;ctx.lineWidth=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-a.w/2-i*22,-i*3);ctx.lineTo(a.w/4-i*12,-i*3);ctx.stroke();}}}
-    else if(a.kind==='rootBurst'){ctx.lineWidth=8;for(let i=0;i<7;i++){const x=a.x+18+i*a.w/7,h=a.h*(.35+.6*Math.sin((t+i*.13)*Math.PI));ctx.beginPath();ctx.moveTo(x,a.y+a.h);ctx.quadraticCurveTo(x+(i%2?18:-18),a.y+a.h-h*.55,x+(i%2?8:-8),a.y+a.h-h);ctx.stroke();}}
-    else if(a.kind==='nova'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.lineWidth=7;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,(28+i*24)+t*52,0,Math.PI*2);ctx.stroke();}for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(75+t*55,0);ctx.stroke();}}
-    else if(a.kind==='rain'){ctx.lineWidth=4;for(let i=0;i<12;i++){const x=a.x+((i*67)%a.w),drop=((t*310+i*37)%a.h);ctx.beginPath();ctx.moveTo(x,a.y+drop-32);ctx.lineTo(x-12,a.y+drop);ctx.stroke();ctx.beginPath();ctx.moveTo(x-18,a.y+drop-9);ctx.lineTo(x-12,a.y+drop);ctx.lineTo(x-4,a.y+drop-8);ctx.stroke();}}
-    else{ctx.lineWidth=a.kind==='cleave'?16:10;ctx.beginPath();ctx.ellipse(a.x+a.w/2,a.y+a.h/2,a.w/2,a.h/2,0,a.dir>0?-1.15:1.95,a.dir>0?.85:3.95);ctx.stroke();ctx.globalAlpha*=.8;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+    const t=1-a.life/a.maxLife,alpha=Math.sin(clamp(t,0,1)*Math.PI);ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.shadowBlur=26;ctx.shadowColor=a.color;ctx.lineCap='round';ctx.lineJoin='round';
+    if(a.kind==='wave'){for(let i=0;i<3;i++){ctx.globalAlpha=alpha*(1-i*.23);ctx.lineWidth=12-i*4;ctx.beginPath();ctx.moveTo(a.x-i*12,a.y+a.h*(.82-i*.08));ctx.quadraticCurveTo(a.x+a.w*.48,a.y-24-i*6,a.x+a.w+i*9,a.y+a.h*(.26+i*.08));ctx.stroke();}ctx.globalAlpha=alpha;ctx.strokeStyle='#f4ffff';ctx.lineWidth=2;ctx.stroke();}
+    else if(a.kind==='spin'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.rotate(t*Math.PI*3);for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.globalAlpha=alpha*(1-i*.12);ctx.lineWidth=12-i*2;ctx.beginPath();ctx.arc(0,0,a.w*.3+i*7,-.75,.7);ctx.stroke();ctx.strokeStyle=i%2?'#f7ffff':a.color;}ctx.globalAlpha=alpha*.35;ctx.strokeStyle=a.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,a.w*.44,0,Math.PI*2);ctx.stroke();}
+    else if(a.kind==='dash'){for(let i=0;i<6;i++){ctx.globalAlpha=alpha*(1-i*.13);ctx.lineWidth=13-i*1.6;ctx.beginPath();ctx.moveTo(a.x-a.dir*i*22,a.y+10+i*11);ctx.lineTo(a.x+a.w-a.dir*i*13,a.y-5+i*8);ctx.stroke();}ctx.globalAlpha=alpha;ctx.fillStyle='#fff4ba';ctx.beginPath();ctx.moveTo(a.x+a.w*.7,a.y+4);ctx.lineTo(a.x+a.w,a.y+a.h*.42);ctx.lineTo(a.x+a.w*.7,a.y+a.h*.75);ctx.lineTo(a.x+a.w*.78,a.y+a.h*.38);ctx.closePath();ctx.fill();}
+    else if(a.kind==='orb'||a.kind==='orbBig'){const r=Math.min(a.w,a.h)/2;ctx.translate(a.x+r,a.y+r);ctx.rotate(t*6);const g=ctx.createRadialGradient(-r*.2,-r*.25,2,0,0,r);g.addColorStop(0,'#fff');g.addColorStop(.22,a.color);g.addColorStop(.72,'rgba(38,162,193,.5)');g.addColorStop(1,'rgba(45,238,210,0)');ctx.fillStyle=g;ctx.globalAlpha=.55+alpha*.4;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#eaffff';ctx.lineWidth=2.5;for(let i=0;i<3;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.ellipse(0,0,r*1.05,r*.42,0,0,Math.PI*2);ctx.stroke();}for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r*.8,0,2.6,0,Math.PI*2);ctx.fill();}}
+    else if(a.kind==='arrow'||a.kind==='pierce'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.scale(a.dir,1);const g=ctx.createLinearGradient(-a.w/2,0,a.w/2,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.55,a.color);g.addColorStop(1,'#fff6b0');ctx.strokeStyle=g;ctx.lineWidth=a.kind==='pierce'?9:5;ctx.beginPath();ctx.moveTo(-a.w/2,0);ctx.lineTo(a.w/2-12,0);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-a.w/2,0);ctx.lineTo(a.w/2-12,0);ctx.stroke();ctx.fillStyle='#fff2a4';ctx.beginPath();ctx.moveTo(a.w/2,0);ctx.lineTo(a.w/2-24,-11);ctx.lineTo(a.w/2-18,0);ctx.lineTo(a.w/2-24,11);ctx.closePath();ctx.fill();for(let i=1;i<(a.kind==='pierce'?5:3);i++){ctx.globalAlpha=alpha*(.45-i*.06);ctx.strokeStyle=a.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-a.w/2-i*24,-i*2);ctx.lineTo(a.w/5-i*10,-i*2);ctx.stroke();}}
+    else if(a.kind==='rootBurst'){for(let i=0;i<8;i++){const x=a.x+12+i*a.w/8,h=a.h*(.35+.62*Math.sin(clamp(t*1.4+i*.08,0,1)*Math.PI));ctx.globalAlpha=alpha*(.75+(i%3)*.1);ctx.strokeStyle=i%2?'#a9f08e':a.color;ctx.lineWidth=9-i%3*2;ctx.beginPath();ctx.moveTo(x,a.y+a.h);ctx.quadraticCurveTo(x+(i%2?22:-22),a.y+a.h-h*.55,x+(i%2?9:-9),a.y+a.h-h);ctx.stroke();ctx.fillStyle='#d9ffb6';ctx.beginPath();ctx.ellipse(x+(i%2?11:-11),a.y+a.h-h*.55,8,3,i%2?.6:-.6,0,Math.PI*2);ctx.fill();}}
+    else if(a.kind==='nova'){ctx.translate(a.x+a.w/2,a.y+a.h/2);for(let i=0;i<4;i++){ctx.globalAlpha=alpha*(1-i*.16);ctx.strokeStyle=i%2?'#efffff':a.color;ctx.lineWidth=8-i*1.5;ctx.beginPath();ctx.arc(0,0,22+i*22+t*58,0,Math.PI*2);ctx.stroke();}ctx.rotate(t*2);ctx.globalAlpha=alpha*.9;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<12;i++){const r=i%2?48:82,a0=i*Math.PI/6;const x=Math.cos(a0)*r,y=Math.sin(a0)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.stroke();}
+    else if(a.kind==='rain'){for(let i=0;i<16;i++){const x=a.x+((i*73)%a.w),drop=((t*360+i*47)%a.h);ctx.globalAlpha=alpha*(.55+(i%3)*.18);ctx.strokeStyle=i%2?'#fff3a8':a.color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+14,a.y+drop-38);ctx.lineTo(x-5,a.y+drop);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-12,a.y+drop-10);ctx.lineTo(x-5,a.y+drop);ctx.lineTo(x+3,a.y+drop-9);ctx.stroke();if(drop>a.h-28){ctx.globalAlpha*=.45;ctx.beginPath();ctx.ellipse(x-5,a.y+a.h,18,4,0,0,Math.PI*2);ctx.stroke();}}}
+    else{const start=a.dir>0?-1.3:1.84,end=a.dir>0?.9:4.04;for(let i=0;i<4;i++){ctx.globalAlpha=alpha*(1-i*.18);ctx.strokeStyle=i===0?'rgba(255,255,255,.5)':i===1?'#f9ffff':a.color;ctx.lineWidth=(a.kind==='cleave'?22:14)-i*3;ctx.beginPath();ctx.ellipse(a.x+a.w/2-a.dir*i*3,a.y+a.h/2,a.w/2+i*5,a.h/2+i*3,0,start,end);ctx.stroke();}ctx.fillStyle='#fff';for(let i=0;i<5;i++){const sx=a.x+a.w*(.35+i*.11),sy=a.y+a.h*(.14+i%2*.18);ctx.beginPath();ctx.arc(sx,sy,2+i%2,0,Math.PI*2);ctx.fill();}}
     ctx.restore();
   }
   function drawEffect(f){
@@ -285,9 +298,12 @@
     else if(f.kind==='enemyBoss'){ctx.lineWidth=6;for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(20+t*15,0);ctx.lineTo(72+t*35,0);ctx.stroke();}}
     else if(f.kind==='spin'){ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,35+t*70,0,Math.PI*2);ctx.stroke();}
     else if(f.kind==='dash'){ctx.lineWidth=5;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-20-i*22,-22+i*10);ctx.lineTo(-90-i*28,-22+i*10);ctx.stroke();}}
-    else if(f.kind==='staffCast'){ctx.lineWidth=4;for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.arc(30+t*35,0,4+t*3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(42+t*30,0);ctx.stroke();}}
-    else if(f.kind==='bowShot'){ctx.lineWidth=4;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-18-i*15,-12+i*8);ctx.lineTo(-65-i*20,-12+i*8);ctx.stroke();}}
+    else if(f.kind==='staffCast'){ctx.rotate(t*2);ctx.lineWidth=3;for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.arc(28+t*38,0,3+i%2*2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(46+t*34,0);ctx.stroke();}ctx.strokeStyle='#fff';ctx.globalAlpha=alpha*.8;ctx.beginPath();ctx.arc(0,0,20+t*12,0,Math.PI*2);ctx.stroke();}
+    else if(f.kind==='bowShot'){ctx.lineWidth=4;for(let i=0;i<6;i++){ctx.globalAlpha=alpha*(1-i*.12);ctx.beginPath();ctx.moveTo(-14-i*16,-15+i*6);ctx.lineTo(-70-i*21,-15+i*6);ctx.stroke();}ctx.fillStyle='#fff4a5';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-4,-8);ctx.lineTo(1,0);ctx.lineTo(-4,8);ctx.closePath();ctx.fill();}
     else if(f.kind==='teleport'){ctx.lineWidth=5;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(0,0,18+i*12,45+t*30,0,0,Math.PI*2);ctx.stroke();}}
+    else if(f.kind==='impactSlash'){ctx.lineWidth=4;for(let i=0;i<7;i++){ctx.rotate(Math.PI*2/7);ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(18+t*34,0);ctx.stroke();}ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,8+t*20,-1.1,1.1);ctx.stroke();}
+    else if(f.kind==='impactPierce'){ctx.lineWidth=3;for(let i=0;i<5;i++){const y=(i-2)*8;ctx.globalAlpha=alpha*(1-Math.abs(i-2)*.12);ctx.beginPath();ctx.moveTo(-32-t*24,y);ctx.lineTo(20+t*18,y*.35);ctx.stroke();}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(8,0,5+t*8,0,Math.PI*2);ctx.fill();}
+    else if(f.kind==='impactMagic'){ctx.rotate(t*3);ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,10+i*10+t*22,0,Math.PI*2);ctx.stroke();}for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(18+t*35,0,3,0,Math.PI*2);ctx.fill();}}
     else{ctx.lineWidth=f.kind==='cleave'?8:4;ctx.beginPath();ctx.arc(0,0,28+t*(f.kind==='cleave'?90:58),-.8,.9);ctx.stroke();}
     ctx.restore();
   }
@@ -345,7 +361,7 @@
   }
   function drawEnemy(e){
     ctx.save();const cx=e.x+e.w/2,footY=e.type==='moth'?e.y+e.h/2:e.floorY;ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(cx,e.type==='moth'?e.y+e.h+13:footY+2,e.type==='boss'?64:e.type==='elite'?40:26,7,0,0,Math.PI*2);ctx.fill();
-    if(e.type==='elite'||e.type==='boss'){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(e.x,e.y-17,e.w,7);ctx.fillStyle=e.type==='boss'?'#ff4d7e':'#ffad58';ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.fillRect(e.x,e.y-17,e.w*(e.hp/e.maxHp),7);ctx.shadowBlur=0;}
+    const names={mush:'穴居菇兽',moth:'腐化飞蛾',elite:'灼根精英',boss:'腐根母体'},status=e.hit>0?'受击':e.attackTime>0?'攻击':Math.abs(e.vx)>18?'移动':'警戒',barW=e.type==='boss'?112:e.type==='elite'?82:64,top=e.y-(e.type==='boss'?34:29);ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle='rgba(3,10,15,.82)';ctx.beginPath();ctx.roundRect(cx-barW/2,top-13,barW,12,4);ctx.fill();ctx.fillStyle=e.type==='boss'?'#ffc0d1':e.type==='elite'?'#ffd39a':'#e3f4e9';ctx.fillText(`${names[e.type]} · ${status}`,cx,top-4);ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(cx-barW/2,top,barW,7);const hpColor=e.type==='boss'?'#ff4d7e':e.type==='elite'?'#ffad58':'#77e59c';ctx.fillStyle=hpColor;ctx.shadowBlur=8;ctx.shadowColor=hpColor;ctx.fillRect(cx-barW/2+1,top+1,(barW-2)*(e.hp/e.maxHp),5);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.fillText(`${Math.max(0,Math.ceil(e.hp))}/${e.maxHp}`,cx,top+6);
     ctx.translate(cx,footY);ctx.scale(e.dir,1);ctx.shadowBlur=e.type==='boss'?28:14;ctx.shadowColor=e.type==='boss'?'#ff4a97':e.type==='moth'?'#54e9ff':'#b676ff';if(e.hit>0)ctx.filter='brightness(2.2) saturate(.4)';
     if(e.type==='boss'){
       const attack=e.attackTime>0?Math.sin((.55-e.attackTime)/.55*Math.PI):0,breathe=1+Math.sin(e.animTime*3)*.025;ctx.translate(attack*18,-attack*8);ctx.scale(breathe+attack*.09,1/breathe-attack*.06);
@@ -361,17 +377,21 @@
 
   function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame);}
 
+  const visualIcon=(glyph,color='#44c98a')=>`<span class="visual-icon" style="--icon:${color}">${glyph}</span>`;
+  const itemSlot=(glyph,name,count='',className='')=>`<div class="item-slot ${className}"><span class="item-art">${glyph}</span><b>${name}</b>${count!==''?`<em>${count}</em>`:''}</div>`;
+  const questSteps=()=>`<div class="quest-steps">${[0,1,2,3,4].map(i=>`<i class="${i<=state.questStage?'on':''}"></i>`).join('')}</div>`;
+  const talentPips=(n)=>`<div class="talent-pips">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   const panels={
-    missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="card"><h3>${state.liberated?'✓ 地下森林：区域解放':'主线 · 腐根林地的异变'}</h3><p>${objective()}</p><div class="progress-line"><i style="width:${[10,30,55,80,100][state.questStage]}%"></i></div><small>完成奖励：异星晶核 ×3、生态复苏</small></div><div class="grid" style="margin-top:10px"><div class="card"><h3>日常委托</h3><p>收集暗铁 10 / ${state.iron}</p></div><div class="card"><h3>区域状态</h3><p>${state.liberated?'生态恢复中，原生植物重新出现。':'异星侵蚀，空气中弥漫腐化孢子。'}</p></div></div>`}),
-    inventory:()=>({k:'PACK & STORAGE',t:'背包与装备',h:`<div class="grid"><div class="card"><h3>当前武器</h3><p><strong>${weaponData[state.weapon].name} +${state.enhance}</strong><br>${{none:'无属性',fire:'火属性 · 灼烧',wind:'风属性 · 范围',thunder:'雷属性 · 连锁'}[state.element]}<br>攻击 ${state.attack+state.enhance*3}</p></div><div class="card"><h3>六部位防具</h3><p>雾行者 2/6 · 移动 +6%</p><span class="tag">头盔</span><span class="tag">肩甲</span><span class="tag">衣服</span><span class="tag">护臂</span><span class="tag">腰带</span><span class="tag">鞋子</span></div></div><div class="list-row"><span>暗铁 · 基础锻造材料</span><b>${state.iron}</b></div><div class="list-row"><span>腐化孢子 · 地区材料</span><b>${state.spore}</b></div><div class="list-row"><span>异星晶核 · 稀有突破材料</span><b>${state.core}</b></div><div class="list-row"><span>生命药剂 · 战斗消耗品</span><b>${state.inventory.potion}</b></div>`}),
-    forge:()=>({k:'CAMP WORKSHOP',t:'锻造与强化',h:`<div class="grid"><div class="card"><h3>元素重铸 · 火</h3><p>给当前武器注入火元素，攻击附加灼烧表现。</p><small>消耗：暗铁 8 · 孢子 4</small><br><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始锻造</button></div><div class="card"><h3>武器强化 +${state.enhance}</h3><p>Demo 阶段强化必定成功，基础攻击永久提升。</p><small>消耗：暗铁 ${3+state.enhance*2}</small><br><button data-do="enhance" ${state.iron<3+state.enhance*2?'disabled':''}>强化武器</button></div><div class="card"><h3>材料加工</h3><p>将 4 个腐化孢子加工为 1 个异星晶核。</p><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div><div class="card"><h3>装备分解</h3><p>分解一件重复的测试防具，获得 3 暗铁。</p><button data-do="salvage">分解测试防具</button></div></div>`}),
-    talents:()=>({k:'WEAPON MASTERY',t:'武器熟练与天赋',h:`<div class="card"><h3>${weaponData[state.weapon].name}</h3><p>熟练度 ${state.proficiency.toFixed(1)} · 已解锁 ${state.unlockedSkills}/4 技能 · 可用天赋点 <strong>${state.talentPoints}</strong></p>${skillNames().map((n,i)=>`<span class="tag">${i<state.unlockedSkills?'✓ ':'🔒 '}${n}</span>`).join('')}</div><div class="grid" style="margin-top:10px">${[['power','锋刃','每级攻击 +2'],['vitality','坚韧','每级生命 +10'],['element','元素共鸣','强化元素技能表现']].map(([id,n,d])=>`<div class="card"><h3>${n} ${state.talents[id]}/3</h3><p>${d}</p><button data-talent="${id}" ${state.talentPoints<=0||state.talents[id]>=3?'disabled':''}>投入 1 点</button></div>`).join('')}</div>`}),
-    codex:()=>({k:'RESTORATION ARCHIVE',t:'生态图鉴',h:`<div class="grid">${Object.entries(state.codex).map(([n,v])=>`<div class="card"><h3>${v?n:'？？？'}</h3><p>${v?'已完成首次记录。生态档案永久保存。':'尚未遭遇该生物。'}</p></div>`).join('')}</div><div class="card" style="margin-top:10px"><h3>武器切换</h3><p>长剑近战、法杖施法、弓箭远程各有独立动作和四个技能。游戏中按 Q 也可切换。</p>${Object.entries(weaponData).map(([id,v])=>`<button data-weapon="${id}">${state.weapon===id?'✓ ':''}${v.name}</button>`).join(' ')}</div>`})
+    missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.liberated?'✓':'◆','#39b986')}<div class="visual-copy"><h3>${state.liberated?'地下森林 · 区域解放':'主线 · 腐根林地的异变'}</h3><p>${objective()}</p>${questSteps()}</div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('⛏','#9a7847')}<div><h3>采集委托</h3><p>暗铁 ${state.iron} / 10</p></div></div><div class="progress-line"><i style="width:${Math.min(100,state.iron*10)}%"></i></div></div><div class="visual-card"><div class="visual-card-head">${visualIcon(state.liberated?'❀':'☣',state.liberated?'#48c47e':'#78466f')}<div><h3>区域生态</h3><p>${state.liberated?'复苏中 · 原生植物回归':'腐化中 · 孢子浓度偏高'}</p></div></div></div></div>`}),
+    inventory:()=>({k:'PACK & STORAGE',t:'背包与装备',h:`<div class="visual-hero">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[state.weapon],'#427f72')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} +${state.enhance}</h3><p>攻击 ${state.attack+state.enhance*3} · ${weaponData[state.weapon].preferred}px 理想距离 · ${{none:'无属性',fire:'火元素',wind:'风元素',thunder:'雷元素'}[state.element]}</p></div></div><div class="slot-grid">${itemSlot('⚔','长剑','',state.weapon==='sword'?'equipped':'')}${itemSlot('✦','法杖','',state.weapon==='staff'?'equipped':'')}${itemSlot('➶','弓箭','',state.weapon==='bow'?'equipped':'')}${itemSlot('⛏','暗铁',state.iron)}${itemSlot('◉','腐化孢子',state.spore)}${itemSlot('◆','异星晶核',state.core)}${itemSlot('✚','生命药剂',state.inventory.potion)}${itemSlot('●','金币',state.gold)}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}</div>`}),
+    forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>选择配方并查看材料图示。强化与加工结果会立即写入存档。</p></div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前武器注入灼烧能量</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('⬆','#4a9f76')}<div><h3>武器强化 +${state.enhance}</h3><p>提高当前武器基础攻击</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/${3+state.enhance*2}</span></div><button data-do="enhance" ${state.iron<3+state.enhance*2?'disabled':''}>强化武器</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('♻','#667a73')}<div><h3>装备分解</h3><p>回收重复装备获得暗铁</p></div></div><button data-do="salvage">分解测试防具</button></div></div>`}),
+    talents:()=>({k:'WEAPON MASTERY',t:'天赋星盘',h:`<div class="visual-hero">${visualIcon('✦','#5c77c8')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} · 熟练度 ${state.proficiency.toFixed(1)}</h3><p>已解锁 ${state.unlockedSkills}/4 技能 · 可用天赋点 <strong>${state.talentPoints}</strong></p><div class="cost-row">${skillNames().map((n,i)=>`<span class="cost-chip">${i<state.unlockedSkills?weaponSkillIcons[state.weapon][i]:'🔒'} ${n}</span>`).join('')}</div></div></div><div class="talent-tree">${[['power','⚔','锋刃','攻击 +2','#93644b'],['vitality','♥','坚韧','生命 +10','#9b4658'],['element','✧','元素共鸣','强化技能表现','#3d8697']].map(([id,g,n,d,c])=>`<div class="visual-card talent-node">${visualIcon(g,c)}<h3>${n}</h3><p>${d}</p>${talentPips(state.talents[id])}<button data-talent="${id}" ${state.talentPoints<=0||state.talents[id]>=3?'disabled':''}>投入 1 点</button></div>`).join('')}</div>`}),
+    codex:()=>({k:'RESTORATION ARCHIVE',t:'生态图鉴',h:`<div class="codex-grid">${Object.entries(state.codex).map(([n,v],i)=>`<div class="visual-card codex-card ${v?'':'unknown'}">${visualIcon(v?['♠','✦','♛','☠'][i]:'?',['#6a9b50','#734e9f','#b2633f','#a9385f'][i])}<h3>${v?n:'未发现生物'}</h3><p>${v?['地栖 · 近战','飞行 · 俯冲','精英 · 高威胁','首领 · 腐化核心'][i]:'击败后解锁档案'}</p></div>`).join('')}</div><div class="weapon-strip">${Object.entries(weaponData).map(([id,v])=>`<button data-weapon="${id}" class="${state.weapon===id?'active':''}">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[id],v.color)}<span><b>${v.name}</b><small>${id==='sword'?'近战':id==='staff'?'法术远程':'物理远程'}</small></span></button>`).join('')}</div>`})
   };
   function openPanel(id){const p=panels[id]();$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;$('#panel').showModal();}
   function rerenderPanel(){const id=$('#panel').dataset.id;if(id)openPanel(id);}
   $$('.top-actions [data-panel]').forEach(b=>b.addEventListener('click',()=>{$('#panel').dataset.id=b.dataset.panel;openPanel(b.dataset.panel);}));
-  $('#closePanel').onclick=()=>$('#panel').close();$('#saveBtn').onclick=()=>save();
+  $('#closePanel').onclick=()=>$('#panel').close();
   $('#panelBody').addEventListener('click',(e)=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.do==='forge'&&state.iron>=8&&state.spore>=4){state.iron-=8;state.spore-=4;state.element='fire';notify('锻造完成 · 获得火属性实例');}
