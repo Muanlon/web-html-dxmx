@@ -22,12 +22,12 @@
           <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
         </div>
         <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
-        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span></div>
+        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><div id="buffHud" class="buff-hud" aria-label="当前增益"></div></div>
       </div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
-      <aside class="quest-tracker"><small>◆ CURRENT MISSION</small><b>当前任务</b><span id="objective">从营地进入腐根林地</span></aside>
+      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ CURRENT MISSION</small><b>当前任务</b><span id="objective">从营地进入腐根林地</span></button>
 
       <div id="startScreen" class="cover">
         <div class="cover-card">
@@ -55,13 +55,13 @@
         <div class="xp-track"><i id="xpBar"></i><span></span><span></span><span></span><span></span></div>
         <b id="xpText">0 / 35 EXP</b>
       </div>
+
+      <dialog id="panel">
+        <div class="panel-head"><div><small id="panelKicker">FIELD SYSTEM</small><h2 id="panelTitle">系统</h2></div><button id="closePanel" aria-label="关闭">×</button></div>
+        <div id="panelBody" class="panel-body"></div>
+      </dialog>
     </section>
   </main>
-
-  <dialog id="panel">
-    <div class="panel-head"><div><small id="panelKicker">FIELD SYSTEM</small><h2 id="panelTitle">系统</h2></div><button id="closePanel" aria-label="关闭">×</button></div>
-    <div id="panelBody" class="panel-body"></div>
-  </dialog>
 
   <script src="game.js"></script>
 </body>

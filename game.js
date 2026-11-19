@@ -21,8 +21,8 @@
   let state = fresh();
   try { state = {...state,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}; } catch(_) {}
 
-  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,skillCd:[0,0,0,0],buffs:{attack:0,defense:0,xp:0}};
-  let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0;
+  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,skillCd:[0,0,0,0],buffs:{attack:0,defense:0,xp:0}};
+  let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='';
   const loadArt = (src) => { const image=new Image(); image.src=src; return image; };
   const art = {
     far:loadArt('assets/bg-far-v4.png'), mid:loadArt('assets/bg-mid-v4.png'), near:loadArt('assets/bg-near-v4.png'),
@@ -86,9 +86,15 @@
     const need=state.level*35; $('#xpBar').style.width=`${100*state.xp/need}%`; $('#xpText').textContent=`${Math.floor(state.xp)} / ${need} EXP`; $('#levelText').textContent=state.level;
     $('#zoneText').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
     $('#goldText').textContent=state.gold;
+    renderBuffs();
     $$('.skill').forEach((b,i)=>{b.classList.toggle('locked',i>=state.unlockedSkills);b.classList.toggle('no-mana',state.mp<skillCosts[i]);b.querySelector('b').textContent=skillNames()[i];b.dataset.icon=weaponSkillIcons[state.weapon][i];b.title=`${skillNames()[i]} · 消耗 ${skillCosts[i]} MP`;});
     $('#autoBtn').classList.toggle('active',state.auto);
     $('#objective').textContent='目标：'+objective();
+  }
+  function renderBuffs(){
+    const buffs=[['attack','⚔','攻击 +6'],['defense','⬟','防御 +4'],['xp','×2','双倍经验']].filter(([id])=>player.buffs[id]>0);
+    const signature=buffs.map(([id])=>`${id}:${Math.ceil(player.buffs[id])}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
+    $('#buffHud').innerHTML=buffs.map(([id,glyph,name])=>`<span><i>${glyph}</i><b>${name}</b><em>${Math.ceil(player.buffs[id])}s</em></span>`).join('');
   }
   function objective(){
     if(state.liberated) return '腐根林地已解放；继续收集材料与培养装备';
@@ -99,7 +105,7 @@
     return '在补给点返回营地，完成区域解放';
   }
   function enterZone(zone,x=110){
-    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear(); camera=0; attacks=[];effects=[]; drops=[];respawns=[];
+    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0; attacks=[];effects=[]; drops=[];respawns=[];
     if(zone==='forest') spawnForest(); else if(zone==='boss') spawnBoss(); else enemies=[];
     syncHud(); save(false); notify(`进入 ${maps[zone].name}`);
   }
@@ -236,7 +242,7 @@
   function autoDirection(target){
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
     if(player.dash>0)return 0;
-    if(!player.onGround)return player.autoAirDir;
+    if(!player.onGround){if(player.autoLandingX!==null){const airDelta=player.autoLandingX-playerCenter;return Math.abs(airDelta)>10?Math.sign(airDelta):0;}return player.autoAirDir;}
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformPath(start,goal);
     if(start===goal){
       const d=targetCenter-playerCenter,abs=Math.abs(d),weapon=weaponData[state.weapon],toward=Math.sign(d)||player.dir;
@@ -245,11 +251,11 @@
     if(path.length<2)return 0;
     const from=platforms()[start],to=platforms()[path[1]];
     if(to.y<from.y){
-      const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,airDir=Math.sign(platformCenter(to)-playerCenter)||player.dir;
+      const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
       if(Math.abs(d)>24)return Math.sign(d);
-      player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;return airDir;
+      player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;if(player.autoJumpCd<=0){player.jumpBuffer=.12;player.autoJumpCd=.35;}return airDir;
     }
-    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),dropDir=landingX<platformCenter(from)?-1:1;player.autoAirDir=dropDir;return dropDir;
+    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),dropDir=landingX<platformCenter(from)?-1:1;player.autoLandingX=landingX;player.autoAirDir=dropDir;return dropDir;
   }
   function autoCombatAttack(){
     if(player.autoSkillDelay<=0){for(let i=state.unlockedSkills-1;i>=0;i--){if(player.skillCd[i]<=0&&state.mp>=skillCosts[i]){useSkill(i);player.autoSkillDelay=.8;return;}}}
@@ -261,6 +267,7 @@
     const oldMp=Math.floor(state.mp);state.mp=Math.min(state.maxMp,state.mp+3.5*dt);if(Math.floor(state.mp)!==oldMp)syncHud();
     const manualMove=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
     let desiredMove=manualMove;
+    if(manualMove)player.autoLandingX=null;
     if(keys['Space']||keys['KeyW']||keys['ArrowUp']){player.jumpBuffer=.12;keys['Space']=keys['KeyW']=keys['ArrowUp']=false;}
     player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);player.coyote=player.onGround ? .11 : Math.max(0,player.coyote-dt);
     if(state.auto&&state.zone!=='camp'&&!manualMove){
@@ -281,10 +288,10 @@
     player.onGround=false;
     if(player.vy>=0){
       const landing=platforms().filter(p=>player.x+player.w*.72>p.x&&player.x+player.w*.28<p.x+p.w&&previousBottom<=p.y+3&&player.y+player.h>=p.y).sort((a,b)=>a.y-b.y)[0];
-      if(landing){player.y=landing.y-player.h;player.vy=0;player.onGround=true;player.platformId=platforms().indexOf(landing);}
+      if(landing){player.y=landing.y-player.h;player.vy=0;player.onGround=true;player.platformId=platforms().indexOf(landing);player.autoLandingX=null;}
     }
     if(player.y>H+80){const respawnX=state.zone==='forest'&&state.checkpoint?2980:110,base=basePlatformAt(state.zone,respawnX);player.x=respawnX;player.y=base.y-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify('跌落后回到最近落脚点');syncHud();}
-    player.animTime+=dt;player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
+    player.animTime+=dt;player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoJumpCd=Math.max(0,player.autoJumpCd-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));renderBuffs();
     enemies.forEach(e=>{
       if(e.dead)return;e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
       const d=player.x+player.w/2-(e.x+e.w/2),near=Math.abs(d)<330,speedScale=e.slow>0?.45:1;e.dir=Math.sign(d)||e.dir;
@@ -419,7 +426,6 @@
     const heroArt=state.weapon==='staff'?art.staffHero:state.weapon==='bow'?art.bowHero:art.hero;
     if(heroArt.complete&&heroArt.naturalWidth){const fw=heroArt.naturalWidth/4,fh=heroArt.naturalHeight/3,size=114,bottom=[[.89,.89,.89,.89],[.834,.812,.834,.834],[.884,.785,.884,.884]][row][frame];ctx.drawImage(heroArt,frame*fw,row*fh,fw,fh,-size/2,-size*bottom,size,size);}else{ctx.fillStyle='#56c89a';ctx.fillRect(-16,-52,32,52);}
     ctx.shadowBlur=0;ctx.restore();
-    const active=[['attack','⚔','#ff9b52'],['defense','⬟','#65dfae'],['xp','×2','#ffe36e']].filter(([id])=>player.buffs[id]>0);if(active.length){ctx.save();ctx.textAlign='center';ctx.font='bold 8px sans-serif';active.forEach(([id,glyph,color],i)=>{const x=player.x+player.w/2+(i-(active.length-1)/2)*24,y=player.y-14;ctx.shadowBlur=9;ctx.shadowColor=color;ctx.fillStyle='rgba(4,17,22,.82)';ctx.beginPath();ctx.roundRect(x-10,y-10,20,18,5);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=color;ctx.fillText(glyph,x,y+2);ctx.fillStyle='#fff';ctx.font='bold 6px sans-serif';ctx.fillText(`${Math.ceil(player.buffs[id])}`,x,y+8);ctx.font='bold 8px sans-serif';});ctx.restore();}
   }
   function drawEnemy(e){
     ctx.save();const cx=e.x+e.w/2,footY=e.type==='moth'?e.y+e.h/2:e.floorY;ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(cx,e.type==='moth'?e.y+e.h+13:footY+2,e.type==='boss'?64:e.type==='elite'?40:26,7,0,0,Math.PI*2);ctx.fill();
@@ -452,7 +458,7 @@
     talents:()=>({k:'WEAPON MASTERY',t:'天赋星盘',h:`${systemTabs('talents')}<div class="visual-hero">${visualIcon('✦','#5c77c8')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} · 熟练度 ${state.proficiency.toFixed(1)}</h3><p>已解锁 ${state.unlockedSkills}/4 技能 · 可用天赋点 <strong>${state.talentPoints}</strong></p><div class="cost-row">${skillNames().map((n,i)=>`<span class="cost-chip">${i<state.unlockedSkills?weaponSkillIcons[state.weapon][i]:'🔒'} ${n}</span>`).join('')}</div></div></div><div class="talent-tree">${[['power','⚔','锋刃','攻击 +2','#93644b'],['vitality','♥','坚韧','生命 +10','#9b4658'],['element','✧','元素共鸣','强化技能表现','#3d8697']].map(([id,g,n,d,c])=>`<div class="visual-card talent-node">${visualIcon(g,c)}<h3>${n}</h3><p>${d}</p>${talentPips(state.talents[id])}<button data-talent="${id}" ${state.talentPoints<=0||state.talents[id]>=3?'disabled':''}>投入 1 点</button></div>`).join('')}</div>`}),
     codex:()=>({k:'RESTORATION ARCHIVE',t:'生态图鉴',h:`${systemTabs('codex')}<div class="codex-grid">${Object.entries(state.codex).map(([n,v],i)=>`<div class="visual-card codex-card ${v?'':'unknown'}">${visualIcon(v?['♠','✦','♛','☠'][i]:'?',['#6a9b50','#734e9f','#b2633f','#a9385f'][i])}<h3>${v?n:'未发现生物'}</h3><p>${v?['地栖 · 近战','飞行 · 俯冲','精英 · 高威胁','首领 · 腐化核心'][i]:'击败后解锁档案'}</p></div>`).join('')}</div><div class="weapon-strip">${Object.entries(weaponData).map(([id,v])=>`<button data-weapon="${id}" class="${state.weapon===id?'active':''}">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[id],v.color)}<span><b>${v.name}</b><small>${id==='sword'?'近战':id==='staff'?'法术远程':'物理远程'}</small></span></button>`).join('')}</div>`})
   };
-  function openPanel(id){const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(!$('#panel').open)$('#panel').showModal();}
+  function openPanel(id){const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(!$('#panel').open)$('#panel').show();}
   function rerenderPanel(){const id=$('#panel').dataset.id;if(id)openPanel(id);}
   $$('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
   $('#closePanel').onclick=()=>$('#panel').close();
