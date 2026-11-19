@@ -3,6 +3,8 @@
 
   const canvas = document.querySelector('#game');
   const ctx = canvas.getContext('2d');
+  const miniCanvas = document.querySelector('#miniMap');
+  const miniCtx = miniCanvas.getContext('2d');
   const W = canvas.width, H = canvas.height, GROUND = 452, SAVE_KEY = 'core-adventure-v01';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
@@ -145,7 +147,7 @@
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
     $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
     const need=xpNeeded(state.level); $('#xpBar').style.width=`${clamp(100*state.xp/need,0,100)}%`; $('#xpText').textContent=`${Math.floor(state.xp).toLocaleString()} / ${need.toLocaleString()} EXP`; $('#levelText').textContent=state.level;
-    $('#zoneText').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
+    $('#zoneText').textContent=maps[state.zone].name; $('#miniMapZone').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
     $('#goldText').textContent=state.gold;
     renderBuffs();
     $$('.skill').forEach((b,i)=>{if(i===4)b.classList.toggle('hidden',!hasJob());b.classList.toggle('locked',!skillAvailable(i));b.classList.toggle('no-mana',state.mp<skillCost(i));b.querySelector('b').textContent=skillNames()[i];b.dataset.icon=weaponSkillIcons[state.weapon][i];b.title=`${skillNames()[i]} · 消耗 ${skillCost(i)} MP · 冷却 ${skillCooldowns[i]} 秒`;});
@@ -437,6 +439,19 @@
     drops.forEach(drawDrop);enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});damageNumbers.forEach(drawDamageNumber);ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();
     if(starfallUltimate)drawStarfallUltimate();
     const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,560);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,5,8,.5)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+    drawMiniMap();
+  }
+  function drawMiniMap(){
+    const mw=miniCanvas.width,mh=miniCanvas.height,pad=8,worldW=state.zone==='forest'?3600:960,sx=(mw-pad*2)/worldW,sy=(mh-14)/H;
+    miniCtx.clearRect(0,0,mw,mh);const bg=miniCtx.createLinearGradient(0,0,0,mh);bg.addColorStop(0,'#102c32');bg.addColorStop(1,'#07151c');miniCtx.fillStyle=bg;miniCtx.fillRect(0,0,mw,mh);
+    miniCtx.fillStyle='rgba(117,233,178,.08)';miniCtx.fillRect(pad+clamp(camera,0,Math.max(0,worldW-W))*sx,3,Math.min(W,worldW)*sx,mh-6);miniCtx.strokeStyle='rgba(143,238,192,.25)';miniCtx.lineWidth=1;miniCtx.strokeRect(pad+clamp(camera,0,Math.max(0,worldW-W))*sx+.5,3.5,Math.min(W,worldW)*sx-1,mh-7);
+    platforms().forEach((p,i)=>{const x=pad+clamp(p.x,0,worldW)*sx,y=5+p.y*sy,w=Math.max(2,Math.min(p.w,worldW-Math.max(0,p.x))*sx);miniCtx.fillStyle=i===0?'#39705a':'#5aac79';miniCtx.fillRect(x,y,w,i===0?5:3);});
+    const marker=(x,y,color,r=2)=>{miniCtx.fillStyle=color;miniCtx.shadowBlur=r>2?7:3;miniCtx.shadowColor=color;miniCtx.beginPath();miniCtx.arc(pad+clamp(x,0,worldW)*sx,5+clamp(y,0,H)*sy,r,0,Math.PI*2);miniCtx.fill();miniCtx.shadowBlur=0;};
+    if(state.zone==='camp'){campNpcs.forEach(n=>marker(n.x,GROUND-58,n.color,2.2));marker(35,GROUND-70,state.nextRegionUnlocked?'#76bdff':'#65727b',3);marker(810,GROUND-88,'#72eca9',3);}
+    if(state.zone==='forest'){marker(18,GROUND-18,'#72eca9',2.5);marker(3017,GROUND-115,state.checkpoint?'#80f3a5':'#7a8781',3);marker(3470,GROUND-90,'#ef7890',3);}
+    if(state.zone==='boss')marker(35,GROUND-38,'#72eca9',3);
+    enemies.filter(e=>!e.dead).forEach(e=>marker(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#ff4d88':e.type==='elite'?'#ffb35c':e.type==='moth'?'#65dfff':'#d77dff',e.type==='boss'?3.5:e.type==='elite'?3:1.8));
+    const px=pad+clamp(player.x+player.w/2,0,worldW)*sx,py=5+clamp(player.y+player.h/2,0,H)*sy;miniCtx.save();miniCtx.translate(px,py);miniCtx.rotate(player.dir>0?Math.PI/2:-Math.PI/2);miniCtx.fillStyle='#fff4a8';miniCtx.shadowBlur=9;miniCtx.shadowColor='#ffe46b';miniCtx.beginPath();miniCtx.moveTo(0,-5);miniCtx.lineTo(4,4);miniCtx.lineTo(0,2);miniCtx.lineTo(-4,4);miniCtx.closePath();miniCtx.fill();miniCtx.restore();
   }
   function drawStarfallUltimate(){
     const u=starfallUltimate,t=clamp(1-u.life/u.maxLife,0,1),fade=Math.min(1,t*5,(1-t)*7),x=W*(.7-.08*t),y=-125+(H*.86+125)*(t*t*(3-2*t)),r=(u.enhanced?124:108)+Math.sin(t*18)*3;
