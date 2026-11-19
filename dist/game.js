@@ -21,7 +21,7 @@
   let state = fresh();
   try { state = {...state,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}; } catch(_) {}
 
-  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoTarget:null,autoTargetTime:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,skillCd:[0,0,0,0],buffs:{attack:0,defense:0,xp:0}};
+  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,skillCd:[0,0,0,0],buffs:{attack:0,defense:0,xp:0}};
   let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0;
   const loadArt = (src) => { const image=new Image(); image.src=src; return image; };
   const art = {
@@ -99,7 +99,7 @@
     return '在补给点返回营地，完成区域解放';
   }
   function enterZone(zone,x=110){
-    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0; camera=0; attacks=[];effects=[]; drops=[];respawns=[];
+    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear(); camera=0; attacks=[];effects=[]; drops=[];respawns=[];
     if(zone==='forest') spawnForest(); else if(zone==='boss') spawnBoss(); else enemies=[];
     syncHud(); save(false); notify(`进入 ${maps[zone].name}`);
   }
@@ -126,7 +126,7 @@
   function damageEnemy(e,amount,knock=0){
     if(e.dead||e.hit>0)return; e.hp-=amount; e.hit=.16; e.vx=knock;shake=Math.max(shake,e.type==='boss'?7:3);burst(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#f59a74':'#b6ef9e',8);
     if(e.hp<=0){
-      e.dead=true; const names={mush:'穴居菇兽',moth:'腐化飞蛾',elite:'灼根精英',boss:'腐根母体'}; state.codex[names[e.type]]=true;
+      e.dead=true;player.autoFailed.clear();player.autoTargetTime=0; const names={mush:'穴居菇兽',moth:'腐化飞蛾',elite:'灼根精英',boss:'腐根母体'}; state.codex[names[e.type]]=true;
       const reward={mush:[2,1,12,6],moth:[1,2,13,8],elite:[8,5,55,32],boss:[12,8,130,90]}[e.type]; state.iron+=reward[0]; state.spore+=reward[1]; gainXp(reward[2]);spawnGold(e,reward[3]);spawnPotion(e);
       if(state.zone==='forest'&&state.checkpoint&&(e.type==='mush'||e.type==='moth'))respawns.push(2+Math.random());
       if(e.type==='elite'){state.core+=1; notify('精英已净化 · 获得异星晶核');}
@@ -200,11 +200,11 @@
     if(state.zone==='boss'&&state.bossDefeated&&player.x<170){enterZone('forest',3300);return;}
   }
 
-  function selectAutoTarget(exclude=null,samePlatform=false){
+  function selectAutoTarget(){
     const start=clamp(player.platformId,0,platforms().length-1);
-    return enemies.filter(e=>!e.dead&&e!==exclude&&(!samePlatform||e.platformId===start)&&(e.platformId===start||platformPath(start,e.platformId).length)).sort((a,b)=>{
-      const score=e=>(e.platformId===start?0:platformPath(start,e.platformId).length*420)+Math.abs(e.x-player.x);
-      return score(a)-score(b);
+    return enemies.filter(e=>{if(e.dead||player.autoFailed.has(e))return false;const path=platformPath(start,e.platformId);return path.length&&(e.type==='elite'||e.type==='boss'||path.length<=4);}).sort((a,b)=>{
+      const distance=e=>Math.hypot(e.x+e.w/2-player.x-player.w/2,e.y+e.h/2-player.y-player.h/2);
+      return distance(a)-distance(b);
     })[0]||null;
   }
   function doDodge(dir=player.dir){
@@ -240,7 +240,7 @@
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformPath(start,goal);
     if(start===goal){
       const d=targetCenter-playerCenter,abs=Math.abs(d),weapon=weaponData[state.weapon],toward=Math.sign(d)||player.dir;
-      player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=weapon.range*.92){player.autoTargetTime=0;doAttack();return 0;}return toward;
+      player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=weapon.range*.92){autoCombatAttack();return 0;}return toward;
     }
     if(path.length<2)return 0;
     const from=platforms()[start],to=platforms()[path[1]];
@@ -251,6 +251,10 @@
     }
     const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),dropDir=landingX<platformCenter(from)?-1:1;player.autoAirDir=dropDir;return dropDir;
   }
+  function autoCombatAttack(){
+    if(player.autoSkillDelay<=0){for(let i=state.unlockedSkills-1;i>=0;i--){if(player.skillCd[i]<=0&&state.mp>=skillCosts[i]){useSkill(i);player.autoSkillDelay=.8;return;}}}
+    doAttack();
+  }
 
   function update(dt){
     if(!running)return;
@@ -260,12 +264,12 @@
     if(keys['Space']||keys['KeyW']||keys['ArrowUp']){player.jumpBuffer=.12;keys['Space']=keys['KeyW']=keys['ArrowUp']=false;}
     player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);player.coyote=player.onGround ? .11 : Math.max(0,player.coyote-dt);
     if(state.auto&&state.zone!=='camp'&&!manualMove){
-      if(!player.autoTarget||player.autoTarget.dead||!enemies.includes(player.autoTarget)){player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
+      if(!player.autoTarget||player.autoTarget.dead||!enemies.includes(player.autoTarget)||player.autoFailed.has(player.autoTarget)){player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
       else{
         const start=clamp(player.platformId,0,platforms().length-1),goal=player.autoTarget.platformId;
-        if(start!==goal){player.autoTargetTime=0;if(!platformPath(start,goal).length)player.autoTarget=selectAutoTarget(player.autoTarget);}
-        else if(Math.abs(player.autoTarget.x+player.autoTarget.w/2-player.x-player.w/2)<=weaponData[state.weapon].range*.92)player.autoTargetTime=0;
-        else if((player.autoTargetTime+=dt)>=.8){const next=selectAutoTarget(player.autoTarget,true);if(next)player.autoTarget=next;player.autoTargetTime=0;}
+        if(!platformPath(start,goal).length){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
+        else if(player.autoTarget.type==='elite'||player.autoTarget.type==='boss')player.autoTargetTime=0;
+        else if((player.autoTargetTime+=dt)>=3){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
       }
       if(player.autoTarget)desiredMove=autoDirection(player.autoTarget);
     }
@@ -280,7 +284,7 @@
       if(landing){player.y=landing.y-player.h;player.vy=0;player.onGround=true;player.platformId=platforms().indexOf(landing);}
     }
     if(player.y>H+80){const respawnX=state.zone==='forest'&&state.checkpoint?2980:110,base=basePlatformAt(state.zone,respawnX);player.x=respawnX;player.y=base.y-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify('跌落后回到最近落脚点');syncHud();}
-    player.animTime+=dt;player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
+    player.animTime+=dt;player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
     enemies.forEach(e=>{
       if(e.dead)return;e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
       const d=player.x+player.w/2-(e.x+e.w/2),near=Math.abs(d)<330,speedScale=e.slow>0?.45:1;e.dir=Math.sign(d)||e.dir;
@@ -299,7 +303,7 @@
       e.vx*=Math.pow(.45,dt);e.x+=e.vx*dt;
       if(e.x<=e.minX||e.x>=e.maxX){e.x=clamp(e.x,e.minX,e.maxX);e.vx*=-.65;e.dir=e.vx<0?-1:1;}
     });
-    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;const active=a.maxLife-a.life>=(a.delay||0);if(active)enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);const resist=e.type==='boss'?.45:1;damageEnemy(e,a.damage,a.dir*(a.knock||13)*resist);e.hit=.1;e.stun=Math.max(e.stun,(a.stun||0)*resist);e.slow=Math.max(e.slow,(a.slow||0)*resist);effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:a.dir,kind:a.kind==='arrow'||a.kind==='pierce'||a.kind==='powerArrow'?'impactPierce':a.kind==='orb'||a.kind==='orbBig'||a.kind==='nova'||a.kind==='meteor'?'impactMagic':'impactSlash',life:.34,maxLife:.34,color:a.color});}});});attacks=attacks.filter(a=>a.life>0);
+    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;const active=a.maxLife-a.life>=(a.delay||0);if(active)enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);if(state.auto&&e===player.autoTarget)player.autoTargetTime=0;const resist=e.type==='boss'?.45:1;damageEnemy(e,a.damage,a.dir*(a.knock||13)*resist);e.hit=.1;e.stun=Math.max(e.stun,(a.stun||0)*resist);e.slow=Math.max(e.slow,(a.slow||0)*resist);effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:a.dir,kind:a.kind==='arrow'||a.kind==='pierce'||a.kind==='powerArrow'?'impactPierce':a.kind==='orb'||a.kind==='orbBig'||a.kind==='nova'||a.kind==='meteor'?'impactMagic':'impactSlash',life:.34,maxLife:.34,color:a.color});}});});attacks=attacks.filter(a=>a.life>0);
     effects.forEach(f=>f.life-=dt);effects=effects.filter(f=>f.life>0);shake=Math.max(0,shake-dt*24);
     particles.forEach(p=>{p.life-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});particles=particles.filter(p=>p.life>0);
     drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){d.picked=true;if(d.kind==='potion')usePotion(d.potion);else{state.gold+=d.value;burst(d.x,d.y,'#ffd55d',5);syncHud();}}});drops=drops.filter(d=>!d.picked);
@@ -440,19 +444,21 @@
   const itemSlot=(glyph,name,count='',className='')=>`<div class="item-slot ${className}"><span class="item-art">${glyph}</span><b>${name}</b>${count!==''?`<em>${count}</em>`:''}</div>`;
   const questSteps=()=>`<div class="quest-steps">${[0,1,2,3,4].map(i=>`<i class="${i<=state.questStage?'on':''}"></i>`).join('')}</div>`;
   const talentPips=(n)=>`<div class="talent-pips">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+  const systemTabs=(active)=>`<nav class="system-tabs">${[['inventory','▦ 背包'],['forge','⚒ 锻造'],['talents','✦ 天赋'],['codex','◉ 图鉴']].map(([id,label])=>`<button data-panel-jump="${id}" class="${active===id?'active':''}">${label}</button>`).join('')}</nav>`;
   const panels={
     missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.liberated?'✓':'◆','#39b986')}<div class="visual-copy"><h3>${state.liberated?'地下森林 · 区域解放':'主线 · 腐根林地的异变'}</h3><p>${objective()}</p>${questSteps()}</div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('⛏','#9a7847')}<div><h3>采集委托</h3><p>暗铁 ${state.iron} / 10</p></div></div><div class="progress-line"><i style="width:${Math.min(100,state.iron*10)}%"></i></div></div><div class="visual-card"><div class="visual-card-head">${visualIcon(state.liberated?'❀':'☣',state.liberated?'#48c47e':'#78466f')}<div><h3>区域生态</h3><p>${state.liberated?'复苏中 · 原生植物回归':'腐化中 · 孢子浓度偏高'}</p></div></div></div></div>`}),
-    inventory:()=>({k:'PACK & STORAGE',t:'背包与装备',h:`<div class="visual-hero">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[state.weapon],'#427f72')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} +${state.enhance}</h3><p>攻击 ${state.attack+state.enhance*3} · ${weaponData[state.weapon].preferred}px 理想距离 · ${{none:'无属性',fire:'火元素',wind:'风元素',thunder:'雷元素'}[state.element]}</p></div></div><div class="slot-grid">${itemSlot('⚔','长剑','',state.weapon==='sword'?'equipped':'')}${itemSlot('✦','法杖','',state.weapon==='staff'?'equipped':'')}${itemSlot('➶','弓箭','',state.weapon==='bow'?'equipped':'')}${itemSlot('⛏','暗铁',state.iron)}${itemSlot('◉','腐化孢子',state.spore)}${itemSlot('◆','异星晶核',state.core)}${itemSlot('✚','生命药剂',state.inventory.potion)}${itemSlot('●','金币',state.gold)}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}</div>`}),
-    forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>选择配方并查看材料图示。强化与加工结果会立即写入存档。</p></div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前武器注入灼烧能量</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('⬆','#4a9f76')}<div><h3>武器强化 +${state.enhance}</h3><p>提高当前武器基础攻击</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/${3+state.enhance*2}</span></div><button data-do="enhance" ${state.iron<3+state.enhance*2?'disabled':''}>强化武器</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('♻','#667a73')}<div><h3>装备分解</h3><p>回收重复装备获得暗铁</p></div></div><button data-do="salvage">分解测试防具</button></div></div>`}),
-    talents:()=>({k:'WEAPON MASTERY',t:'天赋星盘',h:`<div class="visual-hero">${visualIcon('✦','#5c77c8')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} · 熟练度 ${state.proficiency.toFixed(1)}</h3><p>已解锁 ${state.unlockedSkills}/4 技能 · 可用天赋点 <strong>${state.talentPoints}</strong></p><div class="cost-row">${skillNames().map((n,i)=>`<span class="cost-chip">${i<state.unlockedSkills?weaponSkillIcons[state.weapon][i]:'🔒'} ${n}</span>`).join('')}</div></div></div><div class="talent-tree">${[['power','⚔','锋刃','攻击 +2','#93644b'],['vitality','♥','坚韧','生命 +10','#9b4658'],['element','✧','元素共鸣','强化技能表现','#3d8697']].map(([id,g,n,d,c])=>`<div class="visual-card talent-node">${visualIcon(g,c)}<h3>${n}</h3><p>${d}</p>${talentPips(state.talents[id])}<button data-talent="${id}" ${state.talentPoints<=0||state.talents[id]>=3?'disabled':''}>投入 1 点</button></div>`).join('')}</div>`}),
-    codex:()=>({k:'RESTORATION ARCHIVE',t:'生态图鉴',h:`<div class="codex-grid">${Object.entries(state.codex).map(([n,v],i)=>`<div class="visual-card codex-card ${v?'':'unknown'}">${visualIcon(v?['♠','✦','♛','☠'][i]:'?',['#6a9b50','#734e9f','#b2633f','#a9385f'][i])}<h3>${v?n:'未发现生物'}</h3><p>${v?['地栖 · 近战','飞行 · 俯冲','精英 · 高威胁','首领 · 腐化核心'][i]:'击败后解锁档案'}</p></div>`).join('')}</div><div class="weapon-strip">${Object.entries(weaponData).map(([id,v])=>`<button data-weapon="${id}" class="${state.weapon===id?'active':''}">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[id],v.color)}<span><b>${v.name}</b><small>${id==='sword'?'近战':id==='staff'?'法术远程':'物理远程'}</small></span></button>`).join('')}</div>`})
+    inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:`${systemTabs('inventory')}<div class="inventory-overview"><div class="paperdoll"><div class="paperdoll-character" style="background-image:url('assets/${state.weapon==='staff'?'hero-staff-v7.png':state.weapon==='bow'?'hero-bow-v7.png':'hero-sheet-v7.png'}')"></div><span class="paperdoll-slot weapon">${{sword:'⚔',staff:'✦',bow:'➶'}[state.weapon]} ${weaponData[state.weapon].name}</span><span class="paperdoll-slot pack">▣ 探险背包</span></div><div class="character-stats"><h3>LEVEL ${state.level} · 探险者</h3><div class="stat-grid"><span>生命<b>${Math.ceil(state.hp)} / ${state.maxHp}</b></span><span>魔力<b>${Math.floor(state.mp)} / ${state.maxMp}</b></span><span>攻击<b>${attackPower()}</b></span><span>防御<b>${state.defense+(player.buffs.defense>0?4:0)}</b></span><span>武器强化<b>+${state.enhance}</b></span><span>熟练度<b>${state.proficiency.toFixed(1)}</b></span></div><div class="cost-row"><span class="cost-chip">${{none:'无属性',fire:'火元素',wind:'风元素',thunder:'雷元素'}[state.element]}</span><span class="cost-chip">理想距离 ${weaponData[state.weapon].preferred}px</span></div></div></div><div class="slot-grid">${itemSlot('⚔','长剑','',state.weapon==='sword'?'equipped':'')}${itemSlot('✦','法杖','',state.weapon==='staff'?'equipped':'')}${itemSlot('➶','弓箭','',state.weapon==='bow'?'equipped':'')}${itemSlot('⛏','暗铁',state.iron)}${itemSlot('◉','腐化孢子',state.spore)}${itemSlot('◆','异星晶核',state.core)}${itemSlot('✚','生命药剂',state.inventory.potion)}${itemSlot('●','金币',state.gold)}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}${itemSlot('◇','空栏','', 'locked')}</div>`}),
+    forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`${systemTabs('forge')}<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>选择配方并查看材料图示。强化与加工结果会立即写入存档。</p></div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前武器注入灼烧能量</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('⬆','#4a9f76')}<div><h3>武器强化 +${state.enhance}</h3><p>提高当前武器基础攻击</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/${3+state.enhance*2}</span></div><button data-do="enhance" ${state.iron<3+state.enhance*2?'disabled':''}>强化武器</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('♻','#667a73')}<div><h3>装备分解</h3><p>回收重复装备获得暗铁</p></div></div><button data-do="salvage">分解测试防具</button></div></div>`}),
+    talents:()=>({k:'WEAPON MASTERY',t:'天赋星盘',h:`${systemTabs('talents')}<div class="visual-hero">${visualIcon('✦','#5c77c8')}<div class="visual-copy"><h3>${weaponData[state.weapon].name} · 熟练度 ${state.proficiency.toFixed(1)}</h3><p>已解锁 ${state.unlockedSkills}/4 技能 · 可用天赋点 <strong>${state.talentPoints}</strong></p><div class="cost-row">${skillNames().map((n,i)=>`<span class="cost-chip">${i<state.unlockedSkills?weaponSkillIcons[state.weapon][i]:'🔒'} ${n}</span>`).join('')}</div></div></div><div class="talent-tree">${[['power','⚔','锋刃','攻击 +2','#93644b'],['vitality','♥','坚韧','生命 +10','#9b4658'],['element','✧','元素共鸣','强化技能表现','#3d8697']].map(([id,g,n,d,c])=>`<div class="visual-card talent-node">${visualIcon(g,c)}<h3>${n}</h3><p>${d}</p>${talentPips(state.talents[id])}<button data-talent="${id}" ${state.talentPoints<=0||state.talents[id]>=3?'disabled':''}>投入 1 点</button></div>`).join('')}</div>`}),
+    codex:()=>({k:'RESTORATION ARCHIVE',t:'生态图鉴',h:`${systemTabs('codex')}<div class="codex-grid">${Object.entries(state.codex).map(([n,v],i)=>`<div class="visual-card codex-card ${v?'':'unknown'}">${visualIcon(v?['♠','✦','♛','☠'][i]:'?',['#6a9b50','#734e9f','#b2633f','#a9385f'][i])}<h3>${v?n:'未发现生物'}</h3><p>${v?['地栖 · 近战','飞行 · 俯冲','精英 · 高威胁','首领 · 腐化核心'][i]:'击败后解锁档案'}</p></div>`).join('')}</div><div class="weapon-strip">${Object.entries(weaponData).map(([id,v])=>`<button data-weapon="${id}" class="${state.weapon===id?'active':''}">${visualIcon({sword:'⚔',staff:'✦',bow:'➶'}[id],v.color)}<span><b>${v.name}</b><small>${id==='sword'?'近战':id==='staff'?'法术远程':'物理远程'}</small></span></button>`).join('')}</div>`})
   };
-  function openPanel(id){const p=panels[id]();$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;$('#panel').showModal();}
+  function openPanel(id){const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(!$('#panel').open)$('#panel').showModal();}
   function rerenderPanel(){const id=$('#panel').dataset.id;if(id)openPanel(id);}
-  $$('.top-actions [data-panel]').forEach(b=>b.addEventListener('click',()=>{$('#panel').dataset.id=b.dataset.panel;openPanel(b.dataset.panel);}));
+  $$('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
   $('#closePanel').onclick=()=>$('#panel').close();
   $('#panelBody').addEventListener('click',(e)=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.panelJump){openPanel(b.dataset.panelJump);return;}
     if(b.dataset.do==='forge'&&state.iron>=8&&state.spore>=4){state.iron-=8;state.spore-=4;state.element='fire';notify('锻造完成 · 获得火属性实例');}
     if(b.dataset.do==='enhance'){const c=3+state.enhance*2;if(state.iron>=c){state.iron-=c;state.enhance++;notify(`强化成功 +${state.enhance}`);}}
     if(b.dataset.do==='process'&&state.spore>=4){state.spore-=4;state.core++;notify('加工完成 · 异星晶核 +1');}
@@ -464,7 +470,7 @@
 
   $('#startBtn').onclick=()=>{$('#startScreen').classList.add('hidden');running=true;enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?2960:110);};
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
-  $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
+  $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
   $$('[data-action="attack"]').forEach(b=>b.onclick=()=>doAttack());$$('[data-action="dash"]').forEach(b=>b.onclick=()=>doDodge());$$('[data-skill]').forEach(b=>b.onclick=()=>useSkill(+b.dataset.skill));
   addEventListener('keydown',(e)=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyJ')doAttack();if(e.code==='KeyK')doDodge();if(e.code==='KeyQ'){const ids=Object.keys(weaponData),next=(ids.indexOf(state.weapon)+1)%ids.length;state.weapon=ids[next];player.attackCd=player.attackTime=0;player.autoTarget=null;player.autoTargetTime=0;attacks=[];effects=[];syncHud();notify(`已切换 ${weaponData[state.weapon].name}`);}if(/^Digit[1-4]$/.test(e.code))useSkill(+e.code.at(-1)-1);if(e.code==='KeyE')interact();});
   addEventListener('keyup',(e)=>keys[e.code]=false);addEventListener('beforeunload',()=>save(false));
