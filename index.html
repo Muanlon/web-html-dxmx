@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=27">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="base.css?v=28">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
   <main class="shell">
@@ -25,6 +25,10 @@
         <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
         <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><div id="buffHud" class="buff-hud" aria-label="当前增益"></div></div>
       </div>
+      <aside class="minimap" aria-label="当前区域小地图">
+        <header><b id="miniMapZone">地表营地</b><span>区域导航</span></header>
+        <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
+      </aside>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
@@ -82,7 +86,7 @@
     </section>
   </main>
 
-  <script src="audio.js?v=27"></script>
-  <script src="game.js?v=27"></script>
+  <script src="audio.js?v=28"></script>
+  <script src="game.js?v=28"></script>
 </body>
 </html>
