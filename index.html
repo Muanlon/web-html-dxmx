@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=29">
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="base.css?v=30">
+  <link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
   <main class="shell">
@@ -21,9 +21,10 @@
         <div class="bars">
           <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
           <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
+          <div id="buffHud" class="buff-hud" aria-label="当前增益"></div>
         </div>
         <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
-        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><div id="buffHud" class="buff-hud" aria-label="当前增益"></div></div>
+        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span></div>
       </div>
       <aside class="minimap" aria-label="当前区域小地图">
         <header><b id="miniMapZone">地表营地</b><span>区域导航</span></header>
@@ -87,7 +88,7 @@
     </section>
   </main>
 
-  <script src="audio.js?v=29"></script>
-  <script src="game.js?v=29"></script>
+  <script src="audio.js?v=30"></script>
+  <script src="game.js?v=30"></script>
 </body>
 </html>
