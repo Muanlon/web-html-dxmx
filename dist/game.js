@@ -24,7 +24,9 @@
   state.routes={sword:null,staff:null,bow:null,...state.routes};
 
   const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,buffCd:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0}};
-  let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='';
+  let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], damageNumbers=[], zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='';
+  const chatChannels={system:[],world:[],friends:[],nearby:[],guild:[]};
+  let activeChatChannel='system';
   const loadArt = (src) => { const image=new Image(); image.src=src; return image; };
   const art = {
     far:loadArt('assets/bg-far-v4.png'), mid:loadArt('assets/bg-mid-v4.png'), near:loadArt('assets/bg-near-v4.png'),
@@ -91,6 +93,17 @@
   function notify(text){
     const el=$('#toast'); el.textContent=text; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),1700);
   }
+  function addChatMessage(channel,text,type=''){
+    const list=chatChannels[channel];if(!list)return;list.push({text,type,time:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>10)list.splice(0,list.length-10);if(channel===activeChatChannel)renderChat();
+  }
+  function renderChat(){
+    const box=$('#chatMessages'),list=chatChannels[activeChatChannel];box.replaceChildren();
+    if(!list.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='该频道暂无消息';box.append(empty);}
+    list.forEach(message=>{const row=document.createElement('div'),time=document.createElement('time'),text=document.createElement('span');row.className=`chat-message ${activeChatChannel} ${message.type||''}`;time.textContent=message.time;text.textContent=message.text;row.append(time,text);box.append(row);});box.scrollTop=box.scrollHeight;
+    $$('.chat-tabs button').forEach(button=>button.classList.toggle('active',button.dataset.chatChannel===activeChatChannel));const system=activeChatChannel==='system',input=$('#chatInput'),submit=$('#chatForm button');input.disabled=submit.disabled=system;input.placeholder=system?'系统频道仅显示冒险记录':'输入本地频道消息';
+  }
+  function addDamageNumber(x,y,value,critical=false,taken=false){damageNumbers.push({x,y,value:Math.max(1,Math.round(value)),critical,taken,life:1,maxLife:1,vy:critical?-52:-40,drift:(Math.random()-.5)*14});}
+  function criticalChance(){if(state.weapon==='bow'&&activeRoute()==='burst')return .22;if(state.weapon==='sword'&&activeRoute()==='melee')return .18;return .12;}
   function syncHud(){
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
     $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
@@ -123,7 +136,7 @@
     return '在补给点返回营地，完成区域解放';
   }
   function enterZone(zone,x=110){
-    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0; attacks=[];effects=[]; drops=[];respawns=[];
+    state.zone=zone; player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0; attacks=[];effects=[]; drops=[];respawns=[];damageNumbers=[];
     if(zone==='forest'&&state.checkpoint&&!state.eliteReady&&!state.eliteRespawnAt)state.eliteRespawnAt=Date.now()+1800000;
     if(zone==='forest') spawnForest(); else if(zone==='boss') spawnBoss(); else enemies=[];
     syncHud(); save(false); notify(`进入 ${maps[zone].name}`);
@@ -150,25 +163,26 @@
   }
   function spawnBoss(){ enemies=state.bossDefeated?[]:[makeEnemy(620,'boss',0)]; }
   function damageEnemy(e,amount,knock=0){
-    if(e.dead||e.hit>0)return; e.hp-=amount; e.hit=.16; e.vx=knock;shake=Math.max(shake,e.type==='boss'?7:3);burst(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#f59a74':'#b6ef9e',8);
+    if(e.dead||e.hit>0)return false; e.hp-=amount; e.hit=.16; e.vx=knock;shake=Math.max(shake,e.type==='boss'?7:3);burst(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#f59a74':'#b6ef9e',8);
     if(e.hp<=0){
       e.dead=true;player.autoFailed.clear();player.autoTargetTime=0; const names={mush:'穴居菇兽',moth:'腐化飞蛾',elite:'灼根精英',boss:'腐根母体'}; state.codex[names[e.type]]=true;
-      const reward={mush:[2,1,12,6],moth:[1,2,13,8],elite:[8,5,55,32],boss:[12,8,130,90]}[e.type]; state.iron+=reward[0]; state.spore+=reward[1]; gainXp(reward[2]);spawnGold(e,reward[3]);spawnPotion(e);
+      const reward={mush:[2,1,12,6],moth:[1,2,13,8],elite:[8,5,55,32],boss:[12,8,130,90]}[e.type],earnedXp=Math.round(reward[2]*(player.buffs.xp>0?2:1)); state.iron+=reward[0]; state.spore+=reward[1]; gainXp(reward[2]);addChatMessage('system',`击败 ${names[e.type]} · 获得 ${earnedXp} EXP`,'xp');spawnGold(e,reward[3]);spawnPotion(e);
       if(state.zone==='forest'&&state.checkpoint&&(e.type==='mush'||e.type==='moth'))respawns.push(2+Math.random());
       if(e.type==='elite'){state.core+=1;state.eliteReady=false;state.eliteRespawnAt=Date.now()+1800000;notify('精英已净化 · 30 分钟后重新出现');save(false);}
       if(e.type==='boss'){state.core+=3; state.bossDefeated=true; state.questStage=Math.max(state.questStage,3); notify('区域首领已击败！返回补给点'); save(false);}
       else notify(`击败 ${names[e.type]} · 获得材料`);
       burst(e.x+e.w/2,e.y+e.h/2,'#f3cf78',18); syncHud();
     }
+    return true;
   }
   function gainXp(n){
     state.xp+=Math.round(n*(player.buffs.xp>0?2:1)); state.proficiency+=.35;
     const unlock=clamp(Math.floor(state.proficiency),1,4);
     if(unlock>state.unlockedSkills){state.unlockedSkills=unlock; notify(`武器熟练度提升 · 解锁 ${skillNames()[unlock-1]}`);}
-    while(state.xp>=state.level*35){state.xp-=state.level*35; state.level++; state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);}
+    while(state.xp>=state.level*35){state.xp-=state.level*35; state.level++; state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);addChatMessage('system',`等级提升 · 当前等级 ${state.level}`);}
   }
   function playerHit(amount,from){
-    if(player.inv>0||player.dash>0)return; const reduced=Math.max(1,amount-state.defense-(player.buffs.defense>0?4:0)); state.hp-=reduced; player.inv=.7; player.vx=from<player.x?180:-180;shake=Math.max(shake,6);burst(player.x+15,player.y+20,'#ff7c78',10);
+    if(player.inv>0||player.dash>0)return; const reduced=Math.max(1,amount-state.defense-(player.buffs.defense>0?4:0)),critical=Math.random()<.08,dealt=Math.round(reduced*(critical?1.6:1)); state.hp-=dealt;addDamageNumber(player.x+player.w/2,player.y-4,dealt,critical,true); player.inv=.7; player.vx=from<player.x?180:-180;shake=Math.max(shake,6);burst(player.x+15,player.y+20,'#ff7c78',10);
     if(state.hp<=0){state.hp=state.maxHp; enterZone(state.zone,state.zone==='boss'?110:state.checkpoint?2980:110); notify('探险者倒下，已在最近落脚点复苏');}
     syncHud();
   }
@@ -337,9 +351,10 @@
       e.vx*=Math.pow(.45,dt);e.x+=e.vx*dt;
       if(e.x<=e.minX||e.x>=e.maxX){e.x=clamp(e.x,e.minX,e.maxX);e.vx*=-.65;e.dir=e.vx<0?-1:1;}
     });
-    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;const active=a.maxLife-a.life>=(a.delay||0);if(active)enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);if(state.auto&&e===player.autoTarget)player.autoTargetTime=0;const resist=e.type==='boss'?.45:1;damageEnemy(e,a.damage,a.dir*(a.knock||13)*resist);e.hit=.1;e.stun=Math.max(e.stun,(a.stun||0)*resist);e.slow=Math.max(e.slow,(a.slow||0)*resist);effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:a.dir,kind:a.kind==='arrow'||a.kind==='pierce'||a.kind==='powerArrow'?'impactPierce':a.kind==='orb'||a.kind==='orbBig'||a.kind==='nova'||a.kind==='meteor'?'impactMagic':'impactSlash',life:.34,maxLife:.34,color:a.color});}});});attacks=attacks.filter(a=>a.life>0);
+    attacks.forEach(a=>{a.life-=dt;a.x+=(a.vx||0)*dt;const active=a.maxLife-a.life>=(a.delay||0);if(active)enemies.forEach(e=>{if(!e.dead&&!a.hits.has(e)&&rects(a,e)){a.hits.add(e);if(state.auto&&e===player.autoTarget)player.autoTargetTime=0;const resist=e.type==='boss'?.45:1,critical=Math.random()<criticalChance(),dealt=Math.round(a.damage*(critical?1.75:1));if(damageEnemy(e,dealt,a.dir*(a.knock||13)*resist))addDamageNumber(e.x+e.w/2,e.y-5,dealt,critical,false);e.stun=Math.max(e.stun,(a.stun||0)*resist);e.slow=Math.max(e.slow,(a.slow||0)*resist);effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:a.dir,kind:a.kind==='arrow'||a.kind==='pierce'||a.kind==='powerArrow'?'impactPierce':a.kind==='orb'||a.kind==='orbBig'||a.kind==='nova'||a.kind==='meteor'?'impactMagic':'impactSlash',life:.34,maxLife:.34,color:a.color});}});});attacks=attacks.filter(a=>a.life>0);
     effects.forEach(f=>f.life-=dt);effects=effects.filter(f=>f.life>0);shake=Math.max(0,shake-dt*24);
     particles.forEach(p=>{p.life-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});particles=particles.filter(p=>p.life>0);
+    damageNumbers.forEach(d=>{d.life-=dt;d.x+=d.drift*dt;d.y+=d.vy*dt;d.vy+=20*dt;});damageNumbers=damageNumbers.filter(d=>d.life>0);
     drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){d.picked=true;if(d.kind==='potion')usePotion(d.potion);else{state.gold+=d.value;burst(d.x,d.y,'#ffd55d',5);syncHud();}}});drops=drops.filter(d=>!d.picked);
     enemies=enemies.filter(e=>!e.dead);
     if(state.zone==='forest'&&state.checkpoint){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();if(!state.eliteReady&&state.eliteRespawnAt&&Date.now()>=state.eliteRespawnAt){state.eliteReady=true;state.eliteRespawnAt=0;spawnElite();save(false);}else if(state.eliteReady)spawnElite(false);}else respawns=[];
@@ -358,10 +373,11 @@
     drawPlatforms();
     if(state.zone==='camp')drawCamp();else if(state.zone==='forest')drawForestProps();else drawBossProps();
     attacks.forEach(drawAttack);effects.forEach(drawEffect);
-    drops.forEach(drawDrop);enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();
+    drops.forEach(drawDrop);enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});damageNumbers.forEach(drawDamageNumber);ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();
     const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,560);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,5,8,.5)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
   }
   function drawDrop(d){ctx.save();ctx.translate(d.x,d.y);const homing=d.life>=d.collectAt,pulse=1+Math.sin(d.life*7+d.spin)*.09;ctx.scale(pulse,homing?pulse:Math.abs(Math.cos(d.life*5+d.spin))*.34+.66);ctx.shadowBlur=homing?24:14;ctx.shadowColor=d.kind==='potion'?d.color:'#ffcf47';ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,11,12,3,0,0,Math.PI*2);ctx.fill();if(d.kind==='potion'){ctx.fillStyle=d.color;ctx.strokeStyle='#efffff';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-8,-8,16,18,5);ctx.fill();ctx.stroke();ctx.fillStyle='#e9ffff';ctx.fillRect(-5,-13,10,5);ctx.fillStyle='#102330';ctx.font=d.glyph==='×2'?'bold 7px sans-serif':'bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(d.glyph,0,5);}else{ctx.fillStyle='#ffd557';ctx.strokeStyle='#fff0a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#9c6517';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('G',0,3);}if(!homing&&d.life>.6){ctx.globalAlpha=.55+.35*Math.sin(d.life*6);ctx.strokeStyle=d.kind==='potion'?d.color:'#ffe99a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,14+Math.sin(d.life*4)*2,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+  function drawDamageNumber(d){const alpha=clamp(d.life*1.6,0,1),text=d.critical?`暴击 ${d.value}`:`${d.taken?'-':''}${d.value}`;ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.font=d.critical?'900 20px sans-serif':'900 13px sans-serif';ctx.lineWidth=d.critical?5:3;ctx.strokeStyle='rgba(2,7,10,.86)';ctx.fillStyle=d.critical?(d.taken?'#ff825c':'#ffd84f'):(d.taken?'#ff6d78':'#effff4');ctx.shadowBlur=d.critical?14:7;ctx.shadowColor=ctx.fillStyle;ctx.strokeText(text,d.x,d.y);ctx.fillText(text,d.x,d.y);ctx.restore();}
   function drawAttack(a){
     const t=1-a.life/a.maxLife,alpha=Math.sin(clamp(t,0,1)*Math.PI);ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=a.color;ctx.fillStyle=a.color;ctx.shadowBlur=26;ctx.shadowColor=a.color;ctx.lineCap='round';ctx.lineJoin='round';
     if(a.kind==='jobBlade'){ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.scale(a.dir,1);for(let i=0;i<9;i++){ctx.globalAlpha=alpha*(1-i*.075);ctx.strokeStyle=i%3===0?'#ffffff':i%2?'#8effcf':'#d7fff1';ctx.lineWidth=24-i*2;ctx.beginPath();ctx.moveTo(-a.w*.52-i*9,a.h*.38-i*8);ctx.quadraticCurveTo(0,-a.h*.72-i*3,a.w*.54+i*10,-a.h*.32+i*5);ctx.stroke();}ctx.globalAlpha=alpha*.8;ctx.rotate(t*1.8);ctx.strokeStyle='#fff8bd';ctx.lineWidth=4;for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(38,0);ctx.lineTo(125+t*75,0);ctx.stroke();}}
@@ -447,13 +463,19 @@
     if(!state.checkpoint){ctx.fillStyle='rgba(194,68,58,.08)';ctx.fillRect(0,0,zoneWidth,H);}
   }
   function drawBossProps(){ctx.fillStyle='rgba(195,32,92,.2)';for(let i=0;i<12;i++){ctx.beginPath();ctx.arc(210+i*260,GROUND-30-(i%3)*44,65+(i%2)*25,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#f1b4c0';ctx.font='bold 11px sans-serif';ctx.fillText('出口',35,400);}
+  function drawPersistentBuffAura(){
+    const t=player.animTime;
+    if(player.buffs.bowFocus>0){ctx.save();ctx.globalAlpha=.68;ctx.strokeStyle='#ffe781';ctx.fillStyle='rgba(255,226,92,.08)';ctx.shadowBlur=18;ctx.shadowColor='#ffe26e';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,1,31+Math.sin(t*5)*3,9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.rotate(t*1.6);for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(34,0);ctx.lineTo(44,0);ctx.stroke();}ctx.restore();}
+    if(player.buffs.staffGrace>0){ctx.save();ctx.translate(0,-43);ctx.globalAlpha=.58;ctx.strokeStyle='#7deaff';ctx.shadowBlur=20;ctx.shadowColor='#5fddff';ctx.lineWidth=2.5;ctx.rotate(t*.65);ctx.beginPath();ctx.arc(0,0,34+Math.sin(t*3)*2,0,Math.PI*2);ctx.stroke();ctx.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6,r=i%2?18:31;i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.stroke();for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.beginPath();ctx.arc(Math.cos(a)*41,Math.sin(a)*41,3,0,Math.PI*2);ctx.fillStyle='#e9fdff';ctx.fill();}ctx.restore();}
+    if(player.buffs.swordFury>0){ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#bfffe4';ctx.fillStyle='#fff4ae';ctx.shadowBlur=16;ctx.shadowColor='#76f0bd';ctx.lineWidth=3;for(let i=0;i<6;i++){const a=t*2+i*Math.PI/3,x=Math.cos(a)*35,y=-34+Math.sin(a)*25;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.stroke();ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(3,-3);ctx.lineTo(3,3);ctx.closePath();ctx.fill();ctx.restore();}ctx.restore();}
+  }
   function drawPlayer(){
     let row=0,frame=Math.floor(player.animTime*4)%4;
     if(player.dash>0){row=2;frame=1;}
     else if(player.attackTime>0){row=2;frame=player.attackTime>.17?2:3;}
     else if(!player.onGround){row=2;frame=player.vy<40?0:1;}
     else if(Math.abs(player.vx)>28){row=1;frame=Math.floor(player.animTime*10)%4;}
-    ctx.save();const footY=player.y+player.h;ctx.translate(player.x+player.w/2,footY);ctx.scale(player.dir,1);if(player.inv>0&&Math.floor(player.inv*14)%2)ctx.globalAlpha=.35;
+    ctx.save();const footY=player.y+player.h;ctx.translate(player.x+player.w/2,footY);ctx.scale(player.dir,1);if(player.inv>0&&Math.floor(player.inv*14)%2)ctx.globalAlpha=.35;drawPersistentBuffAura();
     ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(0,2,25,6,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=16;ctx.shadowColor='#55e4c0';
     const heroArt=state.weapon==='staff'?art.staffHero:state.weapon==='bow'?art.bowHero:art.hero;
     if(heroArt.complete&&heroArt.naturalWidth){const fw=heroArt.naturalWidth/4,fh=heroArt.naturalHeight/3,size=114,bottom=[[.89,.89,.89,.89],[.834,.812,.834,.834],[.884,.785,.884,.884]][row][frame];ctx.drawImage(heroArt,frame*fw,row*fh,fw,fh,-size/2,-size*bottom,size,size);}else{ctx.fillStyle='#56c89a';ctx.fillRect(-16,-52,32,52);}
@@ -514,8 +536,11 @@
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
   $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
   $('#buffBtn').onclick=()=>useBuff();
+  $$('.chat-tabs button').forEach(button=>button.onclick=()=>{activeChatChannel=button.dataset.chatChannel;renderChat();});
+  $('#chatToggle').onclick=()=>{const collapsed=$('#chatWindow').classList.toggle('collapsed');$('#chatToggle').textContent=collapsed?'+':'−';$('#chatToggle').setAttribute('aria-label',collapsed?'展开聊天':'收起聊天');};
+  $('#chatForm').onsubmit=(event)=>{event.preventDefault();if(activeChatChannel==='system')return;const input=$('#chatInput'),text=input.value.trim();if(!text)return;addChatMessage(activeChatChannel,`我：${text}`);input.value='';input.focus();};
   $$('[data-action="attack"]').forEach(b=>b.onclick=()=>doAttack());$$('[data-action="dash"]').forEach(b=>b.onclick=()=>doDodge());$$('[data-skill]').forEach(b=>b.onclick=()=>useSkill(+b.dataset.skill));
-  addEventListener('keydown',(e)=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyJ')doAttack();if(e.code==='KeyK')doDodge();if(e.code==='KeyR')useBuff();if(e.code==='KeyQ'){const ids=Object.keys(weaponData),next=(ids.indexOf(state.weapon)+1)%ids.length;state.weapon=ids[next];player.attackCd=player.attackTime=0;player.autoTarget=null;player.autoTargetTime=0;attacks=[];effects=[];syncHud();notify(`已切换 ${weaponData[state.weapon].name}`);}if(/^Digit[1-5]$/.test(e.code))useSkill(+e.code.at(-1)-1);if(e.code==='KeyE')interact();});
+  addEventListener('keydown',(e)=>{if(e.target.matches('input,textarea'))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyJ')doAttack();if(e.code==='KeyK')doDodge();if(e.code==='KeyR')useBuff();if(e.code==='KeyQ'){const ids=Object.keys(weaponData),next=(ids.indexOf(state.weapon)+1)%ids.length;state.weapon=ids[next];player.attackCd=player.attackTime=0;player.autoTarget=null;player.autoTargetTime=0;attacks=[];effects=[];syncHud();notify(`已切换 ${weaponData[state.weapon].name}`);}if(/^Digit[1-5]$/.test(e.code))useSkill(+e.code.at(-1)-1);if(e.code==='KeyE')interact();});
   addEventListener('keyup',(e)=>keys[e.code]=false);addEventListener('beforeunload',()=>save(false));
-  syncHud();requestAnimationFrame(frame);
+  addChatMessage('system','系统频道已连接 · 战斗记录将在这里显示','alert');renderChat();syncHud();requestAnimationFrame(frame);
 })();
