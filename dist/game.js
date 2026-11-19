@@ -11,12 +11,13 @@
   const pick = (a) => a[Math.floor(Math.random()*a.length)];
   const shuffle = (a) => {for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
+  const freshQuests=()=>({scouting:{status:'available',kills:0},elite:{status:'locked',eliteKilled:false},boss:{status:'locked',bossKilled:false},gather:{status:'available',startIron:0}});
   const fresh = () => ({
     level:1,xp:0,maxHp:100,hp:100,maxMp:100,mp:100,attack:14,defense:3,gold:0,iron:4,spore:2,core:0,
     weapon:'sword',element:'none',enhance:0,proficiency:1,talentPoints:1,talents:{power:0,vitality:0,element:0},
     unlockedSkills:1,jobs:{sword:false,staff:false,bow:false},jobUpgrades:{sword:false,staff:false,bow:false},routes:{sword:null,staff:null,bow:null},zone:'camp',checkpoint:false,bossDefeated:false,liberated:false,eliteReady:false,eliteRespawnAt:0,
     auto:false,blueprints:['雾钢长剑'],codex:{'穴居菇兽':false,'腐化飞蛾':false,'灼根精英':false,'腐根母体':false},
-    achievements:[],inventory:{potion:3},equipment:{weapon:null,armor:null,charm:null},gear:[],gearSeq:1,questStage:0
+    achievements:[],inventory:{potion:3},equipment:{weapon:null,armor:null,charm:null},gear:[],gearSeq:1,quests:freshQuests(),nextRegionUnlocked:false,questStage:0
   });
   let state = fresh();
   try { state = {...state,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}; } catch(_) {}
@@ -26,6 +27,8 @@
   state.inventory={potion:3,...state.inventory};
   state.equipment={weapon:null,armor:null,charm:null,...state.equipment};
   state.gear=Array.isArray(state.gear)?state.gear:[];state.gearSeq=state.gearSeq||1;
+  const questDefaults=freshQuests();state.quests=state.quests||questDefaults;Object.keys(questDefaults).forEach(id=>state.quests[id]={...questDefaults[id],...state.quests[id]});
+  if(state.liberated){state.quests.scouting.status=state.quests.elite.status=state.quests.boss.status='claimed';state.nextRegionUnlocked=true;}
 
   const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,stepCd:0,buffCd:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0}};
   let keys = {}, camera=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], damageNumbers=[], starfallUltimate=null, zoneWidth=3600, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='';
@@ -72,6 +75,8 @@
     forest:{name:state.liberated?'复苏的腐根林地':'腐根林地',sky:state.liberated?'#19483d':'#152b32',far:state.liberated?'#236044':'#263e36',ground:'#18271f'},
     boss:{name:'腐根巢穴',sky:'#281f2d',far:'#3b2632',ground:'#20191e'}
   };
+  const campNpcs=[{id:'guide',x:230,name:'向导 · 莉亚',panel:'missions',color:'#77e6a3'},{id:'merchant',x:445,name:'补给官 · 诺拉',panel:'shop',color:'#f1c95e'},{id:'smith',x:625,name:'锻造师 · 布隆',panel:'forge',color:'#ef865d'}];
+  const nearbyNpc=()=>state.zone==='camp'?campNpcs.find(npc=>Math.abs(player.x+player.w/2-npc.x)<58):null;
   const weaponData = {
     sword:{name:'雾钢长剑',range:82,preferred:62,min:42,color:'#bce9da'},
     staff:{name:'孢光法杖',range:210,preferred:165,min:112,color:'#72e6ff'},
@@ -106,6 +111,17 @@
   }
   function gearScore(gear){return gearStat(gear,'attack')*2+gearStat(gear,'defense');}
   function rollQuality(type){const r=Math.random();if(type==='boss')return r<.55?'epic':'rare';if(type==='elite')return r<.28?'epic':r<.78?'rare':'uncommon';return r<.08?'rare':r<.35?'uncommon':'common';}
+  const questDefs={
+    scouting:{type:'主线',name:'林地初探',desc:'击败 5 只林地普通怪物',reward:'120 金币 · 60 EXP'},
+    elite:{type:'主线',name:'夺回补给点',desc:'击败灼根精英并激活补给点',reward:'稀有防具 · 180 金币'},
+    boss:{type:'主线',name:'腐根源头',desc:'击败腐根母体并完成区域解放',reward:'史诗武器 · 350 金币'},
+    gather:{type:'支线',name:'前哨补给',desc:'接取后收集 20 个暗铁',reward:'100 金币 · 生命药剂 ×2'}
+  };
+  const questOrder=['scouting','elite','boss','gather'];
+  function questProgress(id){const q=state.quests[id];if(id==='scouting')return [Math.min(5,q.kills||0),5];if(id==='elite')return [(q.eliteKilled?1:0)+(state.checkpoint?1:0),2];if(id==='boss')return [state.liberated?1:0,1];if(id==='gather')return [q.status==='available'?0:Math.min(20,Math.max(0,state.iron-(q.startIron||0))),20];return [0,1];}
+  function refreshQuests(){questOrder.forEach(id=>{const q=state.quests[id];if(q.status!=='active')return;const [value,total]=questProgress(id);if(value>=total){q.status='ready';notify(`任务完成 · ${questDefs[id].name}`);addChatMessage('system',`任务可提交 · ${questDefs[id].name}`,'xp');}});syncHud();}
+  function acceptQuest(id){const q=state.quests[id];if(q.status!=='available')return;q.status='active';if(id==='gather')q.startIron=state.iron;notify(`已接取任务 · ${questDefs[id].name}`);refreshQuests();save(false);}
+  function claimQuest(id){const q=state.quests[id];if(q.status!=='ready')return;q.status='claimed';if(id==='scouting'){state.gold+=120;gainXp(60);state.quests.elite.status='available';state.questStage=Math.max(1,state.questStage);}if(id==='elite'){state.gold+=180;state.gear.push(createGear('armor','rare',state.weapon,state.level));state.quests.boss.status='available';state.questStage=Math.max(2,state.questStage);}if(id==='boss'){state.gold+=350;state.gear.push(createGear('weapon','epic',state.weapon,state.level));state.nextRegionUnlocked=true;state.questStage=4;}if(id==='gather'){state.gold+=100;state.inventory.potion+=2;}audio.sfx('level');notify(`领取任务奖励 · ${questDefs[id].reward}`);addChatMessage('system',`任务完成 · ${questDefs[id].name}`,'xp');syncHud();save(false);}
 
   function save(show=true){
     localStorage.setItem(SAVE_KEY,JSON.stringify(state));
@@ -149,6 +165,10 @@
     if(text===eliteTimerSignature)return;eliteTimerSignature=text;$('#eliteTimer').textContent=text;
   }
   function objective(){
+    const tracked=['scouting','elite','boss','gather'].find(id=>['active','ready'].includes(state.quests[id].status));
+    if(tracked){const q=state.quests[tracked],[value,total]=questProgress(tracked);return q.status==='ready'?`返回任务向导提交「${questDefs[tracked].name}」`:`${questDefs[tracked].name} · ${value}/${total}`;}
+    if(state.nextRegionUnlocked)return '下一地区入口已解锁 · 等待新区域开放';
+    if(questOrder.some(id=>state.quests[id].status==='available'))return '与营地任务向导交谈并接取任务';
     if(state.liberated) return '腐根林地已解放；继续收集材料与培养装备';
     if(state.zone==='camp') return state.bossDefeated?'返回腐根林地激活补给点完成解放':'从营地进入腐根林地';
     if(state.zone==='boss') return state.bossDefeated?'从左侧出口返回补给点':'击败区域首领「腐根母体」';
@@ -192,7 +212,10 @@
       if(e.type==='elite'){state.core+=1;state.eliteReady=false;state.eliteRespawnAt=Date.now()+1800000;notify('精英已净化 · 30 分钟后重新出现');save(false);}
       if(e.type==='boss'){state.core+=3; state.bossDefeated=true; state.questStage=Math.max(state.questStage,3); notify('区域首领已击败！返回补给点'); save(false);}
       else notify(`击败 ${names[e.type]} · 获得材料`);
-      burst(e.x+e.w/2,e.y+e.h/2,'#f3cf78',18); syncHud();
+      if(state.quests.scouting.status==='active'&&(e.type==='mush'||e.type==='moth'))state.quests.scouting.kills=(state.quests.scouting.kills||0)+1;
+      if(state.quests.elite.status==='active'&&e.type==='elite')state.quests.elite.eliteKilled=true;
+      if(state.quests.boss.status==='active'&&e.type==='boss')state.quests.boss.bossKilled=true;
+      burst(e.x+e.w/2,e.y+e.h/2,'#f3cf78',18);refreshQuests();syncHud();
     }
     return true;
   }
@@ -270,10 +293,10 @@
     burst(player.x+15,player.y+24,weaponData[state.weapon].color,12);
   }
   function interact(){
-    if(state.zone==='camp'&&player.x>720){enterZone('forest');return;}
+    if(state.zone==='camp'){const npc=nearbyNpc();if(npc){openPanel(npc.panel);audio.sfx('zone',{volume:.45});return;}if(player.x<75){notify(state.nextRegionUnlocked?'下一地区将在后续版本开放':'完成腐根林地主线后解锁下一地区');return;}if(player.x>720){enterZone('forest');return;}}
     if(state.zone==='forest'&&player.x>2890&&player.x<3160){
-      if(!state.checkpoint){const eliteAlive=enemies.some(e=>e.type==='elite'&&!e.dead);if(eliteAlive){notify('精英领域仍在笼罩，无法激活');return;}state.checkpoint=true;state.questStage=2;notify('补给点已激活 · 进度已保存');save(false);}
-      else if(state.bossDefeated&&!state.liberated){state.liberated=true;state.questStage=4;save(false);enterZone('camp');notify('腐根林地已解放 · 生态开始复苏');}
+      if(!state.checkpoint){const eliteAlive=enemies.some(e=>e.type==='elite'&&!e.dead);if(eliteAlive){notify('精英领域仍在笼罩，无法激活');return;}state.checkpoint=true;state.questStage=2;refreshQuests();notify('补给点已激活 · 进度已保存');save(false);}
+      else if(state.bossDefeated&&!state.liberated){state.liberated=true;state.questStage=4;refreshQuests();save(false);enterZone('camp');notify('腐根林地已解放 · 生态开始复苏');}
       else {state.hp=state.maxHp;state.mp=state.maxMp;save(false);notify('生命与魔力已恢复，仓库已同步');}
       syncHud(); return;
     }
@@ -397,7 +420,7 @@
     enemies=enemies.filter(e=>!e.dead);
     if(state.zone==='forest'&&state.checkpoint){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();if(!state.eliteReady&&state.eliteRespawnAt&&Date.now()>=state.eliteRespawnAt){state.eliteReady=true;state.eliteRespawnAt=0;spawnElite();save(false);}else if(state.eliteReady)spawnElite(false);}else respawns=[];
     camera+=(clamp(player.x-W*.42,0,Math.max(0,(state.zone==='camp'?960:zoneWidth)-W))-camera)*Math.min(1,dt*6);
-    nearby='';if(state.zone==='camp'&&player.x>700)nearby='进入腐根林地';if(state.zone==='forest'&&player.x>2890&&player.x<3160)nearby=state.checkpoint?'使用补给点':'激活补给点';if(state.zone==='forest'&&player.x>3370)nearby='进入腐根巢穴';if(state.zone==='boss'&&state.bossDefeated&&player.x<170)nearby='离开巢穴';
+    nearby='';if(state.zone==='camp'){const npc=nearbyNpc();if(npc)nearby=`与${npc.name}交谈`;else if(player.x<75)nearby=state.nextRegionUnlocked?'查看下一地区入口':'查看封锁入口';else if(player.x>700)nearby='进入腐根林地';}if(state.zone==='forest'&&player.x>2890&&player.x<3160)nearby=state.checkpoint?'使用补给点':'激活补给点';if(state.zone==='forest'&&player.x>3370)nearby='进入腐根巢穴';if(state.zone==='boss'&&state.bossDefeated&&player.x<170)nearby='离开巢穴';
     $('#prompt').classList.toggle('hidden',!nearby);if(nearby)$('#prompt').textContent=`按 E · ${nearby}`;
     const boss=enemies.find(e=>e.type==='boss'&&!e.dead);$('#bossHud').classList.toggle('hidden',!boss);if(boss)$('#bossBar').style.width=`${100*boss.hp/boss.maxHp}%`;
     $$('.skill').forEach((b,i)=>{const cover=b.querySelector('span');cover.style.height=`${100*player.skillCd[i]/skillCooldowns[i]}%`;cover.textContent=player.skillCd[i]>0?`${Math.ceil(player.skillCd[i])}s`:'';});$('#buffBtn').querySelector('span').style.height=`${100*player.buffCd/20}%`;renderEliteTimer();
@@ -503,9 +526,15 @@
       ctx.shadowBlur=0;ctx.restore();
     });
   }
+  function drawCampNpc(npc){
+    ctx.save();ctx.translate(npc.x,GROUND);ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,2,22,6,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=16;ctx.shadowColor=npc.color;ctx.fillStyle='#172e31';ctx.strokeStyle=npc.color;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-16,-55,32,50,12);ctx.fill();ctx.stroke();ctx.fillStyle='#e8c4a5';ctx.beginPath();ctx.arc(0,-63,15,0,Math.PI*2);ctx.fill();ctx.fillStyle=npc.color;ctx.beginPath();ctx.arc(0,-68,15,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#dff7e7';ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillText(npc.name,0,-88);
+    if(npc.id==='guide'){const ready=questOrder.some(id=>state.quests[id].status==='ready'),available=questOrder.some(id=>state.quests[id].status==='available');if(ready||available){ctx.fillStyle=ready?'#ffe36e':'#72e9a3';ctx.shadowBlur=12;ctx.shadowColor=ctx.fillStyle;ctx.font='900 21px sans-serif';ctx.fillText(ready?'?':'!',0,-108);}}
+    ctx.restore();
+  }
   function drawCamp(){
-    ctx.save();ctx.fillStyle='rgba(6,25,28,.72)';ctx.strokeStyle='rgba(151,245,199,.32)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(72,332,320,66,14);ctx.fill();ctx.stroke();ctx.fillStyle='#e8fff0';ctx.font='bold 15px sans-serif';ctx.fillText('主营地 · 菌光前哨',102,370);
-    ctx.shadowBlur=28;ctx.shadowColor='#54edaf';ctx.strokeStyle='#82f1b4';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(810,360,55,92,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(82,218,139,.15)';ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#d7f6df';ctx.font='bold 11px sans-serif';ctx.fillText('地下入口',780,255);ctx.restore();
+    ctx.save();ctx.fillStyle='rgba(6,25,28,.72)';ctx.strokeStyle='rgba(151,245,199,.32)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(112,318,570,80,14);ctx.fill();ctx.stroke();ctx.fillStyle='#e8fff0';ctx.font='bold 15px sans-serif';ctx.fillText('主营地 · 菌光前哨',132,345);ctx.fillStyle='#8fb6aa';ctx.font='10px sans-serif';ctx.fillText('任务 · 补给 · 锻造',132,365);ctx.restore();campNpcs.forEach(drawCampNpc);
+    ctx.save();ctx.shadowBlur=state.nextRegionUnlocked?26:7;ctx.shadowColor=state.nextRegionUnlocked?'#66b8ff':'#54626a';ctx.strokeStyle=state.nextRegionUnlocked?'#7cc8ff':'#48555d';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(35,365,28,70,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=state.nextRegionUnlocked?'rgba(82,159,255,.16)':'rgba(20,28,34,.5)';ctx.fill();ctx.fillStyle='#b9d4df';ctx.font='bold 8px sans-serif';ctx.fillText(state.nextRegionUnlocked?'下一地区 · 已解锁':'下一地区 · 封锁',4,282);
+    ctx.shadowBlur=28;ctx.shadowColor='#54edaf';ctx.strokeStyle='#82f1b4';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(810,360,55,92,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(82,218,139,.15)';ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#d7f6df';ctx.font='bold 11px sans-serif';ctx.fillText('腐根林地入口',768,255);ctx.restore();
   }
   function drawForestProps(){
     ctx.save();ctx.shadowBlur=state.checkpoint?28:8;ctx.shadowColor='#65f0a0';ctx.fillStyle=state.checkpoint?'#8cf4ad':'#455b54';ctx.fillRect(3010,GROUND-110,14,110);ctx.beginPath();ctx.arc(3017,GROUND-115,25,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#e1f6e7';ctx.font='bold 11px sans-serif';ctx.fillText(state.checkpoint?'已激活补给点':'失活补给点',2970,GROUND-150);ctx.restore();
@@ -560,8 +589,9 @@
   const jobUpgradeText=()=>state.weapon==='bow'?`全屏箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
   const jobPanel=()=>`<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?(jobSkillUpgraded()?'150':'✹'):'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`职业技能「${skillNames()[4]}」 · ${jobUpgradeText()}`:`当前等级 ${state.level} / 100。达到 100 级后按当前武器完成转职。`}</p></div>${hasJob()?(jobSkillUpgraded()?`<span class="job-badge">技能已强化</span>`:`<button data-job-upgrade ${state.level<150?'disabled':''}>${state.level>=150?'强化职业技能':`150级强化 · ${state.level}/150`}</button>`):`<button data-job-change ${state.level<100?'disabled':''}>${state.level>=100?'完成转职':'等级不足'}</button>`}</section>`;
   const routePanel=()=>hasJob()?`<section class="route-panel"><div><small>GROWTH ROUTE</small><h3>选择成长路线</h3><p>路线会写入存档，Demo 阶段可随时切换。</p></div><div class="route-options">${routeData[state.weapon].map(([id,name,desc])=>`<button data-route="${id}" class="${activeRoute()===id?'active':''}"><b>${name}</b><span>${desc}</span></button>`).join('')}</div></section>`:'';
+  const questCard=(id)=>{const q=state.quests[id],def=questDefs[id],[value,total]=questProgress(id),status={locked:'未解锁',available:'可接取',active:'进行中',ready:'可提交',claimed:'已完成'}[q.status];return `<article class="quest-card ${q.status}"><div class="quest-glyph">${id==='scouting'?'◆':id==='elite'?'♛':id==='boss'?'☠':'⛏'}</div><div><small>${def.type} · ${status}</small><h3>${def.name}</h3><p>${def.desc}</p><div class="quest-progress"><i style="width:${100*value/total}%"></i></div><em>${value} / ${total} · 奖励：${def.reward}</em></div>${q.status==='available'?`<button data-quest-accept="${id}">接取任务</button>`:q.status==='ready'?`<button data-quest-claim="${id}">领取奖励</button>`:`<span class="quest-state">${status}</span>`}</article>`;};
   const panels={
-    missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.liberated?'✓':'◆','#39b986')}<div class="visual-copy"><h3>${state.liberated?'地下森林 · 区域解放':'主线 · 腐根林地的异变'}</h3><p>${objective()}</p>${questSteps()}</div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('⛏','#9a7847')}<div><h3>采集委托</h3><p>暗铁 ${state.iron} / 10</p></div></div><div class="progress-line"><i style="width:${Math.min(100,state.iron*10)}%"></i></div></div><div class="visual-card"><div class="visual-card-head">${visualIcon(state.liberated?'❀':'☣',state.liberated?'#48c47e':'#78466f')}<div><h3>区域生态</h3><p>${state.liberated?'复苏中 · 原生植物回归':'腐化中 · 孢子浓度偏高'}</p></div></div></div></div>`}),
+    missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.nextRegionUnlocked?'✓':'◆','#39b986')}<div class="visual-copy"><h3>区域主线 · 腐根林地</h3><p>${objective()}</p>${questSteps()}</div></div><div class="quest-list">${questOrder.map(questCard).join('')}</div><section class="region-unlock ${state.nextRegionUnlocked?'open':''}">${visualIcon(state.nextRegionUnlocked?'✦':'◇',state.nextRegionUnlocked?'#67b8ff':'#586c72')}<div><small>NEXT REGION</small><h3>${state.nextRegionUnlocked?'下一地区入口已解锁':'下一地区入口封锁中'}</h3><p>${state.nextRegionUnlocked?'已完成腐根林地主线；后续版本将开放新的主题区域。':'完成主线「腐根源头」并领取奖励后解锁。'}</p></div></section>`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:`${systemTabs('inventory')}<div class="inventory-overview"><div class="paperdoll"><div class="paperdoll-character" style="background-image:url('assets/${state.weapon==='staff'?'hero-staff-v7.png':state.weapon==='bow'?'hero-bow-v7.png':'hero-sheet-v7.png'}')"></div><span class="paperdoll-slot weapon">${{sword:'⚔',staff:'✦',bow:'➶'}[state.weapon]} ${state.equipment.weapon?.name||weaponData[state.weapon].name}</span><span class="paperdoll-slot pack">▣ ${state.gear.length} 件装备</span></div><div class="character-stats"><h3>LEVEL ${state.level} · ${hasJob()?jobNames[state.weapon]:'探险者'}</h3><div class="stat-grid"><span>生命<b>${Math.ceil(state.hp)} / ${state.maxHp}</b></span><span>魔力<b>${Math.floor(state.mp)} / ${state.maxMp}</b></span><span>攻击<b>${attackPower()}</b></span><span>防御<b>${state.defense+equippedDefense()+(player.buffs.defense>0?4:0)}</b></span><span>装备攻击<b>+${equippedAttack()}</b></span><span>熟练度<b>${state.proficiency.toFixed(1)}</b></span></div><div class="cost-row"><span class="cost-chip">● ${state.gold} 金币</span><span class="cost-chip">⛏ ${state.iron} 暗铁</span><span class="cost-chip">◉ ${state.spore} 孢子</span></div></div></div><div class="equipment-row">${Object.keys(gearSlots).map(equippedSlot).join('')}</div><h3 class="section-title">装备背包 · ${state.gear.length} 件</h3><div class="gear-grid">${state.gear.length?state.gear.map(gearCard).join(''):'<p class="empty-gear">击败怪物或前往商店获取装备。</p>'}</div>${jobPanel()}${routePanel()}<div class="slot-grid">${itemSlot('⛏','暗铁',state.iron)}${itemSlot('◉','腐化孢子',state.spore)}${itemSlot('◆','异星晶核',state.core)}${itemSlot('✚','生命药剂',state.inventory.potion)}${itemSlot('●','金币',state.gold)}</div>`}),
     shop:()=>({k:'CAMP SUPPLY',t:'营地商店',h:`${systemTabs('shop')}<div class="visual-hero">${visualIcon('●','#d7a83c')}<div class="visual-copy"><h3>补给官 · 诺拉</h3><p>金币 ${state.gold}。购买的装备会直接进入背包，可在角色页比较属性。</p></div></div><div class="shop-grid">${[['potion','✚','生命药剂','拾取后可在后续区域使用',25],['weapon','⚔','随机武器箱','获得当前等级的精良武器',120],['armor','⬟','菌纤防具箱','获得当前等级的精良防具',100],['charm','✦','孢光护符箱','获得当前等级的精良护符',90],['iron','⛏','锻造暗铁 ×5','用于单件装备强化',50]].map(([id,icon,name,desc,cost])=>`<article class="shop-card">${visualIcon(icon,id==='weapon'?'#6dafff':id==='armor'?'#6ed696':'#c99b47')}<div><h3>${name}</h3><p>${desc}</p></div><button data-buy="${id}" data-cost="${cost}" ${state.gold<cost?'disabled':''}>购买 · ${cost} G</button></article>`).join('')}</div>`}),
     forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`${systemTabs('forge')}<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>消耗暗铁强化指定装备；强化属性会立即计入角色面板。</p></div></div><div class="forge-equipment">${Object.entries(state.equipment).map(([slot,gear])=>{const cost=gear?3+gear.enhance*2:0;return `<article class="visual-card"><div class="visual-card-head">${visualIcon(gear?gear.icon:gearSlots[slot].icon,gear?gearQualities[gear.quality].color:'#556b64')}<div><h3>${gear?gear.name:`未装备${gearSlots[slot].name}`}</h3><p>${gear?`强化 +${gear.enhance} · 攻 ${gearStat(gear,'attack')} · 防 ${gearStat(gear,'defense')}`:'先在背包中装备物品'}</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/${cost||'-'}</span></div><button data-enhance-slot="${slot}" ${!gear||state.iron<cost?'disabled':''}>强化这件装备</button></article>`;}).join('')}</div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前职业武器注入火元素</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div></div>`}),
@@ -575,6 +605,8 @@
   $('#panelBody').addEventListener('click',(e)=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.panelJump){openPanel(b.dataset.panelJump);return;}
+    if(b.dataset.questAccept){acceptQuest(b.dataset.questAccept);openPanel('missions');return;}
+    if(b.dataset.questClaim){claimQuest(b.dataset.questClaim);openPanel('missions');return;}
     if(b.dataset.do==='forge'&&state.iron>=8&&state.spore>=4){state.iron-=8;state.spore-=4;state.element='fire';notify('锻造完成 · 获得火属性实例');}
     if(b.dataset.do==='process'&&state.spore>=4){state.spore-=4;state.core++;notify('加工完成 · 异星晶核 +1');}
     if(b.dataset.equipIndex!==undefined){const index=+b.dataset.equipIndex,gear=state.gear[index];if(gear){const old=state.equipment[gear.slot];state.equipment[gear.slot]=gear;state.gear.splice(index,1);if(old)state.gear.push(old);if(gear.slot==='weapon')state.weapon=gear.weapon;audio.sfx('buff',{volume:.55});notify(`已装备 · ${gear.name}`);}}
