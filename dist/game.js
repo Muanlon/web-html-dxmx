@@ -14,13 +14,14 @@
   const fresh = () => ({
     level:1,xp:0,maxHp:100,hp:100,maxMp:100,mp:100,attack:14,defense:3,gold:0,iron:4,spore:2,core:0,
     weapon:'sword',element:'none',enhance:0,proficiency:1,talentPoints:1,talents:{power:0,vitality:0,element:0},
-    unlockedSkills:1,jobs:{sword:false,staff:false,bow:false},routes:{sword:null,staff:null,bow:null},zone:'camp',checkpoint:false,bossDefeated:false,liberated:false,eliteReady:false,eliteRespawnAt:0,
+    unlockedSkills:1,jobs:{sword:false,staff:false,bow:false},jobUpgrades:{sword:false,staff:false,bow:false},routes:{sword:null,staff:null,bow:null},zone:'camp',checkpoint:false,bossDefeated:false,liberated:false,eliteReady:false,eliteRespawnAt:0,
     auto:false,blueprints:['雾钢长剑'],codex:{'穴居菇兽':false,'腐化飞蛾':false,'灼根精英':false,'腐根母体':false},
     achievements:[],inventory:{potion:3},questStage:0
   });
   let state = fresh();
   try { state = {...state,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}; } catch(_) {}
   state.jobs={sword:false,staff:false,bow:false,...state.jobs};
+  state.jobUpgrades={sword:false,staff:false,bow:false,...state.jobUpgrades};
   state.routes={sword:null,staff:null,bow:null,...state.routes};
 
   const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,buffCd:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0}};
@@ -80,6 +81,7 @@
   const potionData={hp:{color:'#ff6682',glyph:'♥',name:'生命药水'},mp:{color:'#5aa9ff',glyph:'◆',name:'魔力药水'},attack:{color:'#ff9b52',glyph:'⚔',name:'猛攻药水'},defense:{color:'#65dfae',glyph:'⬟',name:'守护药水'},exp:{color:'#d681ff',glyph:'✦',name:'经验药水'},xp:{color:'#ffe36e',glyph:'×2',name:'双倍经验药水'}};
   const skillNames=()=>weaponSkills[state.weapon];
   const hasJob=()=>state.jobs[state.weapon];
+  const jobSkillUpgraded=()=>state.jobUpgrades[state.weapon];
   const skillAvailable=(i)=>i<4?i<state.unlockedSkills:i===4&&hasJob();
   const activeRoute=()=>state.routes[state.weapon];
   const activeRange=()=>state.weapon==='sword'&&activeRoute()==='control'?230:weaponData[state.weapon].range;
@@ -209,6 +211,11 @@
   function launchWave(delay=0){
     setTimeout(()=>{const x=player.dir>0?player.x+player.w:player.x-64;addAttack({x,y:player.y-8,w:64,h:68,life:.58,maxLife:.58,damage:attackPower()*1.15,dir:player.dir,color:'#7de8ff',kind:'wave',vx:player.dir*430,...combatMods('wave')});effects.push({x:player.x+player.w/2,y:player.y+30,dir:player.dir,kind:'wave',life:.45,maxLife:.45,color:'#7de8ff'});},delay);
   }
+  function castSkyDomain(damage){
+    const enhanced=jobSkillUpgraded(),duration=enhanced?5:3,pulses=duration*2,castZone=state.zone;
+    for(let n=0;n<pulses;n++)setTimeout(()=>{if(state.zone!==castZone)return;const x=camera;addAttack({x,y:0,w:W,h:H,life:.52,maxLife:.52,damage:damage*(enhanced?1.25:1.15),dir:player.dir,color:'#fff09b',kind:'rain',vx:0,knock:90,slow:2.5,stun:.3});effects.push({x:x+W/2,y:H-92,dir:1,kind:'rainMark',life:.52,maxLife:.52,color:'#fff09b'});},n*500);
+    notify(`苍穹箭域 · 全屏覆盖 ${duration} 秒`);
+  }
   function useSkill(i){
     if(!skillAvailable(i)){notify(i===4?'完成 100 级转职后解锁职业技能':`熟练度 ${i+1} 解锁 ${skillNames()[i]}`);return;}
     const cost=skillCost(i);if(player.skillCd[i]>0)return;if(state.mp<cost){notify(`MP 不足 · 需要 ${cost}`);return;}state.mp-=cost;player.skillCd[i]=skillCooldowns[i];player.attackTime=i===4?.72:.42;syncHud();
@@ -218,19 +225,19 @@
       if(i===0)doAttack(1.5,160,'cleave');if(i===1){launchWave();launchWave(130);}
       if(i===2){addAttack({x:player.x-75,y:player.y-52,w:180,h:150,life:.38,maxLife:.38,damage:damage*2,dir:player.dir,color:'#7de3cf',kind:'spin',vx:0,...combatMods('spin')});effects.push({x:player.x+player.w/2,y:player.y+28,dir:player.dir,kind:'spin',life:.48,maxLife:.48,color:'#7de3cf'});}
       if(i===3){player.vy=-320;player.vx=player.dir*430;addAttack({x:player.x-25,y:player.y-15,w:100,h:82,life:.45,maxLife:.45,damage:damage*2.8,dir:player.dir,color:'#f2d87f',kind:'dash',vx:player.dir*240,...combatMods('dash')});effects.push({x:player.x+player.w/2,y:player.y+30,dir:player.dir,kind:'dash',life:.5,maxLife:.5,color:'#f2d87f'});}
-      if(i===4){const x=player.dir>0?player.x+20:player.x-350;addAttack({x,y:player.y-105,w:370,h:220,life:.92,maxLife:.92,damage:damage*5.6,dir:player.dir,color:'#d9fff1',kind:'jobBlade',vx:0,knock:240,stun:1.2});effects.push({x:x+185,y:player.y+20,dir:player.dir,kind:'jobBurst',life:1,maxLife:1,color:'#8effcf'});}
+      if(i===4){const width=jobSkillUpgraded()?560:370,x=player.dir>0?player.x+20:player.x-width+20;addAttack({x,y:player.y-145,w:width,h:jobSkillUpgraded()?300:220,life:jobSkillUpgraded()?1.2:.92,maxLife:jobSkillUpgraded()?1.2:.92,damage:damage*(jobSkillUpgraded()?7.2:5.6),dir:player.dir,color:'#d9fff1',kind:'jobBlade',vx:0,knock:jobSkillUpgraded()?310:240,stun:jobSkillUpgraded()?2:1.2});effects.push({x:x+width/2,y:player.y+20,dir:player.dir,kind:'jobBurst',life:jobSkillUpgraded()?1.3:1,maxLife:jobSkillUpgraded()?1.3:1,color:'#8effcf'});}
     }
     if(state.weapon==='staff'){
       if(i===0)fireProjectile('orbBig',1.8,390,.9,72,104,0,-52);if(i===1){const x=player.dir>0?player.x+70:player.x-230;addAttack({x,y:player.y-95,w:210,h:155,life:.68,maxLife:.68,damage:damage*2.1,dir:player.dir,color:'#70f0b3',kind:'rootBurst',vx:0,...combatMods('rootBurst')});effects.push({x:x+105,y:player.y+55,dir:1,kind:'staffPulse',life:.7,maxLife:.7,color:'#70f0b3'});}
       if(i===2){addAttack({x:player.x-120,y:player.y-100,w:280,h:220,life:.75,maxLife:.75,damage:damage*2.4,dir:player.dir,color:'#8ae8ff',kind:'nova',vx:0,...combatMods('nova')});effects.push({x:player.x+player.w/2,y:player.y+35,dir:1,kind:'staffPulse',life:.8,maxLife:.8,color:'#8ae8ff'});}
       if(i===3){const target=player.autoTarget&&!player.autoTarget.dead?player.autoTarget.x+player.autoTarget.w/2:player.x+player.dir*210,x=clamp(target-95,25,zoneWidth-215),ground=basePlatformAt(state.zone,target).y,impactX=x+95,impactY=ground-20,startX=player.x+player.w/2-player.dir*230,startY=Math.max(-90,player.y-270);addAttack({x,y:ground-250,w:190,h:250,life:1.1,maxLife:1.1,delay:.62,damage:damage*3.4,dir:player.dir,color:'#ffb45f',kind:'meteor',vx:0,startX,startY,impactX,impactY,...combatMods('meteor')});effects.push({x:impactX,y:ground-8,dir:1,kind:'meteorMark',life:1.1,maxLife:1.1,color:'#ff8a55'});}
-      if(i===4){const target=player.autoTarget&&!player.autoTarget.dead?player.autoTarget.x+player.autoTarget.w/2:player.x+player.dir*230,ground=basePlatformAt(state.zone,target).y;[-105,0,105].forEach((offset,n)=>{const impactX=clamp(target+offset,40,zoneWidth-40),startX=impactX-player.dir*(260+n*45),startY=-100-n*35;addAttack({x:impactX-78,y:ground-260,w:156,h:260,life:1.35,maxLife:1.35,delay:.42+n*.14,damage:damage*2.5,dir:player.dir,color:n===1?'#fff3a6':'#8ae8ff',kind:'meteor',vx:0,startX,startY,impactX,impactY:ground-20,knock:150,stun:.8});effects.push({x:impactX,y:ground-8,dir:1,kind:'meteorMark',life:1.35,maxLife:1.35,color:n===1?'#fff3a6':'#63dfff'});});}
+      if(i===4){const target=player.autoTarget&&!player.autoTarget.dead?player.autoTarget.x+player.autoTarget.w/2:player.x+player.dir*230,ground=basePlatformAt(state.zone,target).y,offsets=jobSkillUpgraded()?[-180,-90,0,90,180]:[-105,0,105];offsets.forEach((offset,n)=>{const impactX=clamp(target+offset,40,zoneWidth-40),startX=impactX-player.dir*(260+n*38),startY=-100-n*28;addAttack({x:impactX-78,y:ground-260,w:156,h:260,life:1.45,maxLife:1.45,delay:.42+n*.12,damage:damage*(jobSkillUpgraded()?3:2.5),dir:player.dir,color:n===Math.floor(offsets.length/2)?'#fff3a6':'#8ae8ff',kind:'meteor',vx:0,startX,startY,impactX,impactY:ground-20,knock:jobSkillUpgraded()?210:150,stun:jobSkillUpgraded()?1.15:.8});effects.push({x:impactX,y:ground-8,dir:1,kind:'meteorMark',life:1.45,maxLife:1.45,color:n===Math.floor(offsets.length/2)?'#fff3a6':'#63dfff'});});}
     }
     if(state.weapon==='bow'){
       if(i===0)fireProjectile('pierce',2,820,.8,112,92,0,-44);if(i===1){fireProjectile('arrow',.85,720,.65,82,86,0,-42);fireProjectile('arrow',.85,720,.65,82,86,90,-52);fireProjectile('arrow',.85,720,.65,82,86,180,-32);}
       if(i===2){const x=player.dir>0?player.x+70:player.x-310;addAttack({x,y:player.y-210,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,dir:player.dir,color:'#f1d36c',kind:'rain',vx:0,...combatMods('rain')});effects.push({x:x+155,y:player.y+38,dir:1,kind:'rainMark',life:1.15,maxLife:1.15,color:'#f1d36c'});}
       if(i===3){const shotDir=player.dir;player.attackTime=.72;player.vy=-250;player.dash=.3;player.dashCd=1;player.dashDir=-shotDir;player.inv=.5;effects.push({x:player.x+player.w/2,y:player.y+28,dir:shotDir,kind:'bowCharge',life:.62,maxLife:.62,color:'#ffe373'});fireProjectile('powerArrow',3.2,980,.85,190,92,280,-48);}
-      if(i===4){const x=player.dir>0?player.x+40:player.x-500;addAttack({x,y:player.y-300,w:500,h:360,life:1.7,maxLife:1.7,damage:damage*5.1,dir:player.dir,color:'#fff09b',kind:'rain',vx:0,knock:150,slow:2.5,stun:.65});effects.push({x:x+250,y:player.y+55,dir:1,kind:'rainMark',life:1.7,maxLife:1.7,color:'#fff09b'});}
+      if(i===4)castSkyDomain(damage);
     }
     burst(player.x+15,player.y+24,weaponData[state.weapon].color,12);
   }
@@ -505,7 +512,8 @@
   const questSteps=()=>`<div class="quest-steps">${[0,1,2,3,4].map(i=>`<i class="${i<=state.questStage?'on':''}"></i>`).join('')}</div>`;
   const talentPips=(n)=>`<div class="talent-pips">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   const systemTabs=(active)=>`<nav class="system-tabs">${[['inventory','▦ 背包'],['forge','⚒ 锻造'],['talents','✦ 天赋'],['codex','◉ 图鉴']].map(([id,label])=>`<button data-panel-jump="${id}" class="${active===id?'active':''}">${label}</button>`).join('')}</nav>`;
-  const jobPanel=()=>`<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?'✹':'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`已掌握职业技能「${skillNames()[4]}」，第 5 技能槽已开启。`:`当前等级 ${state.level} / 100。达到 100 级后按当前武器完成转职。`}</p></div>${hasJob()?`<span class="job-badge">已转职</span>`:`<button data-job-change ${state.level<100?'disabled':''}>${state.level>=100?'完成转职':'等级不足'}</button>`}</section>`;
+  const jobUpgradeText=()=>state.weapon==='bow'?`全屏箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'五重星界坠灭已解锁':'强化后由三重坠灭提升为五重坠灭');
+  const jobPanel=()=>`<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?(jobSkillUpgraded()?'150':'✹'):'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`职业技能「${skillNames()[4]}」 · ${jobUpgradeText()}`:`当前等级 ${state.level} / 100。达到 100 级后按当前武器完成转职。`}</p></div>${hasJob()?(jobSkillUpgraded()?`<span class="job-badge">技能已强化</span>`:`<button data-job-upgrade ${state.level<150?'disabled':''}>${state.level>=150?'强化职业技能':`150级强化 · ${state.level}/150`}</button>`):`<button data-job-change ${state.level<100?'disabled':''}>${state.level>=100?'完成转职':'等级不足'}</button>`}</section>`;
   const routePanel=()=>hasJob()?`<section class="route-panel"><div><small>GROWTH ROUTE</small><h3>选择成长路线</h3><p>路线会写入存档，Demo 阶段可随时切换。</p></div><div class="route-options">${routeData[state.weapon].map(([id,name,desc])=>`<button data-route="${id}" class="${activeRoute()===id?'active':''}"><b>${name}</b><span>${desc}</span></button>`).join('')}</div></section>`:'';
   const panels={
     missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.liberated?'✓':'◆','#39b986')}<div class="visual-copy"><h3>${state.liberated?'地下森林 · 区域解放':'主线 · 腐根林地的异变'}</h3><p>${objective()}</p>${questSteps()}</div></div><div class="recipe-grid"><div class="visual-card"><div class="visual-card-head">${visualIcon('⛏','#9a7847')}<div><h3>采集委托</h3><p>暗铁 ${state.iron} / 10</p></div></div><div class="progress-line"><i style="width:${Math.min(100,state.iron*10)}%"></i></div></div><div class="visual-card"><div class="visual-card-head">${visualIcon(state.liberated?'❀':'☣',state.liberated?'#48c47e':'#78466f')}<div><h3>区域生态</h3><p>${state.liberated?'复苏中 · 原生植物回归':'腐化中 · 孢子浓度偏高'}</p></div></div></div></div>`}),
@@ -526,6 +534,7 @@
     if(b.dataset.do==='process'&&state.spore>=4){state.spore-=4;state.core++;notify('加工完成 · 异星晶核 +1');}
     if(b.dataset.do==='salvage'){state.iron+=3;notify('分解完成 · 暗铁 +3');b.disabled=true;}
     if(b.hasAttribute('data-job-change')&&state.level>=100&&!hasJob()){state.jobs[state.weapon]=true;player.skillCd[4]=0;effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'jobBurst',life:1.4,maxLife:1.4,color:weaponData[state.weapon].color});burst(player.x+player.w/2,player.y+20,'#fff3a6',34);notify(`转职成功 · ${jobNames[state.weapon]} · 解锁 ${skillNames()[4]}`);}
+    if(b.hasAttribute('data-job-upgrade')&&hasJob()&&state.level>=150&&!jobSkillUpgraded()){state.jobUpgrades[state.weapon]=true;player.skillCd[4]=0;effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'jobBurst',life:1.6,maxLife:1.6,color:'#fff3a6'});burst(player.x+player.w/2,player.y+20,'#fff3a6',42);notify(`150级强化完成 · ${skillNames()[4]}`);addChatMessage('system',`职业技能强化 · ${skillNames()[4]}`,'alert');}
     if(b.dataset.route&&hasJob()){state.routes[state.weapon]=b.dataset.route;notify(`成长路线已切换 · ${b.querySelector('b').textContent}`);}
     if(b.dataset.talent&&state.talentPoints>0){state.talentPoints--;state.talents[b.dataset.talent]++;if(b.dataset.talent==='vitality'){state.maxHp+=10;state.hp+=10;}notify('天赋已生效');}
     if(b.dataset.weapon){state.weapon=b.dataset.weapon;player.attackCd=player.attackTime=0;player.autoTarget=null;player.autoTargetTime=0;attacks=[];effects=[];notify(`已装备 ${weaponData[state.weapon].name}`);}
