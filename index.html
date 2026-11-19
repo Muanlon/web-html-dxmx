@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=16">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="base.css?v=17">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <main class="shell">
@@ -27,7 +27,7 @@
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
-      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ CURRENT MISSION</small><b>当前任务</b><span id="objective">从营地进入腐根林地</span></button>
+      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ CURRENT MISSION</small><b>当前任务</b><span id="objective">从营地进入腐根林地</span><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
 
       <div id="startScreen" class="cover">
         <div class="cover-card">
@@ -36,7 +36,7 @@
           <p>完成一次从营地出发、击败精英、激活补给点、挑战区域首领并解放腐根林地的核心循环。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · Q 切换武器 · 1–4 技能 · E 互动</small>
+          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · Q 切换武器 · 1–4 技能 · 转职后 5 职业技能 · E 互动</small>
         </div>
       </div>
 
@@ -49,6 +49,7 @@
         <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
         <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
         <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
+        <button class="skill job-skill hidden" data-skill="4"><kbd>5</kbd><b>天穹断界</b><span></span></button>
       </div>
       <div class="xp-dock">
         <div class="level-badge"><small>LEVEL</small><b id="levelText">1</b></div>
@@ -63,6 +64,6 @@
     </section>
   </main>
 
-  <script src="game.js?v=16"></script>
+  <script src="game.js?v=17"></script>
 </body>
 </html>
