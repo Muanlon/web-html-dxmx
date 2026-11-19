@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=17">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="base.css?v=18">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <main class="shell">
@@ -36,7 +36,7 @@
           <p>完成一次从营地出发、击败精英、激活补给点、挑战区域首领并解放腐根林地的核心循环。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · Q 切换武器 · 1–4 技能 · 转职后 5 职业技能 · E 互动</small>
+          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · R 增益 · Q 切换武器 · 1–4 技能 · 转职后 5 职业技能 · E 互动</small>
         </div>
       </div>
 
@@ -45,6 +45,7 @@
         <button id="autoBtn" class="auto"><small>AUTO</small><b>自动战斗</b></button>
         <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
         <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
+        <button id="buffBtn" class="buff-skill"><kbd>R</kbd><b>战意沸腾</b><span></span></button>
         <button class="skill" data-skill="0"><kbd>1</kbd><b>裂空</b><span></span></button>
         <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
         <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
@@ -64,6 +65,6 @@
     </section>
   </main>
 
-  <script src="game.js?v=17"></script>
+  <script src="game.js?v=18"></script>
 </body>
 </html>
