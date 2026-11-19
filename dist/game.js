@@ -78,6 +78,7 @@
   const buffData={sword:{name:'战意沸腾',icon:'♨',cost:24},staff:{name:'星泉祝福',icon:'✣',cost:24},bow:{name:'疾风专注',icon:'✧',cost:24}};
   const routeData={sword:[['melee','高伤近战','攻击 +8，近战斩击强化'],['control','控制远程','普攻转为减速剑气']],staff:[['burst','高爆发','法术攻击 +8'],['support','控制回复','技能附加控制，祝福回复强化']],bow:[['burst','爆发','攻击 +8'],['speed','高速','普攻速度大幅提升']]};
   const skillCosts=[12,20,28,36,54],skillCooldowns=[3,5,7,9,180];
+  const xpNeeded=(level)=>Math.round(level<100?500*Math.pow(1.045,level-1):500*Math.pow(1.045,98)*2*Math.pow(1.07,level-100));
   const potionData={hp:{color:'#ff6682',glyph:'♥',name:'生命药水'},mp:{color:'#5aa9ff',glyph:'◆',name:'魔力药水'},attack:{color:'#ff9b52',glyph:'⚔',name:'猛攻药水'},defense:{color:'#65dfae',glyph:'⬟',name:'守护药水'},exp:{color:'#d681ff',glyph:'✦',name:'经验药水'},xp:{color:'#ffe36e',glyph:'×2',name:'双倍经验药水'}};
   const skillNames=()=>weaponSkills[state.weapon];
   const hasJob=()=>state.jobs[state.weapon];
@@ -109,7 +110,7 @@
   function syncHud(){
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
     $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
-    const need=state.level*350; $('#xpBar').style.width=`${100*state.xp/need}%`; $('#xpText').textContent=`${Math.floor(state.xp)} / ${need} EXP`; $('#levelText').textContent=state.level;
+    const need=xpNeeded(state.level); $('#xpBar').style.width=`${clamp(100*state.xp/need,0,100)}%`; $('#xpText').textContent=`${Math.floor(state.xp).toLocaleString()} / ${need.toLocaleString()} EXP`; $('#levelText').textContent=state.level;
     $('#zoneText').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
     $('#goldText').textContent=state.gold;
     renderBuffs();
@@ -181,7 +182,7 @@
     state.xp+=Math.round(n*(player.buffs.xp>0?2:1)); state.proficiency+=.35;
     const unlock=clamp(Math.floor(state.proficiency),1,4);
     if(unlock>state.unlockedSkills){state.unlockedSkills=unlock; notify(`武器熟练度提升 · 解锁 ${skillNames()[unlock-1]}`);}
-    while(state.xp>=state.level*350){state.xp-=state.level*350; state.level++; state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);addChatMessage('system',`等级提升 · 当前等级 ${state.level}`);}
+    while(state.xp>=xpNeeded(state.level)){state.xp-=xpNeeded(state.level); state.level++; state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp; state.hp=state.maxHp; state.attack+=2; state.talentPoints++; notify(`探险者等级提升至 ${state.level}`);addChatMessage('system',`等级提升 · 当前等级 ${state.level}`);}
   }
   function playerHit(amount,from){
     if(player.inv>0||player.dash>0)return; const reduced=Math.max(1,amount-state.defense-(player.buffs.defense>0?4:0)),critical=Math.random()<.08,dealt=Math.round(reduced*(critical?1.6:1)); state.hp-=dealt;addDamageNumber(player.x+player.w/2,player.y-4,dealt,critical,true); player.inv=.7; player.vx=from<player.x?180:-180;shake=Math.max(shake,6);burst(player.x+15,player.y+20,'#ff7c78',10);
