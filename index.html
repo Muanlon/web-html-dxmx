@@ -12,13 +12,6 @@
   <main class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark">CA</span><div><b>地心冒险</b><small>CORE ADVENTURE · V0.1</small></div></div>
-      <div class="top-actions">
-        <button data-panel="missions"><i>◆</i><span>任务</span></button>
-        <button data-panel="inventory"><i>▦</i><span>背包</span></button>
-        <button data-panel="forge"><i>⚒</i><span>锻造</span></button>
-        <button data-panel="talents"><i>✦</i><span>天赋</span></button>
-        <button data-panel="codex"><i>◉</i><span>图鉴</span></button>
-      </div>
     </header>
 
     <section class="game-wrap">
@@ -34,6 +27,7 @@
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
+      <aside class="quest-tracker"><small>◆ CURRENT MISSION</small><b>当前任务</b><span id="objective">从营地进入腐根林地</span></aside>
 
       <div id="startScreen" class="cover">
         <div class="cover-card">
@@ -47,6 +41,7 @@
       </div>
 
       <div class="skill-dock" aria-label="战斗操作">
+        <button class="bag" data-panel="inventory"><b>背包</b></button>
         <button id="autoBtn" class="auto"><small>AUTO</small><b>自动战斗</b></button>
         <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
         <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
@@ -61,8 +56,6 @@
         <b id="xpText">0 / 35 EXP</b>
       </div>
     </section>
-
-    <footer class="statusbar"><span id="objective">目标：从营地进入腐根林地</span><span>初版 Demo · 数据保存于本机浏览器</span></footer>
   </main>
 
   <dialog id="panel">
