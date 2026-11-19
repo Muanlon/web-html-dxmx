@@ -147,7 +147,7 @@
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
     $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
     const need=xpNeeded(state.level); $('#xpBar').style.width=`${clamp(100*state.xp/need,0,100)}%`; $('#xpText').textContent=`${Math.floor(state.xp).toLocaleString()} / ${need.toLocaleString()} EXP`; $('#levelText').textContent=state.level;
-    $('#zoneText').textContent=maps[state.zone].name; $('#miniMapZone').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';
+    $('#zoneText').textContent=maps[state.zone].name; $('#miniMapZone').textContent=maps[state.zone].name; $('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'首领区 · 高危侵蚀':'探索区 · 腐化生态';const returnBtn=$('#returnCampBtn');returnBtn.disabled=state.zone==='camp';returnBtn.title=state.zone==='camp'?'当前已在营地':'立即返回地表营地';
     $('#goldText').textContent=state.gold;
     renderBuffs();
     $$('.skill').forEach((b,i)=>{if(i===4)b.classList.toggle('hidden',!hasJob());b.classList.toggle('locked',!skillAvailable(i));b.classList.toggle('no-mana',state.mp<skillCost(i));b.querySelector('b').textContent=skillNames()[i];b.dataset.icon=weaponSkillIcons[state.weapon][i];b.title=`${skillNames()[i]} · 消耗 ${skillCost(i)} MP · 冷却 ${skillCooldowns[i]} 秒`;});
@@ -159,7 +159,7 @@
   function renderBuffs(){
     const buffs=[['attack','⚔','攻击 +6'],['defense','⬟','防御 +4'],['xp','×2','双倍经验'],['swordFury','♨','战意沸腾'],['staffGrace','✣','星泉祝福'],['bowFocus','✧','疾风专注']].filter(([id])=>player.buffs[id]>0);
     const signature=buffs.map(([id])=>`${id}:${Math.ceil(player.buffs[id])}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
-    $('#buffHud').innerHTML=buffs.map(([id,glyph,name])=>`<span><i>${glyph}</i><b>${name}</b><em>${Math.ceil(player.buffs[id])}s</em></span>`).join('');
+    $('#buffHud').innerHTML=buffs.map(([id,glyph,name])=>`<span title="${name} · 剩余 ${Math.ceil(player.buffs[id])} 秒" aria-label="${name}，剩余 ${Math.ceil(player.buffs[id])} 秒"><i>${glyph}</i><em>${Math.ceil(player.buffs[id])}</em></span>`).join('');
   }
   function renderEliteTimer(){
     let text='精英刷新：激活补给点后开启';
@@ -642,6 +642,7 @@ $('#startBtn').onclick=()=>{audio.unlock();$('#startScreen').classList.add('hidd
   $('#soundBtn').onclick=()=>{audio.unlock();const muted=audio.setMuted(!audio.isMuted());if(!muted)audio.ambient(state.zone);syncSoundButton();};
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
   $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
+  $('#returnCampBtn').onclick=()=>{if(state.zone==='camp')return;state.auto=false;enterZone('camp',110);};
   $('#buffBtn').onclick=()=>useBuff();
   $$('.chat-tabs button').forEach(button=>button.onclick=()=>{activeChatChannel=button.dataset.chatChannel;renderChat();});
   $('#chatToggle').onclick=()=>{const collapsed=$('#chatWindow').classList.toggle('collapsed');$('#chatToggle').textContent=collapsed?'+':'−';$('#chatToggle').setAttribute('aria-label',collapsed?'展开聊天':'收起聊天');};
