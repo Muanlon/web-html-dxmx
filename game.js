@@ -305,6 +305,25 @@
     if(state.zone==='forest'&&player.x>3370){if(!state.checkpoint){notify('先激活补给点');return;}enterZone('boss');return;}
     if(state.zone==='boss'&&state.bossDefeated&&player.x<170){enterZone('forest',3300);return;}
   }
+  function worldPoint(event){const rect=canvas.getBoundingClientRect();return{x:(event.clientX-rect.left)*W/rect.width+camera,y:(event.clientY-rect.top)*H/rect.height};}
+  function clickableAt(x,y){
+    if(state.zone==='camp'){
+      const npc=campNpcs.find(n=>Math.abs(x-n.x)<42&&y>240&&y<GROUND+10);if(npc)return{kind:'npc',npc};
+      if(x<85&&y>250&&y<455)return{kind:'next'};
+      if(x>735&&x<875&&y>240&&y<455)return{kind:'forest'};
+    }
+    if(state.zone==='forest'&&x>3385&&x<3555&&y>245&&y<455)return{kind:'boss'};
+    if(state.zone==='boss'&&x<110&&y>320&&y<470)return{kind:'bossExit'};
+    return null;
+  }
+  function activateWorldTarget(target){
+    audio.unlock();
+    if(target.kind==='npc'){openPanel(target.npc.panel);audio.sfx('zone',{volume:.45});return;}
+    if(target.kind==='next'){notify(state.nextRegionUnlocked?'下一地区将在后续版本开放':'完成腐根林地主线后解锁下一地区');return;}
+    if(target.kind==='forest'){enterZone('forest');return;}
+    if(target.kind==='boss'){if(!state.checkpoint){notify('先激活补给点');return;}enterZone('boss');return;}
+    if(target.kind==='bossExit'){if(!state.bossDefeated){notify('击败腐根母体后才能离开');return;}enterZone('forest',3300);}
+  }
 
   function selectAutoTarget(){
     const start=clamp(player.platformId,0,platforms().length-1);
@@ -643,6 +662,9 @@ $('#startBtn').onclick=()=>{audio.unlock();$('#startScreen').classList.add('hidd
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
   $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
   $('#returnCampBtn').onclick=()=>{if(state.zone==='camp')return;state.auto=false;enterZone('camp',110);};
+  canvas.addEventListener('click',event=>{if(!running)return;const point=worldPoint(event),target=clickableAt(point.x,point.y);if(target)activateWorldTarget(target);});
+  canvas.addEventListener('mousemove',event=>{if(!running){canvas.style.cursor='default';return;}const point=worldPoint(event);canvas.style.cursor=clickableAt(point.x,point.y)?'pointer':'default';});
+  canvas.addEventListener('mouseleave',()=>canvas.style.cursor='default');
   $('#buffBtn').onclick=()=>useBuff();
   $$('.chat-tabs button').forEach(button=>button.onclick=()=>{activeChatChannel=button.dataset.chatChannel;renderChat();});
   $('#chatToggle').onclick=()=>{const collapsed=$('#chatWindow').classList.toggle('collapsed');$('#chatToggle').textContent=collapsed?'+':'−';$('#chatToggle').setAttribute('aria-label',collapsed?'展开聊天':'收起聊天');};
