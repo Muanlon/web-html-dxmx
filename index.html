@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=37">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <main class="shell">
@@ -32,7 +32,7 @@
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
-      <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
+      <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><b>硬直</b><span><i id="elitePoiseBar"></i></span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
       <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
@@ -91,6 +91,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=37"></script>
+  <script src="game.js?v=38"></script>
 </body>
 </html>
