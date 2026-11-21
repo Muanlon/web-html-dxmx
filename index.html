@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=37">
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="base.css?v=39">
+  <link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
   <main class="shell">
@@ -31,7 +31,7 @@
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
-      <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
+      <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div></div>
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><b>硬直</b><span><i id="elitePoiseBar"></i></span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
@@ -91,6 +91,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=38"></script>
+  <script src="game.js?v=39"></script>
 </body>
 </html>
