@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=40">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
   <main class="shell">
@@ -35,10 +35,10 @@
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="灼热侵染：本图小怪狂暴" aria-label="灼热侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
-      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
+      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="bountyObjective">悬赏：等待精英出现</em><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
 
       <section id="chatWindow" class="chat-window" aria-label="聊天窗口">
-        <header><button id="chatToggle" type="button" aria-label="收起聊天">−</button></header>
+        <header><button id="chatToggle" type="button" aria-label="半高显示聊天">−</button></header>
         <nav class="chat-tabs" aria-label="聊天频道">
           <button type="button" class="active" data-chat-channel="all">综合</button>
           <button type="button" data-chat-channel="system">系统</button>
@@ -91,6 +91,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=41"></script>
+  <script src="game.js?v=42"></script>
 </body>
 </html>
