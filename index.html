@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=35">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="base.css?v=36">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
   <main class="shell">
@@ -32,6 +32,7 @@
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div class="bar boss"><i id="bossBar"></i></div></div>
+      <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
       <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
@@ -39,7 +40,8 @@
       <section id="chatWindow" class="chat-window" aria-label="聊天窗口">
         <header><button id="chatToggle" type="button" aria-label="收起聊天">−</button></header>
         <nav class="chat-tabs" aria-label="聊天频道">
-          <button type="button" class="active" data-chat-channel="system">系统</button>
+          <button type="button" class="active" data-chat-channel="all">综合</button>
+          <button type="button" data-chat-channel="system">系统</button>
           <button type="button" data-chat-channel="world">世界</button>
           <button type="button" data-chat-channel="friends">好友</button>
           <button type="button" data-chat-channel="nearby">附近</button>
@@ -47,8 +49,8 @@
         </nav>
         <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
         <form id="chatForm" class="chat-input">
-          <input id="chatInput" maxlength="80" autocomplete="off" placeholder="系统频道仅显示冒险记录" disabled>
-          <button type="submit" disabled>发送</button>
+          <input id="chatInput" maxlength="80" autocomplete="off" placeholder="输入综合频道消息">
+          <button type="submit">发送</button>
         </form>
       </section>
 
@@ -88,7 +90,7 @@
     </section>
   </main>
 
-  <script src="audio.js?v=35"></script>
-  <script src="game.js?v=35"></script>
+  <script src="audio.js?v=36"></script>
+  <script src="game.js?v=36"></script>
 </body>
 </html>
