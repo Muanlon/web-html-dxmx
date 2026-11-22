@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=40">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
   <main class="shell">
@@ -26,7 +26,7 @@
         <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><button class="settings-button" type="button" data-panel="settings" aria-label="打开设置">⚙</button></div>
       </div>
       <aside class="minimap" aria-label="当前区域小地图">
-        <header><b id="miniMapZone">地表营地</b><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
+        <header><div><b id="miniMapZone">地表营地</b><span id="mapLevel">推荐 Lv.1–10</span></div><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
@@ -35,6 +35,17 @@
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
       <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="bountyObjective">悬赏：等待精英出现</em><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
+
+      <div class="mobile-controls" aria-label="移动端操作">
+        <div class="mobile-move" aria-label="移动方向">
+          <button type="button" data-mobile-move="-1" aria-label="向左移动">◀</button>
+          <button type="button" data-mobile-move="1" aria-label="向右移动">▶</button>
+        </div>
+        <div class="mobile-actions">
+          <button type="button" data-mobile-action="interact" aria-label="互动">互动</button>
+          <button type="button" class="jump" data-mobile-action="jump" aria-label="跳跃">跳跃</button>
+        </div>
+      </div>
 
       <section id="chatWindow" class="chat-window" aria-label="聊天窗口">
         <header><button id="chatToggle" type="button" aria-label="半高显示聊天">−</button></header>
@@ -90,6 +101,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=45"></script>
+  <script src="game.js?v=46"></script>
 </body>
 </html>
