@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=40">
-  <link rel="stylesheet" href="style.css?v=42">
+  <link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
   <main class="shell">
@@ -27,7 +27,7 @@
         <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span></div>
       </div>
       <aside class="minimap" aria-label="当前区域小地图">
-        <header><b id="miniMapZone">地表营地</b><span>区域导航</span></header>
+        <header><b id="miniMapZone">地表营地</b><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
@@ -91,6 +91,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=42"></script>
+  <script src="game.js?v=43"></script>
 </body>
 </html>
