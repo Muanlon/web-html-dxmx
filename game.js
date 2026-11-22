@@ -467,8 +467,8 @@
   }
 
   function tryAutoEvade(target){
-    const contactGap=Math.max(0,Math.max(player.x,target.x)-Math.min(player.x+player.w,target.x+target.w));
-    if(target.type==='elite'||target.type==='boss'||contactGap>3||!player.onGround||player.dash>0||player.dashCd>0)return false;const start=clamp(player.platformId,0,platforms().length-1),p=platforms()[start],pc=player.x+player.w/2,tc=target.x+target.w/2,toward=Math.sign(tc-pc)||player.dir,retreat=-toward,travel=132,room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);
+    const contactGap=Math.max(0,Math.max(player.x,target.x)-Math.min(player.x+player.w,target.x+target.w)),pc=player.x+player.w/2,tc=target.x+target.w/2,evadeDistance=state.weapon==='sword'?3:weaponData[state.weapon].min;
+    if((state.weapon==='sword'?contactGap:Math.abs(tc-pc))>evadeDistance||!player.onGround||player.dash>0||player.dashCd>0)return false;const start=clamp(player.platformId,0,platforms().length-1),p=platforms()[start],toward=Math.sign(tc-pc)||player.dir,retreat=-toward,travel=132,room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);
     const blocked=enemies.some(e=>e!==target&&!e.dead&&e.platformId===start&&((e.x+e.w/2-pc)*retreat)>-8&&((e.x+e.w/2-pc)*retreat)<travel+38);if(room<travel||blocked)return false;
     if(!doDodge(retreat))return false;player.dashCd=2.8;player.dir=toward;return true;
   }
@@ -486,11 +486,11 @@
     if(to.y<from.y){
       const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
       if(Math.abs(d)>24)return Math.sign(d);
-      player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;if(player.autoJumpCd<=0){player.jumpBuffer=.12;player.autoJumpCd=.35;}return airDir;
+      if(player.autoJumpCd>0)return 0;player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
     }
     const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
     if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),d=dropX-playerCenter;if(Math.abs(d)>16)return Math.sign(d);player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
-    const dropX=takeoffPoint(from,to),d=dropX-playerCenter,dropDir=Math.sign(d)||Math.sign(landingX-playerCenter)||player.dir;player.autoLandingX=landingX;player.autoAirDir=dropDir;return dropDir;
+    const dropX=takeoffPoint(from,to),d=dropX-playerCenter,edgeDir=platformCenter(to)>platformCenter(from)?1:-1;if(Math.abs(d)>18)return Math.sign(d);player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
   }
   function autoCombatAttack(){
     if(player.buffs.lost>0)return;
