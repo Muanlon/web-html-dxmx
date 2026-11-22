@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
-  <link rel="stylesheet" href="base.css?v=40">
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="base.css?v=49">
+  <link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
   <main class="shell">
@@ -34,9 +34,11 @@
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="灼热侵染：本图小怪狂暴" aria-label="灼热侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
+      <div id="xpRateBadge" class="xp-rate-badge">地图经验 100%</div>
       <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入腐根林地</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="bountyObjective">悬赏：等待精英出现</em><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
 
       <div class="mobile-controls" aria-label="移动端操作">
+        <div class="mobile-tip">触控模式 · 按住方向移动</div>
         <div class="mobile-move" aria-label="移动方向">
           <button type="button" data-mobile-move="-1" aria-label="向左移动">◀</button>
           <button type="button" data-mobile-move="1" aria-label="向右移动">▶</button>
@@ -44,6 +46,8 @@
         <div class="mobile-actions">
           <button type="button" data-mobile-action="interact" aria-label="互动">互动</button>
           <button type="button" class="jump" data-mobile-action="jump" aria-label="跳跃">跳跃</button>
+          <button type="button" class="dash" data-action="dash" aria-label="闪避">闪避</button>
+          <button type="button" class="attack" data-action="attack" aria-label="普通攻击">攻击</button>
         </div>
       </div>
 
@@ -71,7 +75,7 @@
           <p>从营地探索多层区域、推进主线与支线，再找猎魔人传送至独立猎魔场挑战章节 Boss。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · R 增益 · Q 切换武器 · 1–4 技能 · 转职后 5 职业技能 · E 互动</small>
+          <small>电脑：WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · R 增益 · Q 切换武器 · 1–5 技能 · E 互动<br>移动端横屏：按住方向键移动，点击跳跃、互动、攻击、闪避与技能</small>
         </div>
       </div>
 
@@ -101,6 +105,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=46"></script>
+  <script src="game.js?v=49"></script>
 </body>
 </html>
