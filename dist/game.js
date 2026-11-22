@@ -48,7 +48,7 @@
     level:1,xp:0,maxHp:100,hp:100,maxMp:100,mp:100,attack:14,defense:3,gold:0,iron:4,spore:2,core:0,
     weapon:'sword',element:'none',enhance:0,proficiency:1,talentPoints:1,talents:{power:0,vitality:0,element:0},
     unlockedSkills:1,jobs:{sword:false,staff:false,bow:false},jobUpgrades:{sword:false,staff:false,bow:false},routes:{sword:null,staff:null,bow:null},zone:'camp',checkpoint:false,bossDefeated:false,liberated:false,channel:1,lastChannelSwitchAt:0,eliteScheduleVersion:2,channels:{1:{eliteReady:false,eliteRespawnAt:Date.now()+7200000,eliteExpiresAt:0,eliteLocation:null,bounty:null},2:{eliteReady:false,eliteRespawnAt:Date.now()+7800000+Math.random()*6000000,eliteExpiresAt:0,eliteLocation:null,bounty:null}},
-    auto:false,eliteKills:0,bountiesCompleted:0,bountyDaily:{date:'',count:0},blueprints:['雾钢长剑'],codex:{'穴居菇兽':false,'腐化飞蛾':false,'灼根精英':false,'腐根母体':false},
+    auto:false,autoMode:'map',mapDeathLog:{},eliteKills:0,bountiesCompleted:0,bountyDaily:{date:'',count:0},blueprints:['雾钢长剑'],codex:{'穴居菇兽':false,'腐化飞蛾':false,'灼根精英':false,'腐根母体':false},
     achievements:[],inventory:{potion:3},equipment:{weapon:null,armor:null,charm:null},gear:[],gearSeq:1,quests:freshQuests(),nextRegionUnlocked:false,jobPermit:false,questStage:0,
     playerName:'地心旅人',fieldMapId:'c1s1m1',unlockedFieldMaps:['c1s1m1'],visitedFieldMaps:[],fieldKills:{},bossCleared:[],activeBossChapter:0,cosmetics:{titles:['rookie'],icons:['leaf'],emotes:['wave'],title:'rookie',icon:'leaf'}
   });
@@ -68,6 +68,7 @@
   const bountyDate=new Date().toLocaleDateString('en-CA');state.bountyDaily=state.bountyDaily?.date===bountyDate?state.bountyDaily:{date:bountyDate,count:0};state.bountyDaily.count=clamp(Math.max(0,Number(state.bountyDaily.count)||0),0,3);
   state.playerName=typeof state.playerName==='string'&&state.playerName.trim()?state.playerName.trim().slice(0,12):'地心旅人';
   state.fieldMapId=fieldMapById(state.fieldMapId).id;state.unlockedFieldMaps=Array.isArray(state.unlockedFieldMaps)?state.unlockedFieldMaps.filter(id=>fieldMaps.some(map=>map.id===id)):[];if(!state.unlockedFieldMaps.includes('c1s1m1'))state.unlockedFieldMaps.unshift('c1s1m1');state.visitedFieldMaps=Array.isArray(state.visitedFieldMaps)?state.visitedFieldMaps.filter(id=>fieldMaps.some(map=>map.id===id)):[];state.fieldKills=state.fieldKills&&typeof state.fieldKills==='object'?state.fieldKills:{};state.bossCleared=Array.isArray(state.bossCleared)?state.bossCleared.filter(id=>chapterDefs.some(chapter=>chapter.id===id)):[];state.activeBossChapter=clamp(Number(state.activeBossChapter)||0,0,chapterDefs.length-1);
+  state.autoMode=state.autoMode==='progress'?'progress':'map';state.mapDeathLog=state.mapDeathLog&&typeof state.mapDeathLog==='object'?state.mapDeathLog:{};
   state.cosmetics={titles:['rookie'],icons:['leaf'],emotes:['wave'],title:'rookie',icon:'leaf',...state.cosmetics};
   ['titles','icons','emotes'].forEach(key=>{if(!Array.isArray(state.cosmetics[key]))state.cosmetics[key]=[];});
   if(!state.cosmetics.titles.includes('rookie'))state.cosmetics.titles.unshift('rookie');if(!state.cosmetics.icons.includes('leaf'))state.cosmetics.icons.unshift('leaf');if(!state.cosmetics.emotes.includes('wave'))state.cosmetics.emotes.unshift('wave');
@@ -83,7 +84,7 @@
   if(state.quests.landmarks.status==='claimed'&&!state.cosmetics.icons.includes('compass'))state.cosmetics.icons.push('compass');
 
   const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,stepCd:0,buffCd:0,lastCombatAt:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
-  let keys = {}, mobileInput={left:false,right:false}, camera=0, cameraY=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], damageNumbers=[], starfallUltimate=null, zoneWidth=3600, zoneHeight=H, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='';
+  let keys = {}, mobileInput={left:false,right:false}, camera=0, cameraY=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], damageNumbers=[], starfallUltimate=null, zoneWidth=3600, zoneHeight=H, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='', autoAdvanceTimer=0;
   const audio=window.GameAudio;
   const soundAt=(name,x,type,volume=1)=>{const distance=Math.abs(x-(camera+W/2));if(distance>W*1.15)return;audio.sfx(name,{type,pan:clamp((x-camera-W/2)/(W*.55),-1,1),volume:volume*clamp(1-distance/(W*1.25),.12,1)});};
   const chatChannels={all:[],system:[],world:[],friends:[],nearby:[],guild:[]};
@@ -227,7 +228,7 @@
     renderBuffs();
     $$('.skill').forEach((b,i)=>{if(i===4)b.classList.toggle('hidden',!hasJob());b.classList.toggle('locked',!skillAvailable(i));b.classList.toggle('no-mana',state.mp<skillCost(i));b.querySelector('b').textContent=skillNames()[i];b.dataset.icon=weaponSkillIcons[state.weapon][i];b.title=`${skillNames()[i]} · 消耗 ${skillCost(i)} MP · 冷却 ${skillCooldowns[i]} 秒`;});
     const buff=buffData[state.weapon];$('#buffBtn').querySelector('b').textContent=buff.name;$('#buffBtn').dataset.icon=buff.icon;$('#buffBtn').classList.toggle('no-mana',state.mp<buff.cost);$('#buffBtn').title=`${buff.name} · 消耗 ${buff.cost} MP`;
-    $('#autoBtn').classList.toggle('active',state.auto);
+    $('#autoBtn').classList.toggle('active',state.auto);$('#autoBtn small').textContent=state.auto?(state.autoMode==='progress'?'ROUTE':'MAP'):'AUTO';$('#autoBtn b').textContent=state.auto?(state.autoMode==='progress'?'刷图挂机':'当前图挂机'):'自动战斗';$('#autoBtn').title=state.auto?`${state.autoMode==='progress'?'清图后自动前往下一张地图':'当前地图无限刷新'} · 点击切换模式`:'点击开启当前地图挂机';
     $('#objective').textContent='主线：'+objective('main');
     $('#sideObjective').textContent='支线：'+objective('side');
     const bountyState=channelState().bounty,bounty=bountyDefs.find(def=>def.id===bountyState?.id),bountyStatus={available:'可接取',active:'进行中',claimed:'已完成',expired:'已过期'}[bountyState?.status];$('#bountyObjective').textContent=bounty?`悬赏：${bounty.name} · ${bountyStatus}`:'悬赏：当前无委托';
@@ -262,11 +263,27 @@
   function selectFieldMap(id){
     if(!state.unlockedFieldMaps.includes(id)){notify('该地图尚未解锁');return;}state.fieldMapId=id;$('#panel').close();enterZone('forest',110);addChatMessage('system',`区域传送 · ${activeFieldMap().name}`,'xp');
   }
+  function adjacentFieldMap(map,direction){const candidate=fieldMaps[map.global+direction];return candidate&&candidate.chapter===map.chapter?candidate:null;}
+  function updateAutoProgress(dt){
+    if(!state.auto||state.autoMode!=='progress'||state.zone!=='forest'){autoAdvanceTimer=0;return;}
+    if(enemies.some(enemy=>!enemy.dead&&(enemy.type==='mush'||enemy.type==='moth'))){autoAdvanceTimer=0;return;}
+    autoAdvanceTimer+=dt;if(autoAdvanceTimer<7)return;autoAdvanceTimer=0;
+    const current=activeFieldMap(),next=adjacentFieldMap(current,1);
+    if(!next){state.autoMode='map';enterZone('forest',110,false);notify('已到达本章最后一张地图 · 切换为当前图挂机');addChatMessage('system','刷图挂机结束 · 已到达本章终点','xp');return;}
+    if(next.minLevel>state.level+10){state.autoMode='map';enterZone('forest',110,false);notify(`下一地图推荐 Lv.${next.minLevel} · 高于角色超过 10 级，停止自动推进`);addChatMessage('system',`刷图挂机暂停 · ${next.name} 等级过高`,'alert');return;}
+    if(!state.unlockedFieldMaps.includes(next.id))state.unlockedFieldMaps.push(next.id);state.fieldMapId=next.id;enterZone('forest',110,false);notify(`刷图挂机 · 进入 ${next.name}`);addChatMessage('system',`自动推进 · ${next.name}`,'xp');
+  }
+  function handleAutoDeath(){
+    if(!state.auto||state.zone!=='forest')return false;const now=Date.now(),map=activeFieldMap(),recent=(Array.isArray(state.mapDeathLog[map.id])?state.mapDeathLog[map.id]:[]).filter(time=>now-time<1800000);recent.push(now);state.mapDeathLog[map.id]=recent;
+    if(recent.length<=10){save(false);return false;}const previous=adjacentFieldMap(map,-1);state.mapDeathLog[map.id]=[];
+    if(!previous){state.auto=false;notify('半小时内死亡超过 10 次 · 已是本章首图，自动挂机停止');addChatMessage('system','挂机保护触发 · 本章无可后退地图','alert');save(false);return false;}
+    state.fieldMapId=previous.id;state.autoMode='map';enterZone('forest',110,false);notify(`挂机保护 · 已退回 ${previous.name}`);addChatMessage('system',`半小时内死亡超过 10 次 · 自动退回 ${previous.name}`,'alert');return true;
+  }
   function challengeBoss(chapterIndex){const requirements=bossRequirements(chapterIndex);if(!requirements.ready){notify('挑战条件尚未全部完成');return;}state.activeBossChapter=chapterIndex;state.bossDefeated=false;$('#panel').close();enterZone('boss',110);}
   function enterZone(zone,x=110,announce=true){
     state.zone=zone;if(zone==='forest'){const map=activeFieldMap();buildFieldLayout(map);maps.forest={name:map.name,minLevel:map.minLevel,maxLevel:map.maxLevel,sky:chapterDefs[map.chapter].sky,far:chapterDefs[map.chapter].far,ground:'#18271f'};if(!state.visitedFieldMaps.includes(map.id))state.visitedFieldMaps.push(map.id);}else{zoneWidth=zone==='camp'?960:1060;zoneHeight=H;}
     if(zone==='boss'){const chapter=chapterDefs[state.activeBossChapter];maps.boss={name:`${chapter.name} · 猎魔场`,minLevel:25+state.activeBossChapter*30,maxLevel:40+state.activeBossChapter*30,sky:chapter.sky,far:chapter.far,ground:'#20191e'};}
-    player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0;cameraY=Math.max(0,player.y-H*.55); attacks=[];effects=[]; drops=[];respawns=[];damageNumbers=[];starfallUltimate=null;
+    player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0;cameraY=Math.max(0,player.y-H*.55); attacks=[];effects=[]; drops=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
     [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));const line=channelState();if(!line.eliteReady&&!line.eliteRespawnAt)line.eliteRespawnAt=Date.now()+7200000;
     if(zone==='forest') spawnForest(); else if(zone==='boss') spawnBoss(); else enemies=[];
     audio.ambient(zone);audio.sfx('zone');syncHud(); save(false);if(announce)notify(`进入 ${maps[zone].name}`);
@@ -277,7 +294,7 @@
     shuffle(slots).forEach(({platformId,x},index)=>{const monster=seeded(map.seed+index*7)<map.dominant?map.primary:map.secondary,e=makeEnemy(x,monster.behavior,platformId);e.displayName=monster.name;e.monsterId=monster.id;enemies.push(e);});
     if(channelState().eliteReady)spawnElite(false);
   }
-  function spawnReinforcement(){const platformId=Math.floor(Math.random()*platforms().length),p=platforms()[platformId],type=Math.random()<.3?'moth':'mush',x=p.x+55+Math.random()*Math.max(20,p.w-110);enemies.push(makeEnemy(x,type,platformId));effects.push({x,y:p.y-34,dir:1,kind:'respawn',life:.7,maxLife:.7,color:'#83efb3'});soundAt('respawn',x,type,.7);}
+  function spawnReinforcement(){const map=activeFieldMap(),platformId=Math.floor(Math.random()*platforms().length),p=platforms()[platformId],monster=Math.random()<map.dominant?map.primary:map.secondary,x=p.x+55+Math.random()*Math.max(20,p.w-110),enemy=makeEnemy(x,monster.behavior,platformId);enemy.displayName=monster.name;enemy.monsterId=monster.id;enemies.push(enemy);effects.push({x,y:p.y-34,dir:1,kind:'respawn',life:.7,maxLife:.7,color:chapterDefs[map.chapter].accent});soundAt('respawn',x,monster.behavior,.7);}
   function issueBounty(line=channelState(),channel=state.channel){if(line.bounty&&['available','active'].includes(line.bounty.status))return;const def=pick(bountyDefs),location=eliteLocations.find(item=>item.id===line.eliteLocation)||eliteLocations[0];line.bounty={id:def.id,status:'available',location:`${activeFieldMap().name} · 通道${channel} · ${location.name}`};syncHud();save(false);}
   function acceptBounty(){const line=channelState();if(!line.bounty||line.bounty.status!=='available')return;const today=new Date().toLocaleDateString('en-CA');if(state.bountyDaily.date!==today)state.bountyDaily={date:today,count:0};if(state.bountyDaily.count>=3){notify('今日悬赏接取次数已用完 · 明日重置');return;}line.bounty.status='active';state.bountyDaily.count++;const def=bountyDefs.find(item=>item.id===line.bounty.id);notify(`已接取悬赏 · ${def.name}`);addChatMessage('system',`悬赏线索 · ${line.bounty.location} · 今日 ${state.bountyDaily.count}/3`,'xp');syncHud();save(false);}
   function grantBountyMilestone(){const tier=[...bountyMilestones].reverse().find(item=>state.bountiesCompleted>=item.count);if(!tier)return;const before=state.cosmetics.icons.includes(tier.icon);unlockCosmetic('icon',tier.icon);if(!before)addChatMessage('system',`赏金猎人里程碑 · 解锁「${iconData[tier.icon].name}」`,'xp');}
@@ -301,7 +318,7 @@
     if(e.hp<=0){
       e.dead=true;player.autoFailed.clear();player.autoTargetTime=0;soundAt('enemyDeath',e.x+e.w/2,e.type,1); const names={mush:e.displayName||'穴居菇兽',moth:e.displayName||'腐化飞蛾',elite:e.displayName||'灼根精英',boss:e.displayName||chapterDefs[state.activeBossChapter].boss};if(state.codex[names[e.type]]!==undefined)state.codex[names[e.type]]=true;
       const reward={mush:[2,1,6],moth:[1,2,8],elite:[8,5,32],boss:[12,8,90]}[e.type],xpRate=mapXpMultiplier();state.iron+=reward[0];state.spore+=reward[1];const earnedXp=gainXp(e.xpReward,true);addChatMessage('system',`击败 Lv.${e.level} ${names[e.type]} · 获得 ${earnedXp} EXP${xpRate<1?` · 地图经验 ${Math.round(xpRate*100)}%`:''}`,'xp');spawnGold(e,reward[2]);spawnPotion(e);spawnGear(e);
-      if(state.zone==='forest'&&state.checkpoint&&(e.type==='mush'||e.type==='moth'))respawns.push(2+Math.random());
+      if(state.zone==='forest'&&(e.type==='mush'||e.type==='moth')&&((state.checkpoint&&!(state.auto&&state.autoMode==='progress'))||(state.auto&&state.autoMode==='map')))respawns.push(2+Math.random());
       if(e.type==='elite'){const line=channelState();state.core+=1;state.eliteKills++;line.eliteReady=false;line.eliteExpiresAt=0;line.eliteRespawnAt=Date.now()+7200000;player.buffs.eliteBlessing=120;completeBounty();grantEliteMilestone();notify(`全地图播报 · 通道${state.channel}灼根精英已被击败 · 余烬增益 120 秒`);addChatMessage('system',`全地图播报 · ${state.playerName} 在通道${state.channel}击败灼根精英（累计 ${state.eliteKills}）`,'alert');save(false);}
       else if(e.type==='boss'){const chapter=chapterDefs[state.activeBossChapter];state.core+=3; state.bossDefeated=true;if(!state.bossCleared.includes(chapter.id))state.bossCleared.push(chapter.id);state.questStage=Math.max(state.questStage,3);if(state.activeBossChapter+1<chapterDefs.length){const next=chapterMaps(state.activeBossChapter+1)[0];if(next&&!state.unlockedFieldMaps.includes(next.id))state.unlockedFieldMaps.push(next.id);}notify(`${chapter.boss}已击败！可从左侧出口返回营地`);addChatMessage('system',`章节首领讨伐成功 · ${chapter.boss}`,'alert'); save(false);}
       else notify(`击败 ${names[e.type]} · 获得材料`);
@@ -323,7 +340,7 @@
   }
   function playerHit(amount,from,sourceType=''){
     if(player.inv>0||player.dash>0)return;player.lastCombatAt=Date.now(); const reduced=Math.max(1,amount-state.defense-equippedDefense()-(player.buffs.defense>0?4:0)-(player.buffs.eliteBlessing>0?5:0)),critical=Math.random()<.08,dealt=Math.round(reduced*(critical?1.6:1)*(player.buffs.armorBreak>0?1.4:1)); state.hp-=dealt;addDamageNumber(player.x+player.w/2,player.y-4,dealt,critical,true); player.inv=sourceType==='elite'?.9:.7;const knock=sourceType==='elite'?0:sourceType==='boss'?80:180;player.vx=knock?(from<player.x?knock:-knock):0;shake=Math.max(shake,6);burst(player.x+15,player.y+20,'#ff7c78',10);audio.sfx('playerHit');
-    if(state.hp<=0){audio.sfx('enemyDeath',{type:'boss',volume:.7});state.hp=state.maxHp; enterZone(state.zone,state.zone==='boss'?110:state.checkpoint?checkpointX():110); notify('探险者倒下，已在最近落脚点复苏');}
+    if(state.hp<=0){audio.sfx('enemyDeath',{type:'boss',volume:.7});state.hp=state.maxHp;if(handleAutoDeath()){syncHud();return;}enterZone(state.zone,state.zone==='boss'?110:state.checkpoint?checkpointX():110); notify('探险者倒下，已在最近落脚点复苏');}
     syncHud();
   }
   function burst(x,y,color,count){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.8)*180,life:.55+Math.random()*.3,color});}
@@ -540,8 +557,8 @@
     particles.forEach(p=>{p.life-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});particles=particles.filter(p=>p.life>0);
     damageNumbers.forEach(d=>{d.life-=dt;d.x+=d.drift*dt;d.y+=d.vy*dt;d.vy+=20*dt;});damageNumbers=damageNumbers.filter(d=>d.life>0);
     drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){d.picked=true;if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}else if(d.kind==='gear'){state.gear.push(d.gear);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}else{state.gold+=d.value;if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}refreshQuests();save(false);}});drops=drops.filter(d=>!d.picked);
-    enemies=enemies.filter(e=>!e.dead);
-    [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));if(state.zone==='forest'&&channelState().eliteReady)spawnElite();if(state.zone==='forest'&&state.checkpoint){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();}else respawns=[];
+    enemies=enemies.filter(e=>!e.dead);updateAutoProgress(dt);
+    [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));if(state.zone==='forest'&&channelState().eliteReady)spawnElite();if(state.zone==='forest'&&((state.checkpoint&&!(state.auto&&state.autoMode==='progress'))||(state.auto&&state.autoMode==='map'))){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();}else respawns=[];
     camera+=(clamp(player.x-W*.42,0,Math.max(0,(state.zone==='camp'?960:zoneWidth)-W))-camera)*Math.min(1,dt*6);cameraY+=(clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H))-cameraY)*Math.min(1,dt*6);
     if(state.zone==='forest'&&state.quests.landmarks.status==='active'){const mark=player.x>=3300?3:player.x>=2600?2:player.x>=1100?1:player.x>=180?0:-1,names=['菌菇聚落','荧光菌瀑','补给前哨','巢穴入口'],marks=state.quests.landmarks.marks||(state.quests.landmarks.marks=[]);if(mark>=0&&!marks.includes(mark)){marks.push(mark);notify(`发现探索地标 · ${names[mark]}`);addChatMessage('system',`区域探索 · ${names[mark]}`,'xp');refreshQuests();save(false);}}
     nearby='';if(state.zone==='camp'){const npc=nearbyNpc();if(npc)nearby=`与${npc.name}交谈`;else if(player.x<75)nearby=state.nextRegionUnlocked?'查看下一地区入口':'查看封锁入口';else if(player.x>840)nearby=`进入 ${activeFieldMap().name}`;}if(state.zone==='forest'&&Math.abs(player.x-checkpointX())<130)nearby=state.checkpoint?'使用补给点':'激活补给点';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
@@ -787,7 +804,7 @@
 
 $('#startBtn').onclick=()=>{audio.unlock();$('#startScreen').classList.add('hidden');running=true;enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?2960:110);};
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
-  $('#autoBtn').onclick=()=>{state.auto=!state.auto;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();notify(state.auto?'自动战斗已开启':'自动战斗已关闭');};
+  $('#autoBtn').onclick=()=>{if(!state.auto){state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();save(false);};
   $('#returnCampBtn').onclick=()=>{if(state.zone==='camp')return;state.auto=false;enterZone('camp',110);};
   $('#channelSwitch').onclick=switchChannel;
   canvas.addEventListener('click',event=>{if(!running)return;const point=worldPoint(event),target=clickableAt(point.x,point.y);if(target)activateWorldTarget(target);});
