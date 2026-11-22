@@ -83,7 +83,7 @@
   Object.entries(legacyCosmetics).forEach(([quest,[kind,id]])=>{if(state.quests[quest].status==='claimed'&&!state.cosmetics[kind].includes(id))state.cosmetics[kind].push(id);});
   if(state.quests.landmarks.status==='claimed'&&!state.cosmetics.icons.includes('compass'))state.cosmetics.icons.push('compass');
 
-  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,stepCd:0,buffCd:0,lastCombatAt:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
+  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,autoMoveDir:0,autoPendingDir:0,autoPendingTime:0,autoTurnCd:0,inv:0,dash:0,dashCd:0,dashDir:1,attackCd:0,attackTime:0,animTime:0,coyote:0,jumpBuffer:0,stepCd:0,buffCd:0,lastCombatAt:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],buffs:{attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
   let keys = {}, mobileInput={left:false,right:false}, camera=0, cameraY=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], respawns=[], damageNumbers=[], starfallUltimate=null, zoneWidth=3600, zoneHeight=H, last=0, running=false, toastTimer=0, nearby='', shake=0, buffSignature='', eliteTimerSignature='', autoAdvanceTimer=0;
   const audio=window.GameAudio;
   const soundAt=(name,x,type,volume=1)=>{const distance=Math.abs(x-(camera+W/2));if(distance>W*1.15)return;audio.sfx(name,{type,pan:clamp((x-camera-W/2)/(W*.55),-1,1),volume:volume*clamp(1-distance/(W*1.25),.12,1)});};
@@ -283,7 +283,7 @@
   function enterZone(zone,x=110,announce=true){
     state.zone=zone;if(zone==='forest'){const map=activeFieldMap();buildFieldLayout(map);maps.forest={name:map.name,minLevel:map.minLevel,maxLevel:map.maxLevel,sky:chapterDefs[map.chapter].sky,far:chapterDefs[map.chapter].far,ground:'#18271f'};if(!state.visitedFieldMaps.includes(map.id))state.visitedFieldMaps.push(map.id);}else{zoneWidth=zone==='camp'?960:1060;zoneHeight=H;}
     if(zone==='boss'){const chapter=chapterDefs[state.activeBossChapter];maps.boss={name:`${chapter.name} · 猎魔场`,minLevel:25+state.activeBossChapter*30,maxLevel:40+state.activeBossChapter*30,sky:chapter.sky,far:chapter.far,ground:'#20191e'};}
-    player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null; camera=0;cameraY=Math.max(0,player.y-H*.55); attacks=[];effects=[]; drops=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
+    player.x=x; const base=basePlatformAt(zone,x);player.y=base.y-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null;player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0; camera=0;cameraY=Math.max(0,player.y-H*.55); attacks=[];effects=[]; drops=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
     [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));const line=channelState();if(!line.eliteReady&&!line.eliteRespawnAt)line.eliteRespawnAt=Date.now()+7200000;
     if(zone==='forest') spawnForest(); else if(zone==='boss') spawnBoss(); else enemies=[];
     audio.ambient(zone);audio.sfx('zone');syncHud(); save(false);if(announce)notify(`进入 ${maps[zone].name}`);
@@ -472,6 +472,7 @@
     const blocked=enemies.some(e=>e!==target&&!e.dead&&e.platformId===start&&((e.x+e.w/2-pc)*retreat)>-8&&((e.x+e.w/2-pc)*retreat)<travel+38);if(room<travel||blocked)return false;
     if(!doDodge(retreat))return false;player.dashCd=2.8;player.dir=toward;return true;
   }
+  function faceAuto(dir){if(!dir||dir===player.dir||player.autoTurnCd>0)return;player.dir=dir;player.autoTurnCd=.28;}
   function autoDirection(target){
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
     if(player.dash>0)return 0;
@@ -479,18 +480,18 @@
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformRoute(start,goal,playerCenter,targetCenter).path;
     if(start===goal){
       const d=targetCenter-playerCenter,abs=Math.abs(d),toward=Math.sign(d)||player.dir;
-      player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=activeRange()*.92){autoCombatAttack();return 0;}return toward;
+      if(tryAutoEvade(target))return 0;if(abs<=activeRange()*.92){player.vx=0;if(abs>28)faceAuto(toward);autoCombatAttack();return 0;}return toward;
     }
     if(path.length<2)return 0;
     const from=platforms()[start],to=platforms()[path[1]];
     if(to.y<from.y){
       const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
       if(Math.abs(d)>24)return Math.sign(d);
-      if(player.autoJumpCd>0)return 0;player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
+      if(player.autoJumpCd>0){player.vx=0;return 0;}player.autoLandingX=landingX;player.autoAirDir=airDir;faceAuto(airDir);player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
     }
     const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
-    if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),d=dropX-playerCenter;if(Math.abs(d)>16)return Math.sign(d);player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
-    const dropX=takeoffPoint(from,to),d=dropX-playerCenter,edgeDir=platformCenter(to)>platformCenter(from)?1:-1;if(Math.abs(d)>18)return Math.sign(d);player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
+    if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),d=dropX-playerCenter;if(Math.abs(d)>24)return Math.sign(d);player.vx=0;player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
+    const edgeDir=platformCenter(to)>platformCenter(from)?1:-1;player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
   }
   function autoCombatAttack(){
     if(player.buffs.lost>0)return;
@@ -517,8 +518,10 @@
       }
       if(player.autoTarget)desiredMove=autoDirection(player.autoTarget);
     }
+    if(manualMove){player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=0;}
+    else if(state.auto&&player.onGround&&player.dash<=0){const requested=Math.sign(desiredMove);if(requested&&player.autoMoveDir&&requested!==player.autoMoveDir){if(player.autoPendingDir!==requested){player.autoPendingDir=requested;player.autoPendingTime=.18;}desiredMove=0;if(player.autoPendingTime<=0){player.autoMoveDir=requested;player.autoPendingDir=0;desiredMove=requested;}}else{if(requested)player.autoMoveDir=requested;player.autoPendingDir=0;player.autoPendingTime=0;}}
     if(player.dash>0){player.dash-=dt;player.vx=player.dashDir*520;}
-    else{const speed=(player.attackTime>0?185:240)*(player.buffs.slow>0?.62:1);player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(desiredMove)player.dir=desiredMove;}
+    else{const speed=(player.attackTime>0?185:240)*(player.buffs.slow>0?.62:1);player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(desiredMove){if(!state.auto||manualMove)player.dir=desiredMove;else faceAuto(desiredMove);}}
     if(player.jumpBuffer>0&&player.coyote>0)performJump();
     const wasGrounded=player.onGround,fallSpeed=player.vy,previousBottom=player.y+player.h;
     player.vy+=900*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,20,state.zone==='camp'?900:zoneWidth-player.w-15);
@@ -528,7 +531,7 @@
       if(landing){player.y=landing.y-player.h;player.vy=0;player.onGround=true;player.platformId=platforms().indexOf(landing);player.autoLandingX=null;if(state.zone==='forest'&&player.platformId>0&&state.quests.heights.status==='active'){const visited=state.quests.heights.platforms||(state.quests.heights.platforms=[]);if(!visited.includes(player.platformId)){visited.push(player.platformId);refreshQuests();save(false);}}if(!wasGrounded&&fallSpeed>130)audio.sfx('land',{volume:clamp(fallSpeed/520,.35,1)});}
     }
     if(player.y>zoneHeight+80){const respawnX=state.zone==='forest'&&state.checkpoint?checkpointX():110,base=basePlatformAt(state.zone,respawnX);player.x=respawnX;player.y=base.y-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify('跌落后回到最近落脚点');syncHud();}
-    player.animTime+=dt;player.stepCd=Math.max(0,player.stepCd-dt);if(player.onGround&&Math.abs(player.vx)>55&&player.attackTime<=0&&player.stepCd<=0){audio.sfx('step',{volume:clamp(Math.abs(player.vx)/240,.45,1)});player.stepCd=.28;}player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoJumpCd=Math.max(0,player.autoJumpCd-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.buffCd=Math.max(0,player.buffCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));renderBuffs();
+    player.animTime+=dt;player.stepCd=Math.max(0,player.stepCd-dt);if(player.onGround&&Math.abs(player.vx)>55&&player.attackTime<=0&&player.stepCd<=0){audio.sfx('step',{volume:clamp(Math.abs(player.vx)/240,.45,1)});player.stepCd=.28;}player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoJumpCd=Math.max(0,player.autoJumpCd-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.buffCd=Math.max(0,player.buffCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));renderBuffs();
     const eliteActive=enemies.some(e=>e.type==='elite'&&!e.dead);
     enemies.forEach(e=>{
       if(e.dead)return;e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.vulnerable=Math.max(0,(e.vulnerable||0)-dt);e.layerFade=e.layerFade.map(v=>Math.max(0,v-dt));e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
@@ -803,7 +806,7 @@
 
 $('#startBtn').onclick=()=>{audio.unlock();$('#startScreen').classList.add('hidden');running=true;enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?2960:110);};
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
-  $('#autoBtn').onclick=()=>{if(!state.auto){state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();syncHud();save(false);};
+  $('#autoBtn').onclick=()=>{if(!state.auto){state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
   $('#returnCampBtn').onclick=()=>{if(state.zone==='camp')return;state.auto=false;enterZone('camp',110);};
   $('#channelSwitch').onclick=switchChannel;
   canvas.addEventListener('click',event=>{if(!running)return;const point=worldPoint(event),target=clickableAt(point.x,point.y);if(target)activateWorldTarget(target);});
