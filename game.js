@@ -127,13 +127,13 @@
     return platforms(zone).find(p=>x>=p.x&&x<=p.x+p.w&&Math.abs(p.y-y)<3)||basePlatformAt(zone,x);
   }
   function horizontalGap(a,b){return Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w));}
-  function platformPath(start,goal){
-    if(start===goal)return [start];const ps=platforms(),queue=[start],previous=new Map([[start,-1]]);
-    while(queue.length){const from=queue.shift(),a=ps[from];for(let to=0;to<ps.length;to++){if(previous.has(to)||to===from)continue;const b=ps[to],rise=a.y-b.y,fall=b.y-a.y,gap=horizontalGap(a,b);const reachable=rise>0?rise<=105&&gap<=145:fall>0?fall<=210&&gap<=80:gap<=140;if(!reachable)continue;previous.set(to,from);if(to===goal){const path=[to];let n=from;while(n>=0){path.unshift(n);n=previous.get(n);}return path;}queue.push(to);}}
-    return [];
-  }
   function platformCenter(p){return p.x+p.w/2;}
   function takeoffPoint(from,to){const overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);if(overlapLeft<overlapRight)return clamp(platformCenter(to),overlapLeft+24,overlapRight-24);return platformCenter(to)>platformCenter(from)?from.x+from.w-28:from.x+28;}
+  function platformRoute(start,goal,startX=player.x+player.w/2,goalX=startX,range=0){
+    if(start===goal)return{path:[start],cost:Math.max(0,Math.abs(goalX-startX)-range)};const ps=platforms(),cost=ps.map(()=>Infinity),position=ps.map(platformCenter),previous=ps.map(()=>-1),open=new Set(ps.map((_,i)=>i));cost[start]=0;position[start]=startX;
+    while(open.size){let from=-1;open.forEach(i=>{if(from<0||cost[i]<cost[from])from=i;});if(from<0||!Number.isFinite(cost[from]))break;open.delete(from);if(from===goal)break;const a=ps[from];for(const to of open){const b=ps[to],rise=a.y-b.y,fall=b.y-a.y,gap=horizontalGap(a,b),reachable=rise>0?rise<=105&&gap<=145:fall>0?fall<=210&&gap<=80:gap<=140;if(!reachable)continue;const transition=takeoffPoint(a,b),landing=clamp(transition,b.x+35,b.x+b.w-35),next=cost[from]+Math.abs(position[from]-transition)+Math.abs(a.y-b.y)*1.15+48;if(next>=cost[to])continue;cost[to]=next;position[to]=landing;previous[to]=from;}}
+    if(!Number.isFinite(cost[goal]))return{path:[],cost:Infinity};const path=[];for(let node=goal;node>=0;node=previous[node])path.unshift(node);return{path,cost:cost[goal]+Math.max(0,Math.abs(goalX-position[goal])-range)};
+  }
 
   const maps = {
     camp:{name:'地表营地',minLevel:1,maxLevel:10,sky:'#122e36',far:'#173b37',ground:'#182921'},
@@ -442,11 +442,8 @@
   }
 
   function selectAutoTarget(){
-    const start=clamp(player.platformId,0,platforms().length-1);
-    return enemies.filter(e=>{if(e.dead||player.autoFailed.has(e))return false;const path=platformPath(start,e.platformId);return path.length&&(e.type==='elite'||e.type==='boss'||path.length<=4);}).sort((a,b)=>{
-      const distance=e=>Math.hypot(e.x+e.w/2-player.x-player.w/2,e.y+e.h/2-player.y-player.h/2);
-      return distance(a)-distance(b);
-    })[0]||null;
+    const start=clamp(player.platformId,0,platforms().length-1),startX=player.x+player.w/2;
+    return enemies.filter(e=>{if(e.dead||player.autoFailed.has(e))return false;const route=platformRoute(start,e.platformId,startX,e.x+e.w/2,activeRange()*.9);e.autoRouteCost=route.cost;return route.path.length&&(e.type==='elite'||e.type==='boss'||route.path.length<=4);}).sort((a,b)=>a.autoRouteCost-b.autoRouteCost)[0]||null;
   }
   function doDodge(dir=player.dir){
     if(player.dash>0||player.dashCd>0)return false;
@@ -479,7 +476,7 @@
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
     if(player.dash>0)return 0;
     if(!player.onGround){if(player.autoLandingX!==null){const airDelta=player.autoLandingX-playerCenter;return Math.abs(airDelta)>10?Math.sign(airDelta):0;}return player.autoAirDir;}
-    const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformPath(start,goal);
+    const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformRoute(start,goal,playerCenter,targetCenter).path;
     if(start===goal){
       const d=targetCenter-playerCenter,abs=Math.abs(d),toward=Math.sign(d)||player.dir;
       player.dir=toward;if(tryAutoEvade(target))return 0;if(abs<=activeRange()*.92){autoCombatAttack();return 0;}return toward;
@@ -491,7 +488,9 @@
       if(Math.abs(d)>24)return Math.sign(d);
       player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;if(player.autoJumpCd<=0){player.jumpBuffer=.12;player.autoJumpCd=.35;}return airDir;
     }
-    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),dropDir=landingX<platformCenter(from)?-1:1;player.autoLandingX=landingX;player.autoAirDir=dropDir;return dropDir;
+    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
+    if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),d=dropX-playerCenter;if(Math.abs(d)>16)return Math.sign(d);player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
+    const dropX=takeoffPoint(from,to),d=dropX-playerCenter,dropDir=Math.sign(d)||Math.sign(landingX-playerCenter)||player.dir;player.autoLandingX=landingX;player.autoAirDir=dropDir;return dropDir;
   }
   function autoCombatAttack(){
     if(player.buffs.lost>0)return;
@@ -512,7 +511,7 @@
       if(!player.autoTarget||player.autoTarget.dead||!enemies.includes(player.autoTarget)||player.autoFailed.has(player.autoTarget)){player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
       else{
         const start=clamp(player.platformId,0,platforms().length-1),goal=player.autoTarget.platformId;
-        if(!platformPath(start,goal).length){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
+        if(!platformRoute(start,goal,player.x+player.w/2,player.autoTarget.x+player.autoTarget.w/2).path.length){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
         else if(player.autoTarget.type==='elite'||player.autoTarget.type==='boss')player.autoTargetTime=0;
         else if((player.autoTargetTime+=dt)>=3){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
       }
