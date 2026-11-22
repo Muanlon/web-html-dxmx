@@ -6,13 +6,12 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=40">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark">CA</span><div><b>地心冒险</b><small>CORE ADVENTURE · V0.1</small></div></div>
-      <button id="soundBtn" class="sound-toggle" type="button" aria-label="关闭声音">声音 ON</button>
     </header>
 
     <section class="game-wrap">
@@ -24,7 +23,7 @@
           <div id="buffHud" class="buff-hud" aria-label="当前增益"></div>
         </div>
         <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
-        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span></div>
+        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><button class="settings-button" type="button" data-panel="settings" aria-label="打开设置">⚙</button></div>
       </div>
       <aside class="minimap" aria-label="当前区域小地图">
         <header><b id="miniMapZone">地表营地</b><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
@@ -91,6 +90,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=44"></script>
+  <script src="game.js?v=45"></script>
 </body>
 </html>
