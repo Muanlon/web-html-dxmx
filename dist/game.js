@@ -25,20 +25,20 @@
     {id:'deep',name:'地心高危悬赏',desc:'击败本次出现的灼根精英',gold:500,core:2,iron:8,spore:8,xp:300,reward:'500 金币 · 晶核 ×2 · 暗铁 ×8 · 孢子 ×8 · 300 EXP'}
   ];
   const chapterDefs=[
-    {id:'verdant',name:'第一章 · 菌光深境',style:'菌光 / 腐化',boss:'腐根母体',sky:'#152b32',far:'#263e36',accent:'#76e6a4',subs:['荧孢林径','腐根峡谷'],prefix:['荧孢','腐根','青苔','菌灯'],species:['菇兽','飞蛾','甲虫','藤灵']},
-    {id:'ember',name:'第二章 · 熔脉遗城',style:'熔岩 / 遗迹',boss:'熔脉巨像',sky:'#3a201d',far:'#593127',accent:'#ff9859',subs:['赤铁矿廊','熔心遗址'],prefix:['熔甲','赤焰','灰烬','炉心'],species:['岩兽','火蝠','矿虫','傀儡']},
-    {id:'tide',name:'第三章 · 沉潮空洞',style:'水晶 / 潮汐',boss:'渊潮女王',sky:'#112f3d',far:'#174e59',accent:'#65dcff',subs:['蓝晶水道','沉没圣堂'],prefix:['潮鳞','蓝晶','深水','雾鳍'],species:['水灵','穴鱼','晶蟹','浮母']},
-    {id:'storm',name:'第四章 · 雷云天井',style:'风暴 / 浮岛',boss:'裂空雷兽',sky:'#252849',far:'#38406a',accent:'#a9b8ff',subs:['风蚀悬桥','雷鸣天井'],prefix:['雷羽','风蚀','云脊','电弧'],species:['翼兽','云灵','雷蛛','浮鲸']},
-    {id:'astral',name:'第五章 · 星核断层',style:'星界 / 虚空',boss:'星核吞噬者',sky:'#241735',far:'#3f2459',accent:'#e3a0ff',subs:['星砂断层','虚空王庭'],prefix:['星壳','虚空','辉环','蚀光'],species:['星兽','影蛾','晶傀','噬灵']}
+    {id:'verdant',name:'第一章 · 菌光深境',style:'菌光 / 腐化',boss:'腐根母体',sky:'#152b32',far:'#263e36',accent:'#76e6a4',subs:['荧孢林径','腐根峡谷','菌心深窟'],prefix:['荧孢','腐根','青苔','菌灯'],species:['菇兽','飞蛾','甲虫','藤灵']},
+    {id:'ember',name:'第二章 · 熔脉遗城',style:'熔岩 / 遗迹',boss:'熔脉巨像',sky:'#3a201d',far:'#593127',accent:'#ff9859',subs:['赤铁矿廊','熔心遗址','炉心王座'],prefix:['熔甲','赤焰','灰烬','炉心'],species:['岩兽','火蝠','矿虫','傀儡']},
+    {id:'tide',name:'第三章 · 沉潮空洞',style:'水晶 / 潮汐',boss:'渊潮女王',sky:'#112f3d',far:'#174e59',accent:'#65dcff',subs:['蓝晶水道','沉没圣堂','渊潮裂隙'],prefix:['潮鳞','蓝晶','深水','雾鳍'],species:['水灵','穴鱼','晶蟹','浮母']},
+    {id:'storm',name:'第四章 · 雷云天井',style:'风暴 / 浮岛',boss:'裂空雷兽',sky:'#252849',far:'#38406a',accent:'#a9b8ff',subs:['风蚀悬桥','雷鸣天井','云巅祭坛'],prefix:['雷羽','风蚀','云脊','电弧'],species:['翼兽','云灵','雷蛛','浮鲸']},
+    {id:'astral',name:'第五章 · 星核断层',style:'星界 / 虚空',boss:'星核吞噬者',sky:'#241735',far:'#3f2459',accent:'#e3a0ff',subs:['星砂断层','虚空王庭','星核终域'],prefix:['星壳','虚空','辉环','蚀光'],species:['星兽','影蛾','晶傀','噬灵']}
   ];
   const seeded=(n)=>{const x=Math.sin(n*9283.17)*43758.5453;return x-Math.floor(x);};
   const fieldMaps=[];let fieldIndex=0;
   chapterDefs.forEach((chapter,chapterIndex)=>chapter.subs.forEach((sub,subIndex)=>{
-    const count=10+((chapterIndex*3+subIndex*2)%5)*2;
+    const count=5+((chapterIndex+subIndex*2)%4);
     for(let mapIndex=0;mapIndex<count;mapIndex++,fieldIndex++){
       const seed=(chapterIndex+1)*1000+(subIndex+1)*100+mapIndex,firstMap=chapterIndex===0&&subIndex===0&&mapIndex===0,vertical=!firstMap&&seeded(seed)>.68,layers=firstMap?2:vertical?3+Math.floor(seeded(seed+1)*6):2+Math.floor(seeded(seed+1)*2),group=Math.floor(fieldIndex/3),secondaryGroup=100+group;
       const monster=(g)=>({id:`${chapter.id}-${g}`,name:`${chapter.prefix[g%chapter.prefix.length]}${chapter.species[Math.floor(g/chapter.prefix.length)%chapter.species.length]}·${Math.floor(g/16)+1}`,behavior:g%3===1?'moth':'mush'});
-      fieldMaps.push({id:`c${chapterIndex+1}s${subIndex+1}m${mapIndex+1}`,chapter:chapterIndex,sub:subIndex,index:mapIndex,global:fieldIndex,name:`${sub} · ${['入口','回廊','菌台','裂谷','瀑径','断桥','下层','深井','祭坛','边界','暗道','核心','悬阶','遗迹','空洞','秘径','穹顶','终点'][mapIndex]}`,orientation:vertical?'vertical':'horizontal',layers,minLevel:1+chapterIndex*30+subIndex*15+mapIndex,maxLevel:10+chapterIndex*30+subIndex*15+mapIndex,primary:monster(group),secondary:monster(secondaryGroup),dominant:.72+seeded(seed+2)*.13,seed});
+      fieldMaps.push({id:`c${chapterIndex+1}s${subIndex+1}m${mapIndex+1}`,chapter:chapterIndex,sub:subIndex,index:mapIndex,global:fieldIndex,name:`${sub} · ${['入口','回廊','菌台','裂谷','瀑径','断桥','下层','深井'][mapIndex]}`,orientation:vertical?'vertical':'horizontal',layers,minLevel:1+chapterIndex*30+subIndex*8+mapIndex,maxLevel:10+chapterIndex*30+subIndex*8+mapIndex,primary:monster(group),secondary:monster(secondaryGroup),dominant:.72+seeded(seed+2)*.13,seed});
     }
   }));
   const fieldMapById=(id)=>fieldMaps.find(map=>map.id===id)||fieldMaps[0];
