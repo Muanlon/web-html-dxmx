@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08131f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
 </head>
 <body>
   <main class="shell">
@@ -30,6 +30,7 @@
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
+      <div id="mapRouteControls" class="map-route-controls hidden"><button id="prevMapBtn" type="button">‹ 上一地图</button><button id="nextMapBtn" type="button">下一地图 ›</button></div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="腐根诅咒：周期施加负面状态" aria-label="腐根诅咒">☠</span></div></div>
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="灼热侵染：本图小怪狂暴" aria-label="灼热侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
@@ -105,6 +106,6 @@
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=54"></script>
+  <script src="game.js?v=55"></script>
 </body>
 </html>
