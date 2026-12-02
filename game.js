@@ -649,14 +649,15 @@
   }
   function prepareSceneGradients(){
     const m=maps[state.zone],key=`${state.zone}:${m.sky}`;if(sceneGradients.zone!==key){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,m.sky);sky.addColorStop(1,'#071117');sceneGradients.zone=key;sceneGradients.sky=sky;}if(!sceneGradients.mist){const mist=ctx.createLinearGradient(0,250,0,540);mist.addColorStop(0,'rgba(92,231,220,0)');mist.addColorStop(.65,'rgba(92,231,220,.08)');mist.addColorStop(1,'rgba(4,14,18,.26)');sceneGradients.mist=mist;}if(!sceneGradients.vignette){const vignette=ctx.createRadialGradient(W/2,H/2,180,W/2,H/2,560);vignette.addColorStop(.55,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,5,8,.5)');sceneGradients.vignette=vignette;}}
+  function isWorldVisible(x,y,w=0,h=0,margin=96){return x+w>=camera-margin&&x<=camera+W+margin&&y+h>=cameraY-margin&&y<=cameraY+H+margin;}
   function draw(){
     prepareSceneGradients();ctx.fillStyle=sceneGradients.sky;ctx.fillRect(0,0,W,H);
     drawBackgroundArt();
     ctx.save();ctx.translate(-camera+(shake?((Math.random()-.5)*shake):0),-cameraY+(shake?((Math.random()-.5)*shake):0));
     if(state.zone==='forest')drawSectionProps();drawPlatforms();
     if(state.zone==='camp')drawCamp();else if(state.zone==='forest')drawForestProps();else drawBossProps();
-    attacks.forEach(drawAttack);effects.forEach(drawEffect);
-    drops.forEach(drawDrop);enemies.forEach(drawEnemy);drawPlayer();particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});damageNumbers.forEach(drawDamageNumber);ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();drawEliteAtmosphere();
+    attacks.forEach(a=>{if(isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);});effects.forEach(f=>{if(isWorldVisible(f.x,f.y,0,0,320))drawEffect(f);});
+    drops.forEach(d=>{if(isWorldVisible(d.x,d.y,0,0,32))drawDrop(d);});enemies.forEach(e=>{if(!e.dead&&isWorldVisible(e.x,e.y,e.w,e.h,96))drawEnemy(e);});drawPlayer();particles.forEach(p=>{if(!isWorldVisible(p.x,p.y,0,0,24))return;ctx.globalAlpha=clamp(p.life*2,0,1);ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});damageNumbers.forEach(d=>{if(isWorldVisible(d.x,d.y,0,0,48))drawDamageNumber(d);});ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();drawEliteAtmosphere();
     if(starfallUltimate)drawStarfallUltimate();
     ctx.fillStyle=sceneGradients.vignette;ctx.fillRect(0,0,W,H);
     if(miniMapDue){drawMiniMap();miniMapDue=false;}
@@ -758,10 +759,12 @@
   }
   function drawPlatforms(){
     platforms().forEach(p=>{
+      if(!isWorldVisible(p.x,p.y,p.w,p.h,64))return;
       ctx.save();ctx.shadowBlur=18;ctx.shadowColor='rgba(34,233,155,.25)';
       if(p.kind==='ground'&&art.ground.complete&&art.ground.naturalWidth){
         const sy=Math.round(art.ground.naturalHeight*.28),sh=art.ground.naturalHeight-sy,tileW=art.ground.naturalWidth*(p.h/sh);
-        for(let x=p.x;x<p.x+p.w;x+=tileW){const dw=Math.min(tileW,p.x+p.w-x),sw=art.ground.naturalWidth*(dw/tileW);ctx.drawImage(art.ground,0,sy,sw,sh,x,p.y-2,dw+1,p.h+2);}
+        const first=Math.max(0,Math.floor((camera-64-p.x)/tileW)),last=Math.min(p.x+p.w,camera+W+64);
+        for(let x=p.x+first*tileW;x<last;x+=tileW){const dw=Math.min(tileW,p.x+p.w-x),sw=art.ground.naturalWidth*(dw/tileW);ctx.drawImage(art.ground,0,sy,sw,sh,x,p.y-2,dw+1,p.h+2);}
       }
       else if(art.platform.complete&&art.platform.naturalWidth){const sh=519,sw=Math.min(2172,sh*(p.w/p.h)),sx=(2172-sw)/2;ctx.drawImage(art.platform,sx,205,sw,sh,p.x,p.y-3,p.w,p.h+3);}
       else{ctx.fillStyle='#294d35';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#86d957';ctx.fillRect(p.x,p.y,p.w,8);}
