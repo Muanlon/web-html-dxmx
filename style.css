@@ -49,3 +49,4 @@ body{background:radial-gradient(circle at 50% -20%,#1c4d4d,#07151d 54%,#02070b)}
 @media(max-width:760px){.map-route-controls{top:112px;width:150px}.map-route-controls:not(.hidden)~.quest-tracker{top:144px}}
 @media(hover:none) and (pointer:coarse){.mobile-controls{display:block}.skill-dock [data-action="attack"],.skill-dock [data-action="dash"]{display:none}}
 @media(max-width:760px){.chapter-one-overview>div{grid-template-columns:1fr}.chapter-one-overview p{min-height:0}}
+.bars .xp-rate-badge{position:static;display:table;margin:5px 0 0 35px}
