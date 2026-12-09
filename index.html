@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-  <meta name="theme-color" content="#08131f">
+  <meta name="theme-color" content="#17231f">
   <title>地心冒险 · 初版 Demo</title>
   <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=57">
+  <link rel="stylesheet" href="style.css?v=94">
 </head>
 <body>
   <main class="shell">
@@ -15,7 +15,7 @@
     </header>
 
     <section class="game-wrap">
-      <canvas id="game" width="960" height="540" aria-label="地心冒险游戏画面"></canvas>
+      <canvas id="game" width="1920" height="1080" aria-label="地心冒险游戏画面"></canvas>
       <div class="hud">
         <div class="bars">
           <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
@@ -30,30 +30,54 @@
         <header><div><b id="miniMapZone">地表营地</b><span id="mapLevel">推荐 Lv.1–10</span></div><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
-      <button id="returnCampBtn" class="return-camp" type="button">⌂ 返回营地</button>
       <div id="mapRouteControls" class="map-route-controls hidden"><button id="prevMapBtn" type="button">‹ 上一地图</button><button id="nextMapBtn" type="button">下一地图 ›</button></div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="腐根诅咒：周期施加负面状态" aria-label="腐根诅咒">☠</span></div></div>
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="灼热侵染：本图小怪狂暴" aria-label="灼热侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
+      <section id="debugEditor" class="debug-editor hidden" aria-label="地图调试工具">
+        <header><b>地图调试模式</b><span id="debugStatus">选择平台或资源进行编辑</span></header>
+        <div class="debug-tools">
+          <button type="button" data-editor-add="flower">＋ 花草</button>
+          <button type="button" data-editor-add="grass">＋ 草丛</button>
+          <button type="button" data-editor-add="rock">＋ 石头</button>
+          <button type="button" data-editor-add="vine">＋ 藤蔓</button>
+          <button type="button" id="editorScaleDownBtn">－ 缩小</button>
+          <button type="button" id="editorScaleUpBtn">＋ 放大</button>
+          <button type="button" id="editorLayerBtn">可遮挡</button>
+          <button type="button" id="editorZBackBtn">向后一层</button>
+          <button type="button" id="editorZFrontBtn">向前一层</button>
+          <button type="button" id="editorDeleteBtn" class="danger">删除选中</button>
+          <button type="button" id="editorCloseBtn">完成编辑</button>
+        </div>
+      </section>
       <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入菌光深境</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="activityObjective">区域活动：进入地图后开启</em><em id="bountyObjective">悬赏：等待精英出现</em><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
 
       <div class="mobile-controls" aria-label="移动端操作">
-        <div class="mobile-tip">触控模式 · 按住方向移动</div>
-        <div class="mobile-move" aria-label="移动方向">
-          <button type="button" data-mobile-move="-1" aria-label="向左移动">◀</button>
-          <button type="button" data-mobile-move="1" aria-label="向右移动">▶</button>
+        <div id="mobileMoveStick" class="mobile-move" role="application" aria-label="移动摇杆">
+          <i class="mobile-stick-ring"></i>
+          <b id="mobileMoveKnob" class="mobile-stick-knob"></b>
         </div>
-        <div class="mobile-actions">
-          <button type="button" data-mobile-action="interact" aria-label="互动">互动</button>
+        <div class="mobile-utility" aria-label="辅助操作">
+          <button type="button" data-panel="inventory">背包</button>
+          <button type="button" id="mobileAutoBtn">挂机</button>
+          <button type="button" data-mobile-action="interact">互动</button>
+          <button type="button" data-action="dash">闪避</button>
+          <button type="button" data-mobile-buff>增益</button>
+        </div>
+        <div class="mobile-combat" aria-label="战斗操作">
+          <button type="button" class="skill mobile-skill skill-1" data-skill="0"><b>技能1</b><span></span></button>
+          <button type="button" class="skill mobile-skill skill-2 locked" data-skill="1"><b>技能2</b><span></span></button>
+          <button type="button" class="skill mobile-skill skill-3 locked" data-skill="2"><b>技能3</b><span></span></button>
+          <button type="button" class="skill mobile-skill skill-4 locked" data-skill="3"><b>技能4</b><span></span></button>
+          <button type="button" class="attack" data-action="attack" aria-label="普通攻击">普攻</button>
+          <button type="button" class="skill job-skill mobile-job-skill hidden" data-skill="4" aria-label="转职大招"><b>大招</b><span></span></button>
           <button type="button" class="jump" data-mobile-action="jump" aria-label="跳跃">跳跃</button>
-          <button type="button" class="dash" data-action="dash" aria-label="闪避">闪避</button>
-          <button type="button" class="attack" data-action="attack" aria-label="普通攻击">攻击</button>
         </div>
       </div>
 
-      <section id="chatWindow" class="chat-window" aria-label="聊天窗口">
-        <header><button id="chatToggle" type="button" aria-label="半高显示聊天">−</button></header>
+      <section id="chatWindow" class="chat-window compact" aria-label="聊天窗口">
+        <header><button id="chatToggle" type="button" aria-label="恢复完整聊天高度">+</button></header>
         <nav class="chat-tabs" aria-label="聊天频道">
           <button type="button" class="active" data-chat-channel="all">综合</button>
           <button type="button" data-chat-channel="system">系统</button>
@@ -76,7 +100,7 @@
           <p>从营地探索多层区域、推进主线与支线，再找猎魔人传送至独立猎魔场挑战章节 Boss。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>电脑：WASD 移动 · 空格跳跃 · J 攻击 · K 闪避 · R 增益 · Q 切换武器 · 1–5 技能 · E 互动<br>移动端横屏：按住方向键移动，点击跳跃、互动、攻击、闪避与技能</small>
+          <small>电脑：默认 WASD 移动，可在设置中自定义全部操作按键<br>移动端横屏：拖动左侧摇杆移动，点击跳跃、互动、攻击、闪避与技能</small>
         </div>
       </div>
 
@@ -92,6 +116,11 @@
         <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
         <button class="skill job-skill hidden" data-skill="4"><kbd>5</kbd><b>天穹断界</b><span></span></button>
       </div>
+      <div class="item-dock" aria-label="快捷道具">
+        <button type="button" data-quick-slot="0"><kbd>6</kbd><i>＋</i><b>道具 1</b><em>0</em></button>
+        <button type="button" data-quick-slot="1"><kbd>7</kbd><i>＋</i><b>道具 2</b><em>0</em></button>
+        <button type="button" data-quick-slot="2"><kbd>8</kbd><i>＋</i><b>道具 3</b><em>0</em></button>
+      </div>
       <div class="xp-dock">
         <div class="level-badge"><small>LEVEL</small><b id="levelText">1</b></div>
         <div class="xp-track"><i id="xpBar"></i><span></span><span></span><span></span><span></span></div>
@@ -103,9 +132,19 @@
         <div id="panelBody" class="panel-body"></div>
       </dialog>
     </section>
+
+    <section class="mobile-preview-card" aria-label="手机扫码验证">
+      <div>
+        <small>MOBILE PLAYTEST · LOCAL NETWORK</small>
+        <h2>手机扫码验证</h2>
+        <p>手机与电脑连接同一个 Wi‑Fi，扫码即可打开当前游戏测试版。</p>
+        <a href="http://192.168.3.54:8765/">http://192.168.3.54:8765/</a>
+      </div>
+      <img src="assets/mobile-preview-qr.png" width="180" height="180" alt="手机测试地址二维码">
+    </section>
   </main>
 
   <script src="audio.js?v=37"></script>
-  <script src="game.js?v=59"></script>
+  <script src="game.js?v=169"></script>
 </body>
 </html>
