@@ -183,8 +183,9 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
     --tap:clamp(34px,min(.1 * var(--play-height,100dvh),.058 * (100vw - var(--edge-left) - var(--edge-right))),50px);
     --tool:clamp(32px,calc(.9 * var(--tap)),42px);
     --space:clamp(4px,min(1.1dvh,.62vw),8px);
-    --edge-left:max(2vw,calc(env(safe-area-inset-left) + 6px));
-    --edge-right:max(2vw,calc(env(safe-area-inset-right) + 6px));
+    /* Keep corner controls close to the rim. Reserve the full cutout inset at mid-height. */
+    --edge-left:clamp(8px,calc(.2 * env(safe-area-inset-left)),14px);
+    --edge-right:clamp(8px,calc(.24 * env(safe-area-inset-right)),16px);
     --edge-top:max(6px,env(safe-area-inset-top));
     --floor:max(19px,min(5dvh,2.8vw),calc(env(safe-area-inset-bottom) + 4px));
     --map-scale:clamp(.6,calc(.92 * var(--mobile-ui-scale)),.94);
@@ -192,6 +193,9 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
     --menu-top:calc(var(--edge-top) + 104px * var(--map-scale) + var(--space));
     --menu-key:calc((var(--map-width) - 2 * var(--space)) / 3);
     --joy:calc(2.34 * var(--tap));
+    --stick-left:max(env(safe-area-inset-left),calc(min(13vw,136px) - .5 * var(--joy)));
+    --stick-bottom:clamp(var(--floor),calc(.26 * var(--play-height,100dvh) - .5 * var(--joy)),78px);
+    --items-right:calc(var(--stick-left) + 3 * var(--tool) + 2 * var(--space));
     --combat-width:calc(4.92 * var(--tap));
   }
   .mobile-controls{display:block;z-index:8}
@@ -213,11 +217,11 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
   .quest-tracker>*:not(i){display:none!important}
   .quest-tracker i{position:static;display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;height:100%;padding:0;border:0;border-radius:0;writing-mode:horizontal-tb}
 
-  .mobile-move{left:var(--edge-left);bottom:var(--floor);width:var(--joy);height:var(--joy);display:block;overflow:visible;border:1px solid rgba(255,209,148,.74);border-radius:50%;background:radial-gradient(circle,rgba(67,58,48,.46),rgba(25,22,19,.24));box-shadow:inset 0 0 28px rgba(0,0,0,.32),0 5px 18px rgba(0,0,0,.28);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .mobile-move{left:var(--stick-left);bottom:var(--stick-bottom);width:var(--joy);height:var(--joy);display:block;overflow:visible;border:1px solid rgba(255,209,148,.74);border-radius:50%;background:radial-gradient(circle,rgba(67,58,48,.46),rgba(25,22,19,.24));box-shadow:inset 0 0 28px rgba(0,0,0,.32),0 5px 18px rgba(0,0,0,.28);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
   .mobile-stick-ring{position:absolute;inset:13%;border:1px solid rgba(255,226,194,.5);border-radius:50%;pointer-events:none}
   .mobile-stick-knob{position:absolute;left:50%;top:50%;width:41%;height:41%;border:1px solid rgba(255,230,193,.86);border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff7c2,#dba76b 28%,#956547 51%,#51322c 74%);box-shadow:inset 0 0 15px rgba(255,224,174,.2),0 4px 12px rgba(0,0,0,.4);transform:translate(-50%,-50%);pointer-events:none}
   .mobile-move.active{border-color:#ffeead;background:radial-gradient(circle,rgba(100,70,55,.52),rgba(25,22,19,.3))}
-  .item-dock{left:var(--edge-left);right:auto;bottom:calc(var(--floor) + var(--joy) + 2.5 * var(--space));z-index:8;gap:var(--space)}
+  .item-dock{left:var(--stick-left);right:auto;bottom:calc(var(--stick-bottom) + var(--joy) + 2.5 * var(--space));z-index:8;gap:var(--space)}
   .item-dock button{width:var(--tool);height:var(--tool);padding:0;overflow:hidden;touch-action:manipulation}
   .item-dock kbd{display:none}
 
@@ -231,14 +235,14 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
   .mobile-combat .skill-2{--x:2.86;--y:1.15}
   .mobile-combat .skill-3{--x:2.31;--y:2.25}
   .mobile-combat .skill-4{--x:1.16;--y:2.35}
-  .mobile-combat .mobile-job-skill{--x:0;--y:2.32;--d:1.04}
+  .mobile-combat .mobile-job-skill{--x:3.47;--y:2.32;--d:1.04}
   .mobile-combat [data-mobile-action="interact"]{--x:3.91;--y:.06;--d:.93}
   .mobile-combat [data-mobile-buff]{--x:3.99;--y:1.18;--d:.93}
 
   /* Reserve the larger control area on both sides to keep chat on the screen centre. */
   .chat-window,.chat-window.compact{
     left:50%;right:auto;transform:translateX(-50%);bottom:var(--floor);height:132px;
-    width:min(324px,calc(100% - 2 * (max(var(--edge-left),var(--edge-right)) + var(--combat-width) + 2 * var(--space))));
+    width:min(324px,calc(100% - 2 * (max(var(--items-right),var(--edge-right) + var(--combat-width)) + 2 * var(--space))));
   }
   .chat-window.compact{height:52px}
   .chat-window.compact .chat-tabs{display:none}
