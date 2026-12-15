@@ -421,5 +421,16 @@ async function main() {
     assert.ok(run('player.x+player.w-camera<=W-controlRight'),'stay clear of skills at the right edge');
   }
   console.log('Checked mobile viewport changes and camera clearance');
+  const auto=querySelector('#mobileAutoBtn');
+  querySelector('#autoBtn').click=querySelector('#autoBtn').onclick;
+  run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:1};player.jumpBuffer=.12");
+  auto.onclick();
+  assert.ok(run("state.auto && state.autoMode==='map' && gameWrap.classList.contains('auto-active')"));
+  assert.ok(run("!mobileInput.axis && mobileStickPointer===null && heldAttack===null && !queuedAction && !player.jumpBuffer"),'auto releases held inputs');
+  auto.onclick();
+  assert.ok(run("state.autoMode==='progress' && gameWrap.classList.contains('auto-active')"));
+  auto.onclick();
+  assert.ok(run("!state.auto && !gameWrap.classList.contains('auto-active')"),'restore manual controls');
+  console.log('Checked mobile auto mode and input handoff');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
