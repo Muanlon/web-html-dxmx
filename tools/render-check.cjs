@@ -165,6 +165,30 @@ function checkEnemyActions() {
   console.log('Checked all map profiles, warning locks, contact frames and lane dodges');
 }
 
+function checkDeviceParity() {
+  const initialSeed=seed;
+  function replay(w,h,touch) {
+    seed=initialSeed;
+    querySelector('.game-wrap').getBoundingClientRect=()=>({width:w,height:h,left:0,top:0});
+    run("clearControls();syncViewport();state.auto=false;channelState().eliteReady=false;enterZone('forest',110,false)");
+    const spawn=run("JSON.stringify([player.x,checkpointSurface().w,checkpointX(),enemies.map(e=>[e.monsterId,e.x,e.laneOffset])])");
+    run("setupShot('bow',300);player.attackTime=0;player.dash=0;player.buffs.slow=0");
+    run(touch?"mobileInput.axis=mobileInput.axisY=Math.SQRT1_2":"keys[state.keyBindings.right]=keys[state.keyBindings.down]=true");
+    advance(6);
+    const move=run('[player.x,player.laneOffset,player.vx].map(n=>n.toFixed(6)).join()');
+    run("clearControls();player.x=1080;castSkyDomain(10);updateAttackQueue(1/60)");
+    const area=run("attacks.find(a=>a.kind==='rain')");
+    assert.equal(area.w,960);
+    assert.equal(area.x,1080-960*.42);
+    run("hitStop=0;impactAge=1;enemies[0].x=1690;damageEnemy(enemies[0],1)");
+    assert.equal(run('hitStop'),0,'extra scenery cannot extend combat hit stop');
+    return {spawn,move};
+  }
+  const desktop=replay(1920,1080,false);
+  for(const [w,h] of [[912,420],[912,307],[1024,768]])assert.deepEqual(replay(w,h,true),desktop);
+  console.log('Checked identical spawns, full-stick diagonal speed, skill bounds and hit stop');
+}
+
 async function main() {
   const paths=new Set((game+read('index.html')+read('style.css')).match(/assets\/[\w.-]+\.(?:webp|png)/g));
   for(const [,atlas] of game.matchAll(/atlas:'([\w.-]+\.(?:webp|png))'/g)) paths.add('assets/'+atlas);
@@ -454,7 +478,7 @@ async function main() {
   assert.ok(drawn.has(run('occlusionCanvas')),'screen foreground reveals the covered feet');
   console.log('Checked occlusion depth, ties, jumps, overlapping props and screen foreground');
   document.documentElement.classList.add('game-only');
-  run("enterZone('camp',110,false);controlLeft=200;controlRight=280");
+  run("enterZone('camp',110,false)");
   for(const [w,h] of [[912,307],[912,420],[1024,768],[600,500],[912,420]]){
     querySelector('.game-wrap').getBoundingClientRect=()=>({width:w,height:h,left:0,top:0});
     run("player.x=110;syncViewport();draw()");
@@ -464,8 +488,7 @@ async function main() {
     assert.ok(run('player.x+player.w-camera<=W-controlRight'),'stay clear of skills at the right edge');
   }
   console.log('Checked mobile viewport changes and camera clearance');
-  const auto=querySelector('#mobileAutoBtn');
-  querySelector('#autoBtn').click=querySelector('#autoBtn').onclick;
+  const auto=querySelector('#autoBtn');
   run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:1};player.jumpBuffer=.12");
   auto.onclick();
   assert.ok(run("state.auto && state.autoMode==='map' && gameWrap.classList.contains('auto-active')"));
@@ -514,5 +537,6 @@ async function main() {
   }
   console.log('Checked damage trails and uninterrupted poise recovery');
   checkEnemyActions();
+  checkDeviceParity();
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

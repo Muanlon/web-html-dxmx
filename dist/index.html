@@ -15,8 +15,8 @@
   <script>
     if(new URLSearchParams(location.search).has('play')||matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.documentElement.classList.add('game-only');
   </script>
-  <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=119">
+  <link rel="stylesheet" href="base.css?v=50">
+  <link rel="stylesheet" href="style.css?v=120">
 </head>
 <body>
   <main class="shell">
@@ -65,28 +65,23 @@
           <button type="button" id="editorCloseBtn">完成编辑</button>
         </div>
       </section>
-      <button type="button" class="quest-tracker" data-panel="missions"><i>任务</i><small>◆ QUEST GUIDE</small><b>当前任务</b><span id="objective">主线：从营地进入菌光深境</span><span id="sideObjective" class="side-objective">支线：与向导交谈</span><em id="activityObjective">区域活动：进入地图后开启</em><em id="bountyObjective">悬赏：等待精英出现</em><em id="eliteTimer">精英刷新：激活补给点后开启</em></button>
+      <details class="quest-tracker">
+        <summary id="objective">主线：从营地进入菌光深境</summary>
+        <span id="sideObjective" class="side-objective">支线：与向导交谈</span>
+        <em id="activityObjective">区域活动：进入地图后开启</em>
+        <em id="bountyObjective">悬赏：等待精英出现</em>
+        <em id="eliteTimer">精英刷新：激活补给点后开启</em>
+      </details>
 
-      <div class="mobile-controls" aria-label="移动端操作">
+      <div class="mobile-controls" aria-label="游戏操作">
         <div id="mobileMoveStick" class="mobile-move" role="application" aria-label="移动摇杆">
           <i class="mobile-stick-ring"></i>
           <b id="mobileMoveKnob" class="mobile-stick-knob"></b>
         </div>
         <div class="mobile-utility" aria-label="辅助操作">
-          <button type="button" id="mobileAutoBtn">挂机</button>
+          <button type="button" data-panel="missions">任务</button>
+          <button type="button" id="autoBtn">挂机</button>
           <button type="button" data-panel="inventory">背包</button>
-        </div>
-        <div class="mobile-combat" aria-label="战斗操作">
-          <button type="button" data-mobile-action="interact">互动</button>
-          <button type="button" data-action="dash">闪避</button>
-          <button type="button" data-mobile-buff>增益<span></span></button>
-          <button type="button" class="skill mobile-skill skill-1" data-skill="0"><b>技能1</b><span></span></button>
-          <button type="button" class="skill mobile-skill skill-2 locked" data-skill="1"><b>技能2</b><span></span></button>
-          <button type="button" class="skill mobile-skill skill-3 locked" data-skill="2"><b>技能3</b><span></span></button>
-          <button type="button" class="skill mobile-skill skill-4 locked" data-skill="3"><b>技能4</b><span></span></button>
-          <button type="button" class="attack" data-action="attack" aria-label="普通攻击">普攻</button>
-          <button type="button" class="skill job-skill mobile-job-skill hidden" data-skill="4" aria-label="转职大招"><b>大招</b><span></span></button>
-          <button type="button" class="jump" data-mobile-action="jump" aria-label="跳跃">跳跃</button>
         </div>
       </div>
 
@@ -119,11 +114,11 @@
       </div>
 
       <div class="skill-dock" aria-label="战斗操作">
-        <button class="bag" data-panel="inventory"><b>背包</b></button>
-        <button id="autoBtn" class="auto"><small>AUTO</small><b>自动战斗</b></button>
+        <button type="button" data-mobile-action="interact">互动</button>
+        <button type="button" class="jump" data-mobile-action="jump">跳跃</button>
         <div class="combat-keys">
           <div>
-            <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
+            <button class="attack" data-action="attack"><kbd>J</kbd><b>普攻</b></button>
             <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
             <button id="buffBtn" class="buff-skill"><kbd>R</kbd><b>战意沸腾</b><span></span></button>
           </div>
@@ -179,7 +174,7 @@
       card.querySelector('img').src='assets/mobile-pages-qr.png';
     }
   </script>
-  <script src="audio.js?v=41"></script>
-  <script src="game.js?v=215"></script>
+  <script src="audio.js?v=42"></script>
+  <script src="game.js?v=216"></script>
 </body>
 </html>
