@@ -596,5 +596,8 @@ async function main() {
   require('./test-gear.cjs')(harness);
   require('./test-explore.cjs')(harness);
   require('./test-journey.cjs')(harness);
+  require('./test-move.cjs')(harness);
+  require('./test-trial.cjs')(harness);
+  require('./test-progression.cjs')(harness);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

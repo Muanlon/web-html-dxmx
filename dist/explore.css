@@ -10,6 +10,9 @@
   background:linear-gradient(95deg,#12131d4a,#181412d9 40%),url(assets/bg-mid-underground-ink-v11.fine.webp) center 64% / cover;
 }
 .explore-scene.vault{background:linear-gradient(95deg,#113a4150,#131d22de 50%),url(assets/bg-far-underground-ink-v8.fine.webp) center 66% / cover}
+.explore-scene.trial{background:linear-gradient(105deg,#0c42388c,#182622ee 45%),url(assets/bg-far-underground-ink-v8.fine.webp) center 72% / cover}
+.explore-scene.trial i{background-position:100% 100%;filter:drop-shadow(0 0 10px #8dffda88)}
+.explore-choices button[data-explore="guard"]{background:linear-gradient(#356152,#1e3632);border-color:#96d7b5;color:#b2ffda}
 #panel .explore-scene p{font-size:14px;color:#fff0d8;line-height:1.8;margin:0;text-shadow:0 1px 3px #120e0d}
 .explore-scene i{
   flex:none;width:78px;aspect-ratio:1;background:url(assets/loot-icons-v1.webp) 100% 33.333% / 400%;

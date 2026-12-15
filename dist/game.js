@@ -19,7 +19,7 @@
   const pick = (a) => a[Math.floor(Math.random()*a.length)];
   const shuffle = (a) => {for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
   const escapeHtml = (text) => String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const titleData={rookie:{name:'初来乍到',color:'#7fe2a4'},pathfinder:{name:'菌脉巡礼者',color:'#6ddcff'},skywalker:{name:'安全区守望者',color:'#ffd66d'},eliteBronze:{name:'精英猎手 · 青铜',color:'#ff9d5c',tier:1},eliteSilver:{name:'精英猎手 · 白银',color:'#9ce8ff',tier:2},eliteGold:{name:'精英征服者 · 黄金',color:'#ffe36d',tier:3},eliteCrimson:{name:'菌脉裁决者 · 绯红',color:'#ff6688',tier:4},eliteMythic:{name:'地心猎神 · 神话',color:'#e9a3ff',tier:5}};
+  const titleData={rookie:{name:'初来乍到',color:'#7fe2a4'},pathfinder:{name:'菌脉巡礼者',color:'#6ddcff'},skywalker:{name:'安全区守望者',color:'#ffd66d'},guardian:{name:'无瑕守护者',color:'#93ffda'},eliteBronze:{name:'精英猎手 · 青铜',color:'#ff9d5c',tier:1},eliteSilver:{name:'精英猎手 · 白银',color:'#9ce8ff',tier:2},eliteGold:{name:'精英征服者 · 黄金',color:'#ffe36d',tier:3},eliteCrimson:{name:'菌脉裁决者 · 绯红',color:'#ff6688',tier:4},eliteMythic:{name:'地心猎神 · 神话',color:'#e9a3ff',tier:5}};
   const iconData={leaf:{glyph:'✦',name:'菌光印记'},compass:{glyph:'⌖',name:'巡礼罗盘'},crystal:{glyph:'◆',name:'晶核徽记'},eliteBronze:{glyph:'♨',name:'菌脉铜印'},eliteSilver:{glyph:'✹',name:'菌脉银印'},eliteGold:{glyph:'♛',name:'菌脉金印'},eliteCrimson:{glyph:'☄',name:'异变绯印'},eliteMythic:{glyph:'✺',name:'猎神星印'},bountyBronze:{glyph:'◈',name:'赏金猎人徽章 · 青铜'},bountySilver:{glyph:'⟡',name:'赏金猎人徽章 · 白银'},bountyGold:{glyph:'✥',name:'赏金猎人徽章 · 黄金'},bountyCrimson:{glyph:'⛉',name:'赏金猎人徽章 · 绯红'},bountyMythic:{glyph:'⚜',name:'赏金猎人徽章 · 神话'}};
   const emoteData={wave:{glyph:'👋',name:'招呼'},mushroom:{glyph:'🍄',name:'菌菇庆祝'},cheer:{glyph:'✨',name:'晶光喝彩'}};
   const eliteMilestones=[{count:30,title:'eliteBronze',icon:'eliteBronze'},{count:100,title:'eliteSilver',icon:'eliteSilver'},{count:300,title:'eliteGold',icon:'eliteGold'},{count:500,title:'eliteCrimson',icon:'eliteCrimson'},{count:1000,title:'eliteMythic',icon:'eliteMythic'}];
@@ -391,7 +391,7 @@
   }
   function setMapEditor(enabled){
     if(enabled&&(!running||!['forest','camp'].includes(state.zone))){notify('当前场景不支持调试编辑');return;}
-    if(mapEditor.enabled===enabled)return;if(!enabled)(state.zone==='camp'?saveCampEdit:saveMapEdit)('编辑完成并保存');mapEditor.enabled=enabled;mapEditor.selection=mapEditor.drag=null;mapEditor.nudgeDirty=false;$('#debugEditor').classList.toggle('hidden',!enabled);canvas.classList.toggle('editing-map',enabled);state.auto=false;clearControls();
+    if(mapEditor.enabled===enabled)return;if(enabled)collectPendingDrops();if(!enabled)(state.zone==='camp'?saveCampEdit:saveMapEdit)('编辑完成并保存');mapEditor.enabled=enabled;mapEditor.selection=mapEditor.drag=null;mapEditor.nudgeDirty=false;$('#debugEditor').classList.toggle('hidden',!enabled);canvas.classList.toggle('editing-map',enabled);state.auto=false;clearControls();
     if(enabled){syncHud();if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC、站立平台或出征石碑并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动平台或资源');}
     else{const zone=state.zone,x=clamp(player.x,40,zoneWidth-80);enterZone(zone,x,false);notify('场景编辑已保存 · 正式布局已更新');}
   }
@@ -453,10 +453,11 @@
     if(!Number.isFinite(cost[goal]))return{path:[],cost:Infinity};const path=[];for(let node=goal;node>=0;node=previous[node])path.unshift(node);return{path,cost:cost[goal]+Math.max(0,Math.abs(goalX-position[goal])-range)};
   }
   function setClickMoveTarget(point){
-    const ps=platforms(),worldLimit=state.zone==='camp'?900:zoneWidth-player.w-15,x=clamp(point.x,20,worldLimit),candidates=ps.map((p,index)=>({p,index,distance:Math.abs(p.y-point.y)})).filter(item=>x>=item.p.x&&x<=item.p.x+item.p.w).sort((a,b)=>a.distance-b.distance),goal=candidates[0]?.index;
+    const ps=platforms(),worldLimit=state.zone==='camp'?900:zoneWidth-player.w-15,x=clamp(point.x,20+player.w/2,worldLimit+player.w/2),candidates=ps.map((p,index)=>({p,index,distance:Math.abs(p.y-point.y)})).filter(item=>x>=item.p.x&&x<=item.p.x+item.p.w).sort((a,b)=>a.distance-b.distance),goal=candidates[0]?.index;
     if(goal===undefined)return;const platform=ps[goal],targetX=clamp(x,platform.x+player.w/2+8,platform.x+platform.w-player.w/2-8),start=clamp(player.platformId,0,ps.length-1);
     if(!platformRoute(start,goal,player.x+player.w/2,targetX).path.length){notify('当前位置无法到达点击位置');return;}
-    state.auto=false;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.autoLandingX=null;clickMoveTarget={zone:state.zone,platformId:goal,x:targetX};syncHud();
+    const laneOffset=platform.kind==='ground'&&state.zone!=='camp'?clamp(point.y-actorFloorY(platform),GROUND_LANE_MIN,GROUND_LANE_MAX):null;
+    state.auto=false;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.autoLandingX=null;clickMoveTarget={zone:state.zone,platformId:goal,x:targetX,laneOffset};syncHud();
   }
 
   const maps = {
@@ -543,13 +544,13 @@
   const quickItemCount=id=>quickItemData[id]?Math.max(0,Number(state.inventory[id])||0):0;
   const gearQualities={common:{name:'普通',color:'#a9beb5',mult:1,value:22,salvage:1},uncommon:{name:'精良',color:'#67dc91',mult:1.35,value:45,salvage:2},rare:{name:'稀有',color:'#66a9ff',mult:1.8,value:90,salvage:4},epic:{name:'史诗',color:'#d787ff',mult:2.5,value:180,salvage:7},legendary:{name:'传说',color:'#e7ad4f',mult:3.35,value:360,salvage:12}};
   const equipmentSets=[
-    {id:'trail',level:1,name:'初行者',atlas:'gear-set-01-ink-v1.fine.webp',power:1,theme:'荒土与旧铁',bonus:['2件：生命与防御提高','4件：基础攻击提高','6件：首次受击获得护盾']},
-    {id:'spore',level:40,name:'荧孢巡游',atlas:'gear-set-40-ink-v1.fine.webp',power:2,theme:'菌光与孢子',bonus:['2件：移动速度提高','4件：击杀恢复魔力','6件：技能留下孢光回响']},
-    {id:'crystal',level:80,name:'晶脉勘探',atlas:'gear-set-80-ink-v1.fine.webp',power:3,theme:'晶矿与冷玉',bonus:['2件：暴击与硬直提高','4件：晶脉护甲','6件：攻击追加晶片']},
-    {id:'root',level:120,name:'古根守望',atlas:'gear-set-120-ink-v1.fine.webp',power:4,theme:'古木与藤根',bonus:['2件：控制抗性提高','4件：受击生长护甲','6件：控制敌人时恢复生命']},
-    {id:'rift',level:160,name:'赤隙征伐',atlas:'gear-set-160-ink-v1.fine.webp',power:5,theme:'赤隙与黑铁',bonus:['2件：伤害提高','4件：低生命进入征伐','6件：攻击引发赤隙爆裂']},
-    {id:'star',level:210,name:'星渊逐光',atlas:'gear-set-210-ink-v1.fine.webp',power:6,theme:'星辉与古金',bonus:['2件：技能冷却缩短','4件：技能获得星辉增幅','6件：连续施法召唤星轨']},
-    {id:'core',level:255,name:'地心王权',atlas:'gear-set-255-ink-v1.fine.webp',power:8,theme:'地心核心与王权金',bonus:['2件：全属性提高','4件：职业核心效果强化','6件：释放终极技能时获得地心领域']}
+    {id:'trail',level:1,name:'初行者',atlas:'gear-set-01-ink-v1.fine.webp',power:1,theme:'荒土与旧铁'},
+    {id:'spore',level:40,name:'荧孢巡游',atlas:'gear-set-40-ink-v1.fine.webp',power:2,theme:'菌光与孢子'},
+    {id:'crystal',level:80,name:'晶脉勘探',atlas:'gear-set-80-ink-v1.fine.webp',power:3,theme:'晶矿与冷玉'},
+    {id:'root',level:120,name:'古根守望',atlas:'gear-set-120-ink-v1.fine.webp',power:4,theme:'古木与藤根'},
+    {id:'rift',level:160,name:'赤隙征伐',atlas:'gear-set-160-ink-v1.fine.webp',power:5,theme:'赤隙与黑铁'},
+    {id:'star',level:210,name:'星渊逐光',atlas:'gear-set-210-ink-v1.fine.webp',power:6,theme:'星辉与古金'},
+    {id:'core',level:255,name:'地心王权',atlas:'gear-set-255-ink-v1.fine.webp',power:8,theme:'地心核心与王权金'}
   ];
   const gearSlots={weapon:{name:'主武器',icon:'⚔'},offhand:{name:'副武器',icon:'◈'},helmet:{name:'头盔',icon:'◒'},charm:{name:'护符',icon:'✦'},armor:{name:'衣服',icon:'⬟'},boots:{name:'鞋子',icon:'⌁'}};
   const weaponGearNames={sword:'长剑',staff:'法杖',bow:'长弓'};
@@ -576,9 +577,22 @@
   const skillCost=(i)=>Math.max(1,Math.ceil(skillCosts[i]*(state.weapon==='staff'&&activeRoute()==='support'?.8:1)*(1-.03*talentRank('resource'))));
   const buffActive=()=>player.buffs[state.weapon==='sword'?'swordFury':state.weapon==='staff'?'staffGrace':'bowFocus']>0;
   const gearStat=(gear,key)=>{if(!gear)return 0;const suffix=key==='attack'?'Attack':'Defense',perLevel=gear.slot==='weapon'?(key==='attack'?2:0):['armor','helmet','boots'].includes(gear.slot)?(key==='defense'?1:0):1;return (gear[key]||0)+(gear[`affix${suffix}`]||0)+(gear[`inherited${suffix}`]||0)+(gear.enhance||0)*perLevel;};
-  function equippedSetBonuses(equipment=state.equipment){const counts={};Object.values(equipment).filter(Boolean).forEach(gear=>counts[gear.setId]=(counts[gear.setId]||0)+1);return Object.entries(counts).reduce((total,[id,count])=>{const set=equipmentSets.find(item=>item.id===id);if(!set)return total;if(count>=2){total.attack+=set.power;total.defense+=set.power;}if(count>=4){total.attack+=set.power*2;total.defense+=set.power;}if(count>=6){total.attack+=set.power*3;total.defense+=set.power*2;}return total;},{attack:0,defense:0});}
-  const equippedAttack=()=>Object.values(state.equipment).reduce((n,g)=>n+gearStat(g,'attack'),0)+equippedSetBonuses().attack;
-  const equippedDefense=()=>Object.values(state.equipment).reduce((n,g)=>n+gearStat(g,'defense'),0)+equippedSetBonuses().defense;
+  function gearSetBonus(set,count){
+    const tier=Math.min(3,Math.floor(count/2));
+    return {attack:set.power*[0,1,3,6][tier],defense:set.power*[0,1,2,4][tier]};
+  }
+  function equippedSetBonuses(equipment=state.equipment){
+    const counts={},total={attack:0,defense:0};
+    for(const gear of Object.values(equipment))if(gear)counts[gear.setId]=(counts[gear.setId]||0)+1;
+    for(const [id,count] of Object.entries(counts)){
+      const set=equipmentSets.find(item=>item.id===id);
+      if(!set)continue;
+      const bonus=gearSetBonus(set,count);total.attack+=bonus.attack;total.defense+=bonus.defense;
+    }
+    return total;
+  }
+  const equippedAttack=(equipment=state.equipment)=>Object.values(equipment).reduce((n,g)=>n+gearStat(g,'attack'),0)+equippedSetBonuses(equipment).attack;
+  const equippedDefense=(equipment=state.equipment)=>Object.values(equipment).reduce((n,g)=>n+gearStat(g,'defense'),0)+equippedSetBonuses(equipment).defense;
   function createGear(slot,quality='common',weapon=state.weapon,level=state.level){
     const q=gearQualities[quality],set=setForLevel(level),base={weapon:8,offhand:4,helmet:5,charm:3,armor:7,boots:4}[slot]||3,scale=1+set.level*.018,attack=['weapon','offhand','charm'].includes(slot)?Math.max(1,Math.round(base*scale*q.mult)):0,defense=slot==='weapon'?0:Math.max(1,Math.round(base*scale*q.mult)),focus={sword:'力量与控制',staff:'术能与回复',bow:'攻速与暴击'}[weapon],affixAttack=Math.max(0,Math.round(set.power*q.mult*(weapon==='sword'?1:weapon==='bow'?.9:.75))),affixDefense=Math.max(0,Math.round(set.power*q.mult*(weapon==='staff'?.65:.4))),slotName=slot==='weapon'?weaponGearNames[weapon]:gearSlots[slot].name;
     return rollGearTraits({id:`gear-${Date.now()}-${state.gearSeq++}`,slot,quality,weapon:slot==='weapon'?weapon:null,profession:weapon,setId:set.id,levelReq:set.level,name:`${set.name}${slotName}`,icon:gearSlots[slot].icon,attack,defense,affixAttack,affixDefense,focus,enhance:0,value:Math.round(q.value*scale)});
@@ -605,6 +619,7 @@
   }
   // Existing items keep their identity, enhancements and inherited attributes.
   for(const gear of [...state.gear,...Object.values(state.equipment),...state.warehouse.gear]){
+    if(gear&&!gear.id)gear.id=`gear-${Date.now()}-${state.gearSeq++}`;
     if(gear&&!gear.trait&&gearQualityOrder.includes(gear.quality))rollGearTraits(gear);
   }
   const gearAffix=id=>gearSlotOrder.some(slot=>state.equipment[slot]?.trait===id);
@@ -872,35 +887,40 @@
     return {previous,main,visited,mapsNeeded,ready:previous&&main&&explored&&!state.bossCleared.includes(chapter.id)};
   }
   function selectFieldMap(id){
-    if(!state.unlockedFieldMaps.includes(id)){notify('该地图尚未解锁');return;}state.fieldMapId=id;$('#panel').close();enterZone('forest',110);addChatMessage('system',`区域传送 · ${activeFieldMap().name}`,'xp');
+    if(!state.unlockedFieldMaps.includes(id)){notify('该地图尚未解锁');return;}$('#panel').close();enterZone('forest',110,true,id);addChatMessage('system',`区域传送 · ${activeFieldMap().name}`,'xp');
   }
   function adjacentFieldMap(map,direction){const candidate=fieldMaps[map.global+direction];return candidate&&candidate.chapter===map.chapter?candidate:null;}
   function travelField(direction){
     if(state.zone!=='forest')return;const current=activeFieldMap(),target=adjacentFieldMap(current,direction);if(!target){notify(direction<0?'已经到达本章第一张地图':'已经到达本章最后一张地图');return;}
     if(direction>0&&!state.unlockedFieldMaps.includes(target.id)&&!unlockRoute(current)){notify('完成区域活动、探索遭遇或击败 8 只敌人后开放');return;}
-    if(direction<0&&!state.unlockedFieldMaps.includes(target.id)){notify('上一地图尚未解锁');return;}state.fieldMapId=target.id;enterZone('forest',110,false);notify(`进入 ${target.name}`);addChatMessage('system',`区域移动 · ${target.name}`,'xp');
+    if(direction<0&&!state.unlockedFieldMaps.includes(target.id)){notify('上一地图尚未解锁');return;}enterZone('forest',110,false,target.id);notify(`进入 ${target.name}`);addChatMessage('system',`区域移动 · ${target.name}`,'xp');
   }
   function updateAutoProgress(dt){
     if(!state.auto||state.autoMode!=='progress'||state.zone!=='forest'){autoAdvanceTimer=0;return;}
-    if(enemies.some(enemy=>!enemy.dead&&(enemy.type==='mush'||enemy.type==='moth'))){autoAdvanceTimer=0;return;}
+    const needElite=state.quests.elite.status==='active'||channelState().bounty?.status==='active';
+    if(enemies.some(enemy=>!enemy.dead&&(enemy.type==='mush'||enemy.type==='moth'||enemy.expedition||enemy.type==='elite'&&needElite))){autoAdvanceTimer=0;return;}
     autoAdvanceTimer+=dt;if(autoAdvanceTimer<7)return;autoAdvanceTimer=0;
     const current=activeFieldMap(),next=adjacentFieldMap(current,1);
     if(!next){state.autoMode='map';enterZone('forest',110,false);notify('已到达本章最后一张地图 · 切换为当前图挂机');addChatMessage('system','刷图挂机结束 · 已到达本章终点','xp');return;}
     if(next.minLevel>state.level+10){state.autoMode='map';enterZone('forest',110,false);notify(`下一地图推荐 Lv.${next.minLevel} · 高于角色超过 10 级，停止自动推进`);addChatMessage('system',`刷图挂机暂停 · ${next.name} 等级过高`,'alert');return;}
-    if(!state.unlockedFieldMaps.includes(next.id))state.unlockedFieldMaps.push(next.id);state.fieldMapId=next.id;enterZone('forest',110,false);notify(`刷图挂机 · 进入 ${next.name}`);addChatMessage('system',`自动推进 · ${next.name}`,'xp');
+    if(!state.unlockedFieldMaps.includes(next.id))state.unlockedFieldMaps.push(next.id);enterZone('forest',110,false,next.id);notify(`刷图挂机 · 进入 ${next.name}`);addChatMessage('system',`自动推进 · ${next.name}`,'xp');
   }
   function handleAutoDeath(){
     if(!state.auto||state.zone!=='forest')return false;const now=Date.now(),map=activeFieldMap(),recent=(Array.isArray(state.mapDeathLog[map.id])?state.mapDeathLog[map.id]:[]).filter(time=>now-time<1800000);recent.push(now);state.mapDeathLog[map.id]=recent;
-    if(recent.length<=10){save(false);return false;}const previous=adjacentFieldMap(map,-1);state.mapDeathLog[map.id]=[];
-    if(!previous){state.auto=false;notify('半小时内死亡超过 10 次 · 已是本章首图，自动挂机停止');addChatMessage('system','挂机保护触发 · 本章无可后退地图','alert');save(false);return false;}
-    state.fieldMapId=previous.id;state.autoMode='map';enterZone('forest',110,false);notify(`挂机保护 · 已退回 ${previous.name}`);addChatMessage('system',`半小时内死亡超过 10 次 · 自动退回 ${previous.name}`,'alert');return true;
+    if(recent.length<=10){save(false);return false;}let previous=adjacentFieldMap(map,-1);
+    while(previous&&!state.unlockedFieldMaps.includes(previous.id))previous=adjacentFieldMap(previous,-1);
+    state.mapDeathLog[map.id]=[];
+    if(!previous){state.auto=false;notify('半小时内死亡超过 10 次 · 无已解锁的退路，自动挂机停止');addChatMessage('system','挂机保护触发 · 本章无可后退地图','alert');save(false);return false;}
+    state.autoMode='map';enterZone('forest',110,false,previous.id);notify(`挂机保护 · 已退回 ${previous.name}`);addChatMessage('system',`半小时内死亡超过 10 次 · 自动退回 ${previous.name}`,'alert');return true;
   }
   function challengeBoss(chapterIndex,rank=0){const requirements=bossRequirements(chapterIndex),eligible=rank>0&&rank<=campLevel('hunter')&&state.bossCleared.includes(chapterDefs[chapterIndex].id);if(rank?!eligible:!requirements.ready){notify('挑战条件尚未全部完成');return;}huntRank=rank;state.activeBossChapter=chapterIndex;state.bossDefeated=false;state.auto=false;$('#panel').close();enterZone('boss',110);}
   function buildAmbientJellies(){
     const count=clamp(Math.round(zoneWidth/650*Math.max(1,zoneHeight/H*.7)),8,22),minY=80,maxY=Math.max(minY+80,zoneHeight-150);
     ambientJellies=Array.from({length:count},()=>({x:Math.random()*zoneWidth,y:minY+Math.random()*(maxY-minY),size:66+Math.random()*42,phase:Math.random()*Math.PI*2,speed:(10+Math.random()*17)*(Math.random()<.5?-1:1),bob:12+Math.random()*24,bobSpeed:.45+Math.random()*.55,alpha:.72+Math.random()*.2}));
   }
-  function enterZone(zone,x=110,announce=true){
+  function enterZone(zone,x=110,announce=true,fieldMapId=state.fieldMapId){
+    collectPendingDrops();
+    state.fieldMapId=fieldMapId;
     resetTalentCombat();
     if(zone!=='boss')huntRank=0;
     huntTime=0;
@@ -928,9 +948,88 @@
     ['腐蚀根须','腐蚀并减速周围敌人','#ffa274'],
     ['晶体脉冲','震晕敌人、削韧并缩短技能冷却','#c7afff']
   ];
-  let explorationSites=[],inspectingSite=null;
+  let explorationSites=[],inspectingSite=null,guardTrial=null;
+  const guardWaves=[[-205,205],[195,-230,295],[-255,205]];
+  function offerGuardTrial(){
+    const site=explorationSites.find(s=>s.kind==='secret');
+    if(!site||recoveryPercent()!==100)return;
+    explorationSites.splice(explorationSites.indexOf(site),0,{kind:'trial',name:'地脉守护',x:site.x,color:'#97f3d6'});
+  }
+  function trialRecordHtml(){
+    const records=Object.values(state.exploration),wins=records.filter(r=>r.guardWins).length,perfect=records.filter(r=>r.guardPerfect).length;
+    const last=state.exploration[state.lastGuardMap];
+    return `<h4>地脉守护 <strong>${wins} / ${fieldMaps.length} 张</strong></h4><p>完全复苏并领取密室宝匣后，在原地互动。手动守住晶簇并击退三波来敌，每图首通奖励 2 晶核。<br>无损守护　${perfect} 张 · ${perfect?'已解锁':'首次无损解锁'}称号「无瑕守护者」${last?'<br>最近通关　'+fieldMapById(state.lastGuardMap).name+' · 最佳 '+last.guardBest+' 秒 · 共 '+last.guardWins+' 次':''}</p>`;
+  }
+  function finishGuard(reason){
+    const {site,elapsed,integrity}=guardTrial;
+    guardTrial=null;
+    enemies=enemies.filter(e=>e.expedition!==site);
+    let text=reason;
+    if(!reason){
+      const id=activeFieldMap().id,record=state.exploration[id],time=Math.ceil(elapsed*10)/10;
+      if(!record.guardWins)state.core+=2;
+      record.guardWins=(record.guardWins||0)+1;record.guardBest=Math.min(record.guardBest||Infinity,time);
+      state.lastGuardMap=id;
+      text='守护成功 · '+time+' 秒'+(record.guardWins===1?' · 首通晶核 +2':' · 最佳 '+record.guardBest+' 秒');
+      if(integrity===100){
+        record.guardPerfect=true;
+        text+=state.cosmetics.titles.includes('guardian')?' · 晶簇无损':' · 解锁称号「无瑕守护者」';
+        unlockCosmetic('title','guardian');
+      }
+      audio.sfx('level');burst(site.x,platforms()[0].y-40,site.color,28);
+      save(false);
+    }
+    addChatMessage('system',text,reason?'alert':'xp');notify(text);syncHud();
+  }
+  function defeatTrialEnemy(e){
+    e.deathFade=.22;e.deathTime=e.deathDuration=e.hitDuration+e.deathFade;
+    e.attackHitPending=false;
+    burst(e.x+e.w/2,e.y+e.h/2,'#ffe29b',12);
+    soundAt('enemyDeath',e.x+e.w/2,e.type,1);
+    if(!guardTrial||guardTrial.site!==e.expedition||--guardTrial.remaining)return;
+    if(++guardTrial.wave===guardWaves.length)finishGuard();
+    else{guardTrial.wait=1.5;guardTrial.breached=false;}
+  }
+  function erodingCrystal(e,site){
+    return !e.dead&&e.expedition===site&&e.stun<=0&&e.hit<=0&&!e.falling&&Math.abs(e.x+e.w/2-site.x)<=80;
+  }
+  function updateGuardTrial(dt){
+    const trial=guardTrial,{site,wave}=trial;
+    if(state.auto||Math.abs(player.x+player.w/2-site.x)>430)return finishGuard(state.auto?'切换挂机 · 守护结束':'离开晶簇 · 守护结束');
+    trial.elapsed+=dt;
+    if(trial.elapsed>=60)return finishGuard('守护超时 · 可在晶簇重试');
+    if(trial.wait>0){
+      trial.wait-=dt;
+      if(trial.wait>0)return;
+      const map=activeFieldMap();
+      trial.remaining=guardWaves[wave].length;
+      guardWaves[wave].forEach((offset,i)=>{
+        const elite=wave===2&&i===0,profile=i%2?map.secondary:map.primary;
+        const e=makeEnemy(site.x+offset,elite?'elite':profile.behavior);
+        if(elite){
+          setMonsterMotion(e,map.primary.behavior==='mush'?map.primary:map.secondary);
+          e.level=map.minLevel+3;e.maxHp=e.hp=Math.round(300*(1+.11*(e.level-1)));
+          e.damage=Math.round(9*(1+.05*(e.level-1)));e.maxPoise=e.poise=54+e.level*2;e.displayName='侵蚀者 · 裂心';
+        }else{
+          applyMonsterProfile(e,profile);e.displayName='侵蚀 · '+profile.name;
+        }
+        e.expedition=site;e.x-=e.w/2;e.dir=-Math.sign(offset);e.minX=site.x-335;e.maxX=site.x+335-e.w;
+        enemies.push(e);burst(e.x+e.w/2,e.floorY,'#ff8a62',14);
+      });
+      audio.sfx('break',{volume:.48});
+    }
+    trial.breached=false;
+    for(const e of enemies){
+      if(e.dead||e.expedition!==site)continue;
+      e.patrolPause=0;e.patrolTargetX=site.x-e.w/2;e.patrolTargetLane=0;
+      if(!erodingCrystal(e,site))continue;
+      trial.breached=true;trial.integrity-=dt*(e.maxPoise?7:4);
+    }
+    if(trial.integrity<=0)finishGuard('晶簇破碎 · 可在原地重试');
+  }
   function resetExploration(){
-    explorationSites=[];inspectingSite=null;
+    if(guardTrial)addChatMessage('system','离开守护区域 · 挑战结束','alert');
+    explorationSites=[];inspectingSite=null;guardTrial=null;
     if(state.zone!=='forest')return;
     const map=activeFieldMap(),record=state.exploration[map.id]??={},visit=record.visits=(record.visits||0)+1;
     // Find a gap in the scenery and the initial patrols without changing the combat RNG.
@@ -951,9 +1050,11 @@
     const kinds=Object.keys(fieldEncounters),kind=kinds[Math.floor(seeded(map.seed+visit*71)*kinds.length)];
     if(!record.event)explorationSites.push({kind,name:fieldEncounters[kind][0],color:'#ffda80',x:position(.36,map.seed+visit*19)});
     explorationSites.push({kind:'secret',name:'暗墙裂缝',color:'#9ee7ff',x:position(.8,map.seed+419),found:record.secret,done:record.secret});
+    if(record.bonus)offerGuardTrial();
   }
   function explorationHint(){
     if(state.zone!=='forest'||!explorationSites.length)return '';
+    if(guardTrial)return '地脉守护 · 击退晶簇周围的侵蚀者，靠近晶簇互动可退出';
     const site=explorationSites.find(s=>s.kind!=='terrain'&&!s.done);
     if(!site)return '本图探索完成';
     const dir=site.x>player.x+player.w/2?'右':'左';
@@ -961,6 +1062,7 @@
   }
   function updateExploration(dt){
     if(mapEditor.enabled)return;
+    if(guardTrial)updateGuardTrial(dt);
     const record=state.exploration[activeFieldMap().id];
     for(const s of explorationSites){
       if(s.cooldown>0)s.cooldown=Math.max(0,s.cooldown-dt);
@@ -1027,6 +1129,13 @@
       secret:[['enter','推开岩板','进入隐秘洞室']]
     };
     let options=choices[s.kind];
+    if(s.kind==='trial'){
+      const record=state.exploration[state.fieldMapId];
+      title='地脉守护';
+      desc=guardTrial?'守护已暂停。离开晶簇或开启挂机也会结束本次挑战。':'60 秒内击退三波来敌。红圈预告来袭方向，晶簇内的敌人会持续侵蚀它。击退或击晕能打断侵蚀。晶簇无损通关可获称号「无瑕守护者」。';
+      options=guardTrial?[['resume','继续守护','第 '+(guardTrial.wave+1)+' 波 · 晶簇 '+Math.floor(guardTrial.integrity)+'%'],['retreat','结束挑战','可在原地重试']]:
+        [['guard',record.guardWins?'再次挑战':'开始守护',record.guardWins?'最佳 '+record.guardBest+' 秒 · 已守护 '+record.guardWins+' 次':'每张图首次守护成功 · 晶核 +2']];
+    }
     if(secret&&s.entered){
       title='隐秘洞室';desc='微光沿着岩缝汇入石匣。可以直接取走宝藏，或将守藏者引到洞外，击败它赢得双倍收获。';
       options=[['chest','开启石匣',reward+' 金币 · 晶核 +1'],['fight','挑战守藏者',reward*2+' 金币 · 晶核 +2']];
@@ -1043,6 +1152,13 @@
     if(action==='sell'&&state.spore<2){notify('需要 2 份孢子');return;}
     if(action==='repair'&&state.iron<4){notify('需要 4 份暗铁');return;}
     inspectingSite=null;$('#panel').close();
+    if(s.kind==='trial'){
+      if(action==='guard'&&!guardTrial&&state.exploration[state.fieldMapId].bonus&&recoveryPercent()===100){
+        guardTrial={site:s,wave:0,remaining:0,wait:1.5,integrity:100,elapsed:0};
+        audio.sfx('buff');notify('守住晶簇 · 靠近互动可退出');
+      }else if(action==='retreat'&&guardTrial)finishGuard('已退出地脉守护');
+      return;
+    }
     if(action!=='fight'){completeExploration(s,action);return;}
     const map=activeFieldMap();s.remaining=s.kind==='ambush'?3:s.kind==='rescue'?2:1;
     for(let i=0;i<s.remaining;i++){
@@ -1069,7 +1185,7 @@
   function completeExploration(s,action){
     const record=state.exploration[activeFieldMap().id],secret=s.kind==='secret';
     let reward='';
-    if(s.bonus){state.core+=2;reward='晶核 +2';record.bonus=true;}
+    if(s.bonus){state.core+=2;reward='晶核 +2';record.bonus=true;offerGuardTrial();}
     else if(secret){const n=action==='fight'?2:1,gold=n*explorationGold(true);state.core+=n;state.gold+=gold;trackYield('core',n);trackYield('gold',gold);reward=gold+' 金币 · 晶核 +'+n;}
     else if(action==='aid'){state.inventory.potion--;state.spore+=8;reward='孢子 +8';}
     else if(action==='iron'){state.iron+=10;reward='暗铁 +10';}
@@ -1091,6 +1207,41 @@
   function drawExplorationMap(marker){
     for(const s of explorationSites)if(!s.done&&(s.kind!=='secret'||s.found))marker(s.x,platforms()[0].y-141,s.cooldown?'#786e65':s.color,s.kind==='terrain'?2:3);
   }
+  function drawGuardTrial(){
+    const {site,wave,wait,breached,elapsed,integrity,remaining}=guardTrial;
+    const t=state.effectLevel==='reduced'?0:player.animTime,ground=actorFloorY(platforms()[0]);
+    const color=breached?'#ff9971':site.color;
+    ctx.save();ctx.translate(site.x,ground);
+    fxHalo(0,-33,92,color,.34,74);
+    fxRing(0,0,80,21,color,.93,2);
+    fxRing(0,0,86,24,color,.88,2,0,-Math.PI/2,-Math.PI/2+Math.PI*2*integrity/100);
+    if(breached)for(const e of enemies){
+      if(!erodingCrystal(e,site))continue;
+      const x=e.x+e.w/2-site.x,y=e.y+e.h*.6-ground;
+      fxBeam(0,-58,x,y,-16,3,'#ff744a',.84);
+      fxSpark(x,y,9+2*Math.sin(16*t),'#ffcf97',.96);
+    }
+    if(wait>0)for(const x of guardWaves[wave]){
+      const pulse=.6+Math.cos(10*t)*.18;
+      fxRing(x,0,38,11,'#ff744a',pulse,3);
+      fxHalo(x,0,47,'#ff7948',pulse,15);
+      fxSpark(x,-26+wait*7,14,'#ffe195',.94);
+    }
+    ctx.restore();
+    // Keep the defense readout below the elite bar, even when the player chases a flank.
+    ctx.save();ctx.translate(camera+W*.5,cameraY+H*.36);
+    ctx.fillStyle='#172322ee';ctx.strokeStyle=color;ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(-144,-16,288,35,8);ctx.fill();ctx.stroke();
+    ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff1ca';
+    ctx.fillText(`第 ${wave+1}/3 波`,-105,4);
+    ctx.fillStyle=wait>0||breached?'#ffae76':site.color;
+    ctx.fillText(wait>0?'来袭':breached?'被侵蚀':'剩 '+remaining+' 只',-39,4);
+    ctx.fillStyle=elapsed>=50?'#ff9971':'#fff1ca';ctx.fillText(Math.ceil(60-elapsed)+' 秒',21,4);
+    ctx.fillStyle=color;ctx.fillText('晶簇 '+Math.floor(integrity)+'%',94,4);
+    ctx.fillStyle='#080d12';ctx.fillRect(-133,10,266,3);
+    ctx.fillStyle=color;ctx.fillRect(-133,10,266*integrity/100,3);
+    ctx.restore();
+  }
   function drawExploration(){
     if(mapEditor.enabled)return;
     const y=platforms()[0].y+8,sub=activeFieldMap().sub;
@@ -1100,14 +1251,15 @@
       const color=s.cooldown?'#b5a893':s.color,t=state.effectLevel==='reduced'?0:player.animTime;
       ctx.save();ctx.translate(s.x,y);drawGroundShadow(0,0,47,6);
       if(!hidden&&!s.cooldown)fxHalo(0,-27,64,color,.32+.08*Math.sin(t*3));
-      if(s.kind==='rescue'||s.kind==='trader')drawCampNpc({id:s.kind==='rescue'?'hunter':'merchant',name:'',x:0,y:0,scale:.77});
+      if(s.kind==='trial')drawGrowth(art.landmark,crystalCrop,0,0,guardTrial?86:68);
+      else if(s.kind==='rescue'||s.kind==='trader')drawCampNpc({id:s.kind==='rescue'?'hunter':'merchant',name:'',x:0,y:0,scale:.77});
       else{
         const image=terrain&&sub===0?art.decor:s.kind==='stele'?art.checkpointActive:s.kind==='treasure'||s.kind==='ambush'?art.loot:art.landmark;
         const crop=image===art.decor?[520,122,265,260]:image===art.loot?[384,128,128,128]:image===art.checkpointActive?[0,0,image.naturalWidth,image.naturalHeight]:s.kind==='secret'?[52,153,370,217]:terrain&&sub===1?[462,149,390,222]:[1390,143,330,227];
         const [sx,sy,sw,sh]=crop,h=terrain?51:s.kind==='stele'?97:67,w=h*sw/sh;
         if(image.naturalWidth)ctx.drawImage(image,sx,sy,sw,sh,-w/2,-h,w,h);
       }
-      if(!hidden){
+      if(!hidden&&guardTrial?.site!==s){
         const text=s.remaining?'剩余 '+s.remaining:s.cooldown?Math.ceil(s.cooldown)+' 秒':near&&!state.auto?(handheld?'互动':keyName(state.keyBindings.interact))+' · '+s.name:s.name;
         const top=-163,base=terrain?-55:-92;
         if(!s.cooldown){
@@ -1122,6 +1274,7 @@
       }
       ctx.restore();
     }
+    if(guardTrial)drawGuardTrial();
   }
   function spawnForest(){
     enemies=[];
@@ -1221,7 +1374,9 @@
     soundAt('enemyHit',e.x+e.w/2,e.type,e.type==='boss'||e.type==='elite'?1:.72,{weapon:state.weapon,critical,weight});
     if((e.type==='elite'||e.type==='boss')&&e.hp>0){const nextLayer=Math.max(1,Math.ceil(e.hp/e.maxHp*3));if(nextLayer<e.healthLayer){e.healthLayer=nextLayer;shake=10;audio.sfx('break');effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:.7,maxLife:.7,color:'#b9bcc4'});notify(`${e.type==='boss'?'首领':'精英'}生命层破碎 · 剩余 ${nextLayer} 层`);}}
     if(e.hp<=0){
-      e.dead=true;if(e.expedition)onExplorationKill(e);e.deathFade=(e.type==='boss'||e.type==='elite') ? .3 : .22;e.deathTime=(e.hitDuration||.32)+e.deathFade;e.deathDuration=e.deathTime;player.autoFailed.clear();player.autoTargetTime=0;if(state.weapon==='sword'&&talentRank('bloodRush')){player.dashCd=Math.max(0,player.dashCd-.12*talentRank('bloodRush'));shortenSkills(.08*talentRank('bloodRush'));}if(state.weapon==='staff'&&talentRank('seedDrain')){healStaff(Math.ceil(state.maxHp*.006*talentRank('seedDrain')));state.mp=Math.min(state.maxMp,state.mp+talentRank('seedDrain'));}soundAt('enemyDeath',e.x+e.w/2,e.type,1); const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.expedition?e.displayName:'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss};if(state.codex[names[e.type]]!==undefined)state.codex[names[e.type]]=true;
+      e.dead=true;
+      if(e.expedition?.kind==='trial'){defeatTrialEnemy(e);return true;}
+      if(e.expedition)onExplorationKill(e);e.deathFade=(e.type==='boss'||e.type==='elite') ? .3 : .22;e.deathTime=(e.hitDuration||.32)+e.deathFade;e.deathDuration=e.deathTime;player.autoFailed.clear();player.autoTargetTime=0;if(state.weapon==='sword'&&talentRank('bloodRush')){player.dashCd=Math.max(0,player.dashCd-.12*talentRank('bloodRush'));shortenSkills(.08*talentRank('bloodRush'));}if(state.weapon==='staff'&&talentRank('seedDrain')){healStaff(Math.ceil(state.maxHp*.006*talentRank('seedDrain')));state.mp=Math.min(state.maxMp,state.mp+talentRank('seedDrain'));}soundAt('enemyDeath',e.x+e.w/2,e.type,1); const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.expedition?e.displayName:'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss};if(state.codex[names[e.type]]!==undefined)state.codex[names[e.type]]=true;
       const reward={mush:[2,1,6],moth:[1,2,8],elite:[8,5,32],boss:[12,8,90]}[e.type],xpRate=mapXpMultiplier();state.iron+=reward[0];state.spore+=reward[1];
       trackYield('kills');trackYield('iron',reward[0]);trackYield('spore',reward[1]);
       if(state.zone==='forest'){
@@ -1280,6 +1435,21 @@
   function burst(x,y,color,count){count=Math.max(1,Math.ceil(count*(state.effectLevel==='reduced'?.32:.6)));for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.8)*180,life:.55+Math.random()*.3,color});const limit=state.effectLevel==='reduced'?42:90;if(particles.length>limit)particles.splice(0,particles.length-limit);}
   function attackPower(){const routeBonus=(state.weapon==='sword'&&activeRoute()==='melee')||(state.weapon==='staff'&&activeRoute()==='burst')||(state.weapon==='bow'&&activeRoute()==='burst')?8:0,buffBonus=state.weapon==='sword'&&player.buffs.swordFury>0?6:state.weapon==='staff'&&player.buffs.staffGrace>0?4:0,power=state.attack+state.enhance*3+equippedAttack()+(player.buffs.attack>0?6:0)+(player.buffs.eliteBlessing>0?10:0)+routeBonus+buffBonus;return Math.max(1,Math.round(power*(1+.02*talentRank('foundation')+.05*talentRank('awakening'))*(player.buffs.weakness>0?.6:1)));}
   function spawnGold(e,total){const count=clamp(Math.ceil(total/8),1,6),base=Math.floor(total/count),extra=total-base*count;for(let i=0;i<count;i++)drops.push({kind:'gold',x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*150,vy:-170-Math.random()*90,value:base+(i===0?extra:0),floorY:e.floorY-8,life:0,collectAt:3+Math.random()*2,spin:Math.random()*6});}
+  function collectDrop(d){
+    d.picked=true;
+    if(state.zone==='forest')advanceMapActivity(activeFieldMap(),'collect');
+    if(d.kind==='supply'){advanceSupplyTask('collect');audio.sfx('coin',{volume:.5});burst(d.x,d.y,'#d8c477',7);}
+    else if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}
+    else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}
+    else if(d.kind==='mushroomCap'){state.inventory.mushroomCap++;trackYield('cap');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#d9a76f',7);notify('获得锻造材料 · 蘑菇盖');addChatMessage('system','材料掉落 · 蘑菇盖','xp');}
+    else if(d.kind==='venom'){state.inventory.venom++;trackYield('venom');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#8fdb50',8);notify('获得锻造材料 · 毒液');addChatMessage('system','材料掉落 · 毒液','xp');}
+    else{state.gold+=d.value;trackYield('gold',d.value);if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}
+  }
+  function collectPendingDrops(){
+    if(!drops.length)return;
+    for(const d of drops)if(!d.picked)collectDrop(d);
+    drops=[];refreshQuests();save(false);
+  }
   function spawnSupplyDrop(e){const task=currentSupplyTask();if(state.zone!=='forest'||state.checkpoint||!task||task.status!=='active'||task.type!=='collect'||(e.type!=='elite'&&Math.random()>.72))return;drops.push({kind:'supply',color:'#d8c477',x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*130,vy:-205-Math.random()*55,floorY:e.floorY-10,life:0,collectAt:1.5+Math.random()*.6,spin:Math.random()*6});}
   function spawnPotion(e){const chance=e.type==='boss'?1:e.type==='elite'?.65:.3;if(Math.random()>chance)return;const type=pick(['hp','hp','mp','mp','attack','defense','exp','xp']),data=potionData[type];drops.push({kind:'potion',potion:type,color:data.color,x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*130,vy:-210-Math.random()*60,floorY:e.floorY-10,life:0,collectAt:1.2+Math.random()*.8,spin:Math.random()*6});}
   function spawnGear(e){
@@ -1377,7 +1547,9 @@
       const x=e.x+e.w/2,color=state.weapon==='bow'?'#ffe280':state.weapon==='staff'?'#a6deff':'#97ffe2';
       burst(x,e.y+e.h/2,color,16);
       if(!a.group.reacted){
-        a.group.reacted=true;battleCue(x+(Math.sign(x-player.x-player.w/2)||player.dir)*96,enemyBarY(e)-22,reaction,color);audio.sfx('break',{volume:.52});
+        a.group.reacted=true;
+        if(mark==='风印'&&a.h<H&&!state.auto){a.wind=true;player.dashCd=0;}
+        battleCue(x+(Math.sign(x-player.x-player.w/2)||player.dir)*96,enemyBarY(e)-22,reaction,color);audio.sfx('break',{volume:.52});
       }
       return 1.7;
     }
@@ -1513,8 +1685,10 @@
       if(group.skyNet){spec.slow=Math.max(spec.slow,2.5);spec.stun=Math.max(spec.stun,.8);}
     }
     group.prepared=true;
-    if(kind==='rain')spec.rainSeed=player.animTime;
-    const attack={delay:contactDelay[kind]||0,laneY:player.y+player.h,originX:player.x+player.w/2,...spec,group,hits:new Set()};attacks.push(attack);
+    if(kind==='rain'&&spec.h<H)spec.x=clamp(spec.x,0,zoneWidth-spec.w);
+    const attack={delay:contactDelay[kind]||0,laneY:player.y+player.h,originX:player.x+player.w/2,...spec,group,hits:new Set()};
+    if(kind==='rain'){attack.rainSeed=player.animTime;attack.arrows=rainArrows(attack);}
+    attacks.push(attack);
     // Echoes copy the resolved attack once, before a moving projectile changes position.
     function repeat(factor,delay){
       const echo={...attack,damage:attack.damage*factor,talentEcho:true,hits:new Set()};
@@ -1618,7 +1792,10 @@
     }
     if(state.weapon==='bow'){
       if(i===0)fireProjectile('pierce',2,820,.8,112,92,0,-44,group);if(i===1){fireProjectile('arrow',.85,720,.65,82,86,0,-42,group);fireProjectile('arrow',.85,720,.65,82,86,90,-52,group);fireProjectile('arrow',.85,720,.65,82,86,180,-32,group);}
-      if(i===2){const x=player.dir>0?player.x+70:player.x-310,rain=addAttack({x,y:player.y-210,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,dir:player.dir,color:'#f1d36c',kind:'rain',vx:0,group,...combatMods('rain')});effects.push({x:x+155,y:player.y+38,dir:1,kind:'rainMark',radius:rain.w*.5,life:rain.life,maxLife:rain.maxLife,color:'#f1d36c'});}
+      if(i===2){
+        const laneY=actorFloorY(platforms()[0],player.laneOffset),x=player.x+player.w/2+player.dir*195-155;
+        addAttack({x,y:laneY-270,laneY,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,dir:player.dir,color:'#f1d36c',kind:'rain',vx:0,group,...combatMods('rain')});
+      }
       if(i===3){const shotDir=player.dir;player.attackTime=.72;player.releaseAt=.44;player.leapTime=.38;player.vy=-250;player.dash=.3;player.dashCd=1-.15*talentRank('tailwind');player.dashX=-shotDir;player.dashY=0;player.inv=.5;effects.push({x:player.x+player.w/2,y:player.y+28,dir:shotDir,kind:'bowCharge',life:.28,maxLife:.28,color:'#ffe373'});fireProjectile('powerArrow',3.2,980,.85,190,92,280,-48,group);}
       if(i===4)castSkyDomain(damage,group);
     }
@@ -1663,6 +1840,8 @@
 
   function selectAutoTarget(){
     const start=clamp(player.platformId,0,platforms().length-1),startX=player.x+player.w/2;
+    player.autoDistance=Infinity;player.autoTargetTime=0;
+    if(player.autoFailed.size&&!enemies.some(e=>!e.dead&&!player.autoFailed.has(e)))player.autoFailed.clear();
     return enemies.filter(e=>{if(e.dead||player.autoFailed.has(e))return false;const route=platformRoute(start,e.platformId,startX,e.x+e.w/2,activeRange()*.9);e.autoRouteCost=route.cost;return route.path.length&&(e.type==='elite'||e.type==='boss'||route.path.length<=4);}).sort((a,b)=>a.autoRouteCost-b.autoRouteCost)[0]||null;
   }
   function strikeInRange(e,y=e.y){
@@ -1711,7 +1890,13 @@
     }
     gearDodge(dx);
     if(state.weapon==='staff'){
-      const oldX=player.x,oldY=player.y;player.x=clamp(player.x+dx*138,20,(state.zone==='camp'?900:zoneWidth)-player.w-15);if(laneGround&&dy){player.laneOffset=clamp(player.laneOffset+dy*52,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(support,player.laneOffset)-player.h;player.vy=0;}else{player.y=clamp(player.y+dy*138,20,zoneHeight-player.h+70);player.vy=dy*80;if(dy)player.onGround=false;}player.vx=0;player.inv=.38;player.dashCd=.7;if(dx)player.dir=Math.sign(dx);
+      const oldX=player.x,oldY=player.y;player.x=clamp(player.x+dx*138,20,(state.zone==='camp'?900:zoneWidth)-player.w-15);
+      if(laneGround&&dy){player.laneOffset=clamp(player.laneOffset+dy*52,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(support,player.laneOffset)-player.h;player.vy=0;}
+      else{
+        const limit=dy>0&&platformSurfaceSolid(0,player.x+player.w/2)?actorFloorY(platforms()[0],player.laneOffset):zoneHeight+70;
+        player.y=clamp(player.y+dy*138,20,limit-player.h);player.vy=dy*80;if(dy)player.onGround=false;
+      }
+      player.vx=0;player.inv=.38;player.dashCd=.7;if(dx)player.dir=Math.sign(dx);
       effects.push({x:oldX+player.w/2,y:oldY+30,dir:dx||player.dir,kind:'teleport',life:.42,maxLife:.42,color:'#8ae8ff'},{x:player.x+player.w/2,y:player.y+30,dir:dx||player.dir,kind:'teleport',life:.42,maxLife:.42,color:'#8ae8ff'});audio.sfx('teleport');return true;
     }
     player.dash=.2;player.dashCd=.65;if(state.weapon==='bow')player.dashCd*=1-.06*talentRank('rapidStep');if(state.weapon==='sword')player.dashCd*=1-.06*talentRank('moonStep');player.dashX=dx;player.dashY=dy;if(dy&&!laneGround)player.onGround=false;if(dx)player.dir=Math.sign(dx);if(state.weapon==='sword'&&talentRank('counter'))player.counterReady=true;if(state.weapon==='bow'&&talentRank('mobileHunter'))shortenSkills(.08*talentRank('mobileHunter'));player.inv=Math.max(player.inv,.24);effects.push({x:player.x+player.w/2,y:player.y+34,dir:dx||player.dir,kind:state.weapon==='bow'?'bowLift':'evade',life:.34,maxLife:.34,color:weaponData[state.weapon].color});audio.sfx('dash');return true;
@@ -1760,10 +1945,20 @@
     const target=clickMoveTarget;if(!target||target.zone!==state.zone){clickMoveTarget=null;return 0;}const playerCenter=player.x+player.w/2,targetCenter=target.x;
     if(player.dash>0)return 0;if(!player.onGround){if(player.autoLandingX!==null){const delta=player.autoLandingX-playerCenter;return Math.abs(delta)>10?Math.sign(delta):0;}return player.autoAirDir;}
     const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformRoute(start,goal,playerCenter,targetCenter).path;
-    if(start===goal){const delta=targetCenter-playerCenter;if(Math.abs(delta)<=9){clickMoveTarget=null;player.autoLandingX=null;player.vx=0;return 0;}return Math.sign(delta);}
+    if(start===goal){
+      const delta=targetCenter-playerCenter;
+      if(Math.abs(delta)>9)return Math.sign(delta);
+      if(target.laneOffset===null||Math.abs(target.laneOffset-player.laneOffset)<.01)clickMoveTarget=null;
+      player.autoLandingX=null;player.vx=0;return 0;
+    }
     if(path.length<2){clickMoveTarget=null;player.autoLandingX=null;notify('路线已发生变化，请重新选择位置');return 0;}
     const from=platforms()[start],to=platforms()[path[1]];
-    if(to.y<from.y){const takeoff=takeoffPoint(from,to),delta=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;if(Math.abs(delta)>24)return Math.sign(delta);if(player.autoJumpCd>0){player.vx=0;return 0;}player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;}
+    if(to.y<from.y){
+      const takeoff=takeoffPoint(from,to),delta=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
+      if(Math.abs(delta)>24)return Math.sign(delta);
+      if(player.autoJumpCd>0||(to.spawnPoint&&player.laneOffset>.01)){player.vx=0;return 0;}
+      player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
+    }
     const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
     if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),delta=dropX-playerCenter;if(Math.abs(delta)>24)return Math.sign(delta);player.vx=0;player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
     const edgeDir=platformCenter(to)>platformCenter(from)?1:-1;player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
@@ -1809,7 +2004,7 @@
       renderEnemyBars(elite);
       $('#eliteDefenseIcon').classList.toggle('hidden',elite.poiseBroken);
       $('#eliteWeakIcon').classList.toggle('hidden',!elite.poiseBroken);
-      $('#eliteStatus').textContent=elite.poiseBroken?`硬直击破 · 受到伤害 +50% · ${elite.stun.toFixed(1)} 秒`:elite.expedition?'密室守藏者 · 减伤 58%':'菌脉侵染 · 小怪伤害 +35% · 减伤 58%';
+      $('#eliteStatus').textContent=elite.poiseBroken?`硬直击破 · 受到伤害 +50% · ${elite.stun.toFixed(1)} 秒`:elite.expedition?.kind==='trial'?'侵蚀者 · 减伤 58%':elite.expedition?'密室守藏者 · 减伤 58%':'菌脉侵染 · 小怪伤害 +35% · 减伤 58%';
     }
     $$('.skill').forEach(b=>{const i=+b.dataset.skill,cover=b.querySelector('span');cover.style.height=`${100*player.skillCd[i]/skillCooldown(i)}%`;cover.textContent=player.skillCd[i]>0?`${Math.ceil(player.skillCd[i])}s`:'';});$$('#buffBtn span').forEach(cover=>{cover.style.height=`${100*player.buffCd/20}%`;cover.textContent=player.buffCd>0?`${Math.ceil(player.buffCd)}s`:'';});renderEliteTimer();renderChannelSwitch();
   }
@@ -1861,12 +2056,12 @@
     if(keys[state.keyBindings.jump]){clickMoveTarget=null;player.jumpBuffer=.12;keys[state.keyBindings.jump]=false;}
     player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);player.coyote=player.onGround ? .11 : Math.max(0,player.coyote-dt);
     if(state.auto&&state.zone!=='camp'&&!manualInput){
-      if(!player.autoTarget||player.autoTarget.dead||!enemies.includes(player.autoTarget)||player.autoFailed.has(player.autoTarget)){player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
-      else{
-        const start=clamp(player.platformId,0,platforms().length-1),goal=player.autoTarget.platformId;
-        if(!platformRoute(start,goal,player.x+player.w/2,player.autoTarget.x+player.autoTarget.w/2).path.length){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
-        else if(player.autoTarget.type==='elite'||player.autoTarget.type==='boss')player.autoTargetTime=0;
-        else if((player.autoTargetTime+=dt)>=3){player.autoFailed.add(player.autoTarget);player.autoTarget=selectAutoTarget();player.autoTargetTime=0;}
+      const target=player.autoTarget;
+      if(!target||target.dead||!enemies.includes(target)||player.autoFailed.has(target))player.autoTarget=selectAutoTarget();
+      else if(target.type!=='elite'&&target.type!=='boss'){
+        const distance=Math.hypot(player.x+player.w/2-target.x-target.w/2,player.y+player.h-target.floorY);
+        if(distance<player.autoDistance-12){player.autoDistance=distance;player.autoTargetTime=0;}
+        else if((player.autoTargetTime+=dt)>=3){player.autoFailed.add(target);player.autoTarget=selectAutoTarget();}
       }
       if(player.autoTarget){desiredMove=autoDirection(player.autoTarget);const support=platforms()[player.platformId];if(player.onGround&&support?.kind==='ground'&&player.autoTarget.platformId===player.platformId)desiredLane=Math.abs((player.autoTarget.laneOffset||0)-player.laneOffset)>8?Math.sign((player.autoTarget.laneOffset||0)-player.laneOffset):0;}
     }
@@ -1876,15 +2071,26 @@
     const startX=player.x,startLane=player.laneOffset,dashing=player.dash>0;
     const playerSupport=platforms()[player.platformId],onLaneGround=player.onGround&&(state.zone==='forest'||state.zone==='boss')&&playerSupport?.kind==='ground';
     if(player.dash>0){player.dash-=dt;player.vx=player.dashX*520;if(onLaneGround&&player.dashY){player.laneOffset=clamp(player.laneOffset+player.dashY*520*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(playerSupport,player.laneOffset)-player.h;player.vy=0;}else player.vy=player.dashY*520;}
-    else{const speed=(player.attackTime>0?185*(1+.04*talentRank('rapidStep')):240)*(player.buffs.slow>0?.62:1)*(1+.03*talentRank('mobility'));player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(onLaneGround&&desiredLane){player.laneOffset=clamp(player.laneOffset+desiredLane*speed*.62*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(playerSupport,player.laneOffset)-player.h;}if(desiredMove&&player.animTime>=manualUntil){if(!state.auto||manualMove)player.dir=Math.sign(desiredMove);else faceAuto(desiredMove);}}
+    else{
+      const speed=(player.attackTime>0?185*(1+.04*talentRank('rapidStep')):240)*(player.buffs.slow>0?.62:1)*(1+.03*talentRank('mobility'));
+      if(onLaneGround&&clickMoveTarget){
+        // Approach raised spawn platforms from the centre lane so every class can reach them.
+        const dx=desiredMove?clickMoveTarget.x-player.x-player.w/2:0,dy=((clickMoveTarget.laneOffset??0)-player.laneOffset)/.62;
+        const distance=Math.max(speed*dt,Math.hypot(dx,dy));
+        desiredMove=dx/distance;desiredLane=dy/distance;
+      }
+      player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(onLaneGround&&desiredLane){player.laneOffset=clamp(player.laneOffset+desiredLane*speed*.62*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(playerSupport,player.laneOffset)-player.h;}if(desiredMove&&player.animTime>=manualUntil){if(!state.auto||manualMove)player.dir=Math.sign(desiredMove);else faceAuto(desiredMove);}
+    }
     if(player.jumpBuffer>0&&player.coyote>0)performJump();
     const wasGrounded=player.onGround,fallSpeed=player.vy,previousBottom=player.y+player.h;
     if(player.dash<=0)player.vy+=900*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,20,state.zone==='camp'?900:zoneWidth-player.w-15);
     player.onGround=false;
-    if(player.vy>=0&&(onLaneGround||!(player.dash>0&&player.dashY>0))){
-      const spring=bounceMushrooms.find(b=>!b.triggered&&player.x+player.w*.72>b.x-b.w/2&&player.x+player.w*.28<b.x+b.w/2&&previousBottom<=b.baseY-(b.advanced?72:58)+4&&player.y+player.h>=b.baseY-(b.advanced?72:58));
+    if(player.vy>=0){
+      const dropThrough=dashing&&player.dashY>0&&!onLaneGround;
+      const spring=!dropThrough&&bounceMushrooms.find(b=>!b.triggered&&player.x+player.w*.72>b.x-b.w/2&&player.x+player.w*.28<b.x+b.w/2&&previousBottom<=b.baseY-(b.advanced?72:58)+4&&player.y+player.h>=b.baseY-(b.advanced?72:58));
       if(spring){spring.triggered=true;spring.triggerLife=0;player.y=spring.baseY-(spring.advanced?72:58)-player.h;player.vy=-Math.sqrt(2*900*spring.height);player.onGround=false;player.autoLandingX=null;effects.push({x:spring.x,y:spring.baseY-35,dir:player.dir,kind:'bowLift',life:.55,maxLife:.55,color:spring.advanced?'#f5cf61':'#87c97a'});burst(spring.x,spring.baseY-40,spring.advanced?'#f5cf61':'#87c97a',14);audio.sfx('jump',{volume:.9});}
-      else{const landing=platforms().map((p,id)=>({p,id,floorY:actorFloorY(p,player.laneOffset)})).filter(({p,id,floorY})=>player.x+player.w*.72>p.x&&player.x+player.w*.28<p.x+p.w&&platformSurfaceSolid(id,player.x+player.w/2)&&previousBottom<=floorY+3&&player.y+player.h>=floorY).sort((a,b)=>a.floorY-b.floorY)[0];
+      else{const landing=platforms().map((p,id)=>({p,id,floorY:actorFloorY(p,player.laneOffset)})).filter(({p,id,floorY})=>(!dropThrough||p.kind==='ground')&&player.x+player.w*.72>p.x&&player.x+player.w*.28<p.x+p.w&&platformSurfaceSolid(id,player.x+player.w/2)&&previousBottom<=floorY+3&&player.y+player.h>=floorY).sort((a,b)=>a.floorY-b.floorY)[0];
+      if(landing&&dropThrough)player.dashY=0;
       if(landing){player.y=landing.floorY-player.h;player.vy=0;player.onGround=true;player.platformId=landing.id;player.autoLandingX=null;if(state.zone==='forest'&&player.platformId>0){advanceMapActivity(activeFieldMap(),'climb',1,player.platformId);if(state.quests.heights.status==='active'){const visited=state.quests.heights.platforms||(state.quests.heights.platforms=[]);if(!visited.includes(player.platformId)){visited.push(player.platformId);refreshQuests();save(false);}}}if(!wasGrounded&&fallSpeed>130)audio.sfx('land',{volume:clamp(fallSpeed/520,.35,1)});}}
     }
     if(player.y>zoneHeight+80){const atFieldSpawn=state.zone==='forest',respawnX=atFieldSpawn?checkpointX()-player.w/2:110,base=atFieldSpawn?checkpointSurface():basePlatformAt(state.zone,respawnX);player.x=respawnX;player.laneOffset=0;player.y=actorFloorY(base,player.laneOffset)-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify(atFieldSpawn?'跌落后回到出生安全平台':'跌落后回到最近落脚点');syncHud();}
@@ -1949,6 +2155,11 @@
     attacks.forEach(a=>{
       // Landed arrows stay visible without extending the damage window.
       if(a.kind==='rain'&&a.life<=0){a.life-=dt;return;}
+      if(a.kind==='rain'&&a.h<H&&!a.talentEcho){
+        const age=a.maxLife-a.life+1e-8;
+        const arrow=a.arrows.find(p=>age<p.land&&age+dt>=p.land);
+        if(arrow)soundAt('rainLand',arrow.x,'bow',.58);
+      }
       a.life-=dt;a.x+=(a.vx||0)*dt;const active=a.maxLife-a.life+1e-8>=a.delay;
       if(a.target){
         const e=a.target;
@@ -1961,7 +2172,7 @@
         return;
       }
       if(a.nextTick&&a.nextTick<3&&a.maxLife-a.life>=a.delay+a.maxLife*a.nextTick/3){a.hits.clear();a.nextTick++;}
-      if(active){const px=player.x+player.w/2,py=player.y+player.h/2,laneReach=a.h>=H?Infinity:['meteor','rain','starfallPulse','nova','jobBlade'].includes(a.kind)?46:30,candidates=enemies.filter(e=>!e.dead&&!a.hits.has(e)&&Math.abs(e.floorY-a.laneY)<=laneReach&&rects(a,e)).sort((left,right)=>Math.hypot(left.x+left.w/2-px,left.y+left.h/2-py)-Math.hypot(right.x+right.w/2-px,right.y+right.h/2-py));for(const e of candidates){if(!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;resolveAttackHit(a,e);const spent=a.kind==='arrow'||(['pierce','powerArrow','orb','orbBig'].includes(a.kind)&&a.hits.size>=a.group.maxTargets);if(spent){a.life=0;break;}}}
+      if(active){const px=player.x+player.w/2,py=player.y+player.h/2,laneReach=a.h>=H?Infinity:a.kind==='rain'?RAIN_REACH:['meteor','starfallPulse','nova','jobBlade'].includes(a.kind)?46:30,candidates=enemies.filter(e=>!e.dead&&!a.hits.has(e)&&Math.abs(e.floorY-a.laneY)<=laneReach&&(a.kind==='rain'?a.x<e.x+e.w&&a.x+a.w>e.x:rects(a,e))).sort((left,right)=>Math.hypot(left.x+left.w/2-px,left.y+left.h/2-py)-Math.hypot(right.x+right.w/2-px,right.y+right.h/2-py));for(const e of candidates){if(!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;resolveAttackHit(a,e);const spent=a.kind==='arrow'||(['pierce','powerArrow','orb','orbBig'].includes(a.kind)&&a.hits.size>=a.group.maxTargets);if(spent){a.life=0;break;}}}
     });attacks=attacks.filter(a=>a.life>0||a.kind==='rain'&&a.life>-ARROW_HOLD);
     if(starfallUltimate){if(starfallUltimate.zone!==state.zone||((starfallUltimate.life-=dt)<=0))starfallUltimate=null;}
     effects.forEach(f=>f.life-=dt);effects=effects.filter(f=>f.life>0);if(effects.length>80)effects.splice(0,effects.length-80);shake=Math.max(0,shake*Math.exp(-dt*13)-dt*5);
@@ -1981,7 +2192,7 @@
     });
     damageNumbers=damageNumbers.filter(d=>d.life>0);
     bounceMushrooms.forEach(b=>{b.life+=dt;if(b.triggered)b.triggerLife+=dt;});bounceMushrooms=bounceMushrooms.filter(b=>!b.triggered||b.triggerLife<.42);
-    drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){d.picked=true;if(state.zone==='forest')advanceMapActivity(activeFieldMap(),'collect');if(d.kind==='supply'){advanceSupplyTask('collect');audio.sfx('coin',{volume:.5});burst(d.x,d.y,'#d8c477',7);}else if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}else if(d.kind==='mushroomCap'){state.inventory.mushroomCap++;trackYield('cap');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#d9a76f',7);notify('获得锻造材料 · 蘑菇盖');addChatMessage('system','材料掉落 · 蘑菇盖','xp');}else if(d.kind==='venom'){state.inventory.venom++;trackYield('venom');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#8fdb50',8);notify('获得锻造材料 · 毒液');addChatMessage('system','材料掉落 · 毒液','xp');}else{state.gold+=d.value;trackYield('gold',d.value);if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}refreshQuests();save(false);}});drops=drops.filter(d=>!d.picked);
+    drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){collectDrop(d);refreshQuests();save(false);}});drops=drops.filter(d=>!d.picked);
     enemies=enemies.filter(e=>!e.dead||e.deathTime>0);updateAutoProgress(dt);
     [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));if(state.zone==='forest'){if(channelState().eliteReady)spawnElite();else ensureQuestElite();}if(state.zone==='forest'&&((state.checkpoint&&!(state.auto&&state.autoMode==='progress'))||(state.auto&&state.autoMode==='map'))){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();}else respawns=[];
     camera+=(targetCameraX()-camera)*Math.min(1,dt*6);cameraY+=(clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H))-cameraY)*Math.min(1,dt*6);
@@ -2058,6 +2269,7 @@
     if(state.zone==='camp')drawCamp();else if(state.zone==='boss')drawBossProps();
     const frontEffects=[];
     // Tall eruptions behind the actors. Their contact sparks stay on top.
+    for(const a of attacks)if(a.kind==='rain'&&a.life>0&&a.h<H&&!a.talentEcho&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawRainField(a);
     for(const a of attacks)if(backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     for(const f of effects){
       if(f.kind!=='skyBow'&&!isWorldVisible(f.x,f.y,0,0,320))continue;
@@ -2259,32 +2471,92 @@
     }
     ctx.restore();
   }
-  const ARROW_HOLD=.5;
-  function drawArrowRain(a){
-    const sky=a.h>=H,full=state.effectLevel!=='reduced',count=sky?(full?18:8):(full?9:5);
-    const waves=a.nextTick?3:1,period=a.maxLife/waves,age=a.maxLife-a.life,length=sky?95:73;
-    const floor=actorFloorY(platforms()[0]),lane=sky?floor:clamp(a.laneY,floor+GROUND_LANE_MIN,floor+GROUND_LANE_MAX);
-    const color='#ffbb47',alpha=a.talentEcho?.55:1;
+  const ARROW_HOLD=.5,RAIN_REACH=46;
+  function rainDepth(a){
+    const floor=actorFloorY(platforms()[0]);
+    if(a.h>=H)return {center:floor,radius:26};
+    const back=Math.max(floor+GROUND_LANE_MIN,a.laneY-RAIN_REACH),front=Math.min(floor+GROUND_LANE_MAX,a.laneY+RAIN_REACH);
+    return {center:(front+back)/2,radius:(front-back)/2};
+  }
+  // One schedule drives flight, ground contact, sound and the half-second hold.
+  function rainArrows(a){
+    const sky=a.h>=H,count=sky?18:9,waves=a.nextTick?3:1,period=a.maxLife/waves;
+    const {center,radius}=rainDepth(a),arrows=[];
     for(let wave=0;wave<waves;wave++)for(let i=0;i<count;i++){
-      const land=a.delay+(i*.618%1)*(period-a.delay-.1),since=age-wave*period-land,flight=Math.min(land,sky?.23:.35);
-      if(since < -flight||since>=ARROW_HOLD-1e-8)continue;
-      const n=i+wave*count,x=a.x+a.w*(i+.5+.33*Math.sin(n*7.9+a.rainSeed*6))/count;
-      const y=clamp(lane+(sky?26:12)*Math.sin(n*12),floor+GROUND_LANE_MIN,floor+GROUND_LANE_MAX);
+      const n=i+wave*count,land=a.delay+(i*.618%1)*(period-a.delay-.1);
+      const x=a.x+a.w*(i+.5+.33*Math.sin(n*7.9+a.rainSeed*6))/count;
+      const y=center+radius*(sky?1:.82)*Math.sin(n*12);
+      arrows.push({x,y,i,land:wave*period+land,flight:Math.min(land,sky?.23:.35)});
+    }
+    return arrows;
+  }
+  function drawRainField(a){
+    const {center,radius}=rainDepth(a),age=a.maxLife-a.life,r=a.w*.5,full=state.effectLevel!=='reduced';
+    const open=1-(1-Math.min(1,age/.18))**3,alpha=open*Math.min(1,a.life/.26);
+    const tint=a.wind?'#53ffd7':'#ffbc47',light=a.wind?'#daffef':'#fff0ad';
+    const beat=(age/(a.maxLife/(a.nextTick?3:1)))%1;
+    ctx.save();ctx.translate(a.x+r,center);
+    fxHalo(0,0,r*1.18,tint,alpha*.32,radius*1.6);
+    fxRing(0,0,r,radius,tint,alpha*.75,2);
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side,1);
+      fxRing(0,0,r*.94,radius-5,light,alpha,1.3,0,-1.12,1.12);
+      fxSpark(r,0,10,light,alpha);
+      ctx.restore();
+    }
+    // A spectral bow opens over the strike zone, drawing its string again for each wave.
+    ctx.translate(0,-a.h+18+(1-open)*32);
+    const span=r*(.45+.38*open),draw=9+22*(1-beat)**3;
+    fxHalo(0,0,span*1.4,tint,alpha*.42,60);
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side,1);
+      fxRibbon(0,-draw,span,-12,0,1.5,light,alpha*.96);
+      fxRibbon(0,0,span,-12,34,12,'#60351c',alpha*.88);
+      fxBeam(0,0,span,-12,34,8,tint,alpha);
+      for(let j=0;j<3;j++){
+        const x=span*(.46+j*.12);
+        fxRibbon(x,13-j*3,x+span*.39,1-j*10,9,5-j*.7,light,alpha*.94);
+      }
+      fxSpark(span,-12,7,light,alpha);ctx.restore();
+    }
+    fxBeam(0,-draw-12,0,37,0,5,tint,alpha);
+    fxArt(a.wind?'jade':'star',0,0,55,55,alpha);
+    fxSpark(0,0,13,light,alpha);
+    if(full)for(let i=0;i<18;i++){
+      const t=(age*1.8+i*.382)%1,x=r*.96*Math.sin(i*11.38),y=16+t*(a.h-54);
+      fxRibbon(x,y,x,y+38,0,1.4,light,alpha*.63*Math.sin(t*Math.PI));
+      if(i%3===0)fxSpark(x,y+38,4,light,alpha*Math.sin(t*Math.PI));
+    }
+    ctx.restore();
+  }
+  function drawArrowRain(a){
+    const sky=a.h>=H,full=state.effectLevel!=='reduced',age=a.maxLife-a.life;
+    const color=a.wind?'#62ffde':'#ffb637',alpha=a.talentEcho?.52:1;
+    for(const {x,y,land,flight,i} of a.arrows){
+      const since=age-land;
+      if(!full&&i%2||since < -flight||since>=ARROW_HOLD-1e-8)continue;
       const tipY=since<0?y+((1+since/flight)**2-1)*a.h:y;
+      const length=sky?95:86+6*(i%3),fade=alpha*Math.min(1,(ARROW_HOLD-since)/.09);
       ctx.save();ctx.translate(x,tipY);
       if(since<0){
-        fxBeam(0,-length*1.5,0,0,1,5,color,alpha*.84);
-        fxHalo(0,-12,47,color,alpha*.74,22);
+        fxBeam(0,-length*1.8,0,0,0,8,color,alpha*.94);
+        fxHalo(0,-28,31,color,alpha*.84,74);
+        fxSpark(0,-5,12,'#fff8cf',alpha);
       }else{
-        fxRing(0,0,7,1.8,'#602d18',alpha*.6,2);
-        if(since<.11){
-          const flash=alpha*(1-since/.11);
-          fxHalo(0,0,45,color,flash,20);fxSpark(0,0,24*flash,'#fff8cf',flash);
-          fxRing(0,0,5+since*225,2+since*48,color,flash,2);
+        fxRing(0,0,7,1.8,'#602d18',fade*.7,2);
+        const t=Math.min(1,since/.22),flash=alpha*(1-t);
+        fxHalo(0,0,52,color,flash,25);fxSpark(0,0,24*(1-t),'#fff8cf',flash);
+        fxRing(0,0,6+t*28,2+t*6,color,flash,2.5);
+        if(full&&!sky){
+          for(const side of [-1,1]){
+            const j=side*(6+t*17),k=-Math.sin(t*Math.PI)*20;
+            fxRibbon(j,k,j+side*4,k-7,0,3,'#fff7c3',flash);
+          }
+          fxSpark(0,-length*since*2,5,'#fff3b0',fade*.88);
         }
       }
       ctx.rotate(Math.PI/2);
-      fxArt('arrow',-length*.46,0,length,sky?26:20,alpha*(since<0?1:.8));
+      fxArt('arrow',-length*.46,0,length,length*.288,fade*(since<0?1:.86));
       ctx.restore();
     }
   }
@@ -2504,10 +2776,10 @@
         fxSpark(0,0,size*.28*alpha,'#efffe4',alpha);
       }
       if(rain&&t<.52){
-        ctx.save();ctx.rotate(1.41);
+        ctx.save();ctx.rotate(magic?1.41:Math.PI/2);
         fxBeam(-106,0,14,0,0,6,tint,flash*.9);
         if(magic)fxArt('star',0,0,44,44,flash,ease);
-        else fxArt('arrow',-28,0,77,23,flash);
+        else fxSpark(0,0,26*(1-ease),'#ffefae',flash);
         ctx.restore();
       }
       fxHalo(0,0,r*1.42,tint,flash*.55);
@@ -3296,7 +3568,14 @@
   function syncGearCodex(){[...state.gear,...Object.values(state.equipment).filter(Boolean),...(state.warehouse.gear||[])].forEach(collectGearCodex);}
   const codexTabsHtml=()=>`<nav class="codex-tabs"><button data-codex-tab="monsters" class="${codexTab==='monsters'?'active':''}">怪物图鉴</button><button data-codex-tab="equipment" class="${codexTab==='equipment'?'active':''}">装备图鉴</button></nav>`;
   const monsterCodexHtml=()=>`<div class="codex-grid">${Object.entries(state.codex).map(([name,found],index)=>{const monster=Object.values(chapterOneMonsters).find(item=>item.name===name),elite=name==='菌脉异变体',boss=name==='失序菌脉母巢',art=codexCardArt(name),desc=boss?'首领 · 失序生态核心':elite?'精英 · 菌脉异变':monster?`${monster.behavior==='moth'?'浮游':'地栖'} · ${monster.role}`:'区域生物',rank=boss?'boss':elite?'elite':'normal',qualityId=codexQualityByName[name]||'common',quality=codexQualityData[qualityId];return `<article class="codex-card ${found?'found':'unknown'} ${rank} quality-${qualityId}" style="--codex-quality:${quality.color}"><div class="codex-card-art">${art?`<i class="codex-sprite" style="background-image:url('${art}')" aria-label="${found?name:'未发现生物'}"></i>`:''}<span>${found?'':'?'}</span><small>NO.${String(index+1).padStart(2,'0')}</small><b class="codex-quality">${quality.name}</b></div><div class="codex-card-copy"><h3>${found?name:'未发现生物'}</h3><p>${found?desc:'击败该生物后解锁档案'}</p></div></article>`;}).join('')}</div>`;
-  function equipmentCodexHtml(){syncGearCodex();return `<div class="equipment-codex-intro"><b>装备成长 · Lv.1–255</b><span>当前职业方向：${{sword:'长剑 · 力量与控制',staff:'法杖 · 术能与回复',bow:'弓箭 · 攻速与暴击'}[state.weapon]}</span><div class="equipment-quality-row">${gearQualityOrder.map(id=>`<i style="--quality:${gearQualities[id].color}">${gearQualities[id].name}</i>`).join('')}</div></div><div class="equipment-codex">${equipmentSets.map(set=>`<section class="equipment-set-card"><header><div><small>推荐等级 Lv.${set.level}</small><h3>${set.name}套装</h3><p>${set.theme}</p></div><b>${gearSlotOrder.filter(slot=>state.gearCodex[`${set.id}:${slot}`]).length}/6</b></header><div class="equipment-set-slots">${gearSlotOrder.map(slot=>{const record=state.gearCodex[`${set.id}:${slot}`],found=!!record,qualityId=typeof record==='string'?record:'common',preview={setId:set.id,slot,weapon:slot==='weapon'?state.weapon:null};return `<article class="equipment-codex-item ${found?'found':'unknown'}" style="--quality:${gearQualities[qualityId].color}"><div class="equipment-codex-art">${gearArtHtml(preview)}${found?'':'<span>?</span>'}</div><b>${found?`${set.name}${slot==='weapon'?weaponGearNames[state.weapon]:gearSlots[slot].name}`:'未获取装备'}</b><small>${gearSlots[slot].name} · ${found?`最高${gearQualities[qualityId].name}`:'未收集'}</small></article>`;}).join('')}</div><footer>${set.bonus.map((bonus,index)=>`<span class="${gearSlotOrder.filter(slot=>state.gearCodex[`${set.id}:${slot}`]).length>=(index+1)*2?'active':''}">${bonus}</span>`).join('')}</footer></section>`).join('')}</div>`;}
+  function gearSetFooter(set){
+    const worn=Object.values(state.equipment).filter(g=>g?.setId===set.id).length;
+    return `<footer>${[2,4,6].map(count=>{
+      const bonus=gearSetBonus(set,count);
+      return `<span class="${worn>=count?'active':''}">${count} 件累计 · 攻 +${bonus.attack} 防 +${bonus.defense}</span>`;
+    }).join('')}</footer>`;
+  }
+  function equipmentCodexHtml(){syncGearCodex();return `<div class="equipment-codex-intro"><b>装备成长 · Lv.1–255</b><span>当前职业方向：${{sword:'长剑 · 力量与控制',staff:'法杖 · 术能与回复',bow:'弓箭 · 攻速与暴击'}[state.weapon]}</span><div class="equipment-quality-row">${gearQualityOrder.map(id=>`<i style="--quality:${gearQualities[id].color}">${gearQualities[id].name}</i>`).join('')}</div></div><div class="equipment-codex">${equipmentSets.map(set=>`<section class="equipment-set-card"><header><div><small>推荐等级 Lv.${set.level}</small><h3>${set.name}套装</h3><p>${set.theme} · 穿戴 ${Object.values(state.equipment).filter(g=>g?.setId===set.id).length}/6</p></div><b title="已收集部位">${gearSlotOrder.filter(slot=>state.gearCodex[`${set.id}:${slot}`]).length}/6</b></header><div class="equipment-set-slots">${gearSlotOrder.map(slot=>{const record=state.gearCodex[`${set.id}:${slot}`],found=!!record,qualityId=typeof record==='string'?record:'common',preview={setId:set.id,slot,weapon:slot==='weapon'?state.weapon:null};return `<article class="equipment-codex-item ${found?'found':'unknown'}" style="--quality:${gearQualities[qualityId].color}"><div class="equipment-codex-art">${gearArtHtml(preview)}${found?'':'<span>?</span>'}</div><b>${found?`${set.name}${slot==='weapon'?weaponGearNames[state.weapon]:gearSlots[slot].name}`:'未获取装备'}</b><small>${gearSlots[slot].name} · ${found?`最高${gearQualities[qualityId].name}`:'未收集'}</small></article>`;}).join('')}</div>${gearSetFooter(set)}</section>`).join('')}</div>`;}
   const quickBindPanel=()=>`<section class="quick-bind-panel"><header><h3>快捷道具栏</h3><small>选择道具绑定 · 点击快捷栏解除</small></header><div class="quick-bind-slots">${[0,1,2].map(slot=>{const id=state.quickItems[slot],item=quickItemData[id],count=quickItemCount(id);return `<button data-item="${id||''}" data-clear-quick="${slot}" title="${item?'点击解除绑定':'尚未绑定'}"><i>${item?.glyph||'＋'}</i><b>${item?.name||`道具格 ${slot+1}`}</b><small>${keyName(state.keyBindings[`item${slot+1}`])}</small><em>${count}</em></button>`;}).join('')}</div></section>`;
   const corrosiveRecipe=()=>`<div class="visual-card"><div class="visual-card-head">${visualIcon('♨','#75ad42')}<div><h3>腐蚀药剂</h3><p>消耗 3 份毒液；可在悬空平台制造持续 12 秒的缺口。</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.inventory.venom}/3</span></div><button data-do="corrosivePotion" ${state.inventory.venom<3?'disabled':''}>调制腐蚀药剂</button></div>`;
   const keyBindingPanel=()=>`<section class="settings-panel key-settings"><div><small>KEY BINDINGS</small><h3>自定义按键</h3><p>点击一个操作，再按下新的键位。相同按键不能重复绑定，Esc 取消设置。</p></div><div class="key-binding-grid">${keyBindingDefs.map(([action,label])=>`<button data-bind-action="${action}" class="${pendingBinding===action?'awaiting':''}"><span>${label}</span><kbd>${pendingBinding===action?'请按键…':keyName(state.keyBindings[action])}</kbd></button>`).join('')}</div><button class="sound-control" data-reset-bindings>恢复默认键位</button></section>`;
@@ -3411,16 +3690,22 @@
     if(removed)equipment[other]=null;
     const before=equippedSetBonuses(),after=equippedSetBonuses(equipment);
     const delta=key=>gearStat(next,key)-gearStat(old,key)-gearStat(removed,key)+after[key]-before[key];
-    return {old,next,switchTo,removed,attack:delta('attack'),defense:delta('defense')};
+    return {old,next,switchTo,removed,attack:delta('attack'),defense:delta('defense'),setAttack:after.attack-before.attack,setDefense:after.defense-before.defense};
   }
   const plannedGear=gear=>Object.values(state.gearPlans||{}).some(plans=>plans.some(plan=>plan?.[gear.slot]===gear.id));
   const premiumGear=gear=>gear.relic||['epic','legendary'].includes(gear.quality)||['echo','chain','shadow','crystal'].includes(gear.trait);
   const improvesGear=({attack,defense})=>attack>=0&&defense>=0&&attack+defense>0;
+  function protectedDrop(gear){
+    if(gear.locked||gear.enhance||plannedGear(gear)||premiumGear(gear))return true;
+    const {attack,defense,switchTo}=gearChange(gear);
+    if(attack>0||defense>0||switchTo)return true;
+    const sameTrait=g=>g.trait===gear.trait;
+    return gear.trait&&!gearAffix(gear.trait)&&!state.gear.some(sameTrait)&&!state.warehouse.gear.some(sameTrait);
+  }
   const salvageTiers=gearQualityOrder.slice(0,3);
   function receiveGearDrop(gear){
     const needed=['armament','loot'].some(id=>state.quests[id].status==='active'&&!state.quests[id].gear);
-    if(state.autoSalvage?.[gear.quality]&&salvageTiers.includes(gear.quality)&&!needed&&!gear.locked&&!gear.enhance
-      &&!plannedGear(gear)&&!premiumGear(gear)&&!improvesGear(gearChange(gear))){
+    if(state.autoSalvage?.[gear.quality]&&salvageTiers.includes(gear.quality)&&!needed&&!protectedDrop(gear)){
       const amount=gearQualities[gear.quality].salvage;
       state.iron+=amount;return amount;
     }
@@ -3431,31 +3716,48 @@
     state.gear.sort((a,b)=>gearSlotOrder.indexOf(a.slot)-gearSlotOrder.indexOf(b.slot)||priority(b)-priority(a)
       ||gearQualityOrder.indexOf(b.quality)-gearQualityOrder.indexOf(a.quality)||(b.levelReq||0)-(a.levelReq||0)||a.name.localeCompare(b.name,'zh-CN'));
   }
-  // Store IDs only. Validate the entire set before exchanging any slots.
-  function wearGearPlan(plan){
-    const pool=[...state.gear,...Object.values(state.equipment).filter(Boolean)],next={};
+  // Resolve every slot without moving items, including any pieces held in storage.
+  function gearPlanPreview(plan){
+    const next={},stored=[],pool=[...state.gear,...Object.values(state.equipment).filter(Boolean)];
     for(const slot of gearSlotOrder){
-      const gear=pool.find(g=>g.id===plan[slot]&&g.slot===slot);
-      if(plan[slot]&&!gear){notify('方案中有装备缺失，请先从仓库取回');return false;}
-      next[slot]=gear?gearAfterSwap(gear,state.equipment[slot]):null;
+      if(!plan[slot]){next[slot]=null;continue;}
+      const matches=g=>g.id===plan[slot]&&g.slot===slot;
+      let gear=pool.find(matches);
+      if(!gear){
+        gear=state.warehouse.gear.find(matches);
+        if(!gear)return {error:'缺少'+gearSlots[slot].name+'，请重新保存方案'};
+        stored.push(gear);
+      }
+      next[slot]=gearAfterSwap(gear,state.equipment[slot]);
     }
+    const error=stored.length&&state.zone!=='camp'&&!(state.checkpoint&&insideTemporarySafeArea())?'仓库有 '+stored.length+' 件，前往营地或已激活的物资点取回':'';
+    return {error,pool,next,stored,attack:equippedAttack(next)-equippedAttack(),defense:equippedDefense(next)-equippedDefense()};
+  }
+  function wearGearPlan(plan){
+    const {error,pool,next,stored}=gearPlanPreview(plan);
+    if(error){notify(error);return false;}
+    if(stored.length)state.warehouse.gear=state.warehouse.gear.filter(g=>!stored.includes(g));
     state.gear=pool.filter(g=>g.id!==plan[g.slot]);
     state.equipment=next;audio.sfx('buff',{volume:.55});return true;
   }
+  const gearDelta=n=>`<b class="${n>0?'gain':n<0?'loss':''}">${n>0?'+':''}${n}</b>`;
   function gearTools(){
-    const plans=state.gearPlans?.[state.weapon]||[],pool=[...state.gear,...Object.values(state.equipment).filter(Boolean)];
+    const plans=state.gearPlans?.[state.weapon]||[];
     return {k:'LOADOUTS',t:weaponData[state.weapon].name+' · 配装与分解',h:`<div class="gear-tools">
       ${[0,1,2].map(i=>{
         const plan=plans[i],active=plan&&gearSlotOrder.every(slot=>plan[slot]===(state.equipment[slot]?.id||null));
-        const items=plan?Object.values(plan).filter(Boolean).map(id=>pool.find(g=>g.id===id)):[];
-        const missing=items.some(g=>!g);
-        return `<section><div><b>方案 ${i+1}${active?' · 穿戴中':''}</b><small>${missing?'请先从仓库取回装备':items.map(g=>gearTraits[g.trait]?.[0]||g.name).join(' · ')||'尚未保存'}</small></div>
+        const {next,error,attack,defense,stored}=plan?gearPlanPreview(plan):{};
+        const items=next?Object.values(next).filter(Boolean):[];
+        const traits=[...new Set(items.map(g=>gearTraits[g.trait]?.[0]).filter(Boolean))];
+        const stats=!active&&next?`<span class="plan-stats">攻击 ${gearDelta(attack)}　防御 ${gearDelta(defense)}</span>`:'';
+        return `<section><div><b>方案 ${i+1}${active?' · 穿戴中':''}</b>${stats}
+          <small>${error||(!plan?'尚未保存':items.length+' 件 · '+(traits.join(' · ')||'无词条'))}</small></div>
           <button data-gear-action="save" data-i="${i}" ${active||!Object.values(state.equipment).some(Boolean)?'disabled':''}>${plan?'覆盖':'保存当前'}</button>
-          ${plan?`<button data-gear-action="wear" data-i="${i}" ${active||missing?'disabled':''}>穿戴</button><button data-gear-action="clear" data-i="${i}">移除</button>`:''}</section>`;
+          ${plan?`<button data-gear-action="wear" data-i="${i}" ${active||error?'disabled':''}>${stored?.length?'取回并穿戴':'穿戴'}</button><button data-gear-action="clear" data-i="${i}">移除</button>`:''}</section>`;
       }).join('')}
-      <p>各职业独立保存，同名词条只生效一次。移除方案会保留全部装备。</p>
+      <p>攻防变化含套装和继承。方案中的空位会卸下对应装备，同名词条只生效一次。</p>
       <section><b>掉落自动分解</b>${salvageTiers.map(id=>`<button data-gear-action="auto" data-i="${id}" aria-pressed="${!!state.autoSalvage?.[id]}">${gearQualities[id].name} ${state.autoSalvage?.[id]?'开':'关'}</button>`).join('')}</section>
-      <p>只处理新拾取的装备。锁定、方案、强化、任务所需、★ 高价值及 ↑ 攻防提升的装备都会保留。</p>
+      <p>只处理新掉落。保留锁定、方案、强化、任务、★ 高价值、跨职业装备，以及任一攻防提升或带有未持有词条的装备。</p>
     </div>`};
   }
   function handleGearAction(b){
@@ -3464,11 +3766,24 @@
     if(discard!==undefined){
       const gear=state.gear[discard];
       if(!gear||gear.locked||plannedGear(gear))return true;
-      if(!b.dataset.confirm){b.dataset.confirm='1';b.textContent='确认分解';return true;}
+      if(b.dataset.confirm!==gear.id){
+        b.dataset.confirm=gear.id;b.textContent=sellIndex===undefined?'确认分解':'确认出售';
+        if(premiumGear(gear)||gear.enhance)notify('此装备有强化或高价值效果，移除后无法恢复');
+        return true;
+      }
       closeInventorySubpanel();return false;
     }
     if(!action)return false;
     if(action==='manage'){openInventorySubpanel('gearTools',gearTools());return true;}
+    if(action==='recast'){
+      const gear=state.equipment[slot];
+      if(!gear||gear.locked)return true;
+      if((plannedGear(gear)||premiumGear(gear))&&b.dataset.confirm!==gear.id){
+        b.dataset.confirm=gear.id;
+        b.textContent=`确认替换${plannedGear(gear)?'方案中的':''}「${gearTraits[gear.trait][0]}」→ ${b.dataset.trait?gearTraits[b.dataset.trait][0]:'随机词条'}`;
+        return true;
+      }
+    }
     if(action==='recast'||action==='craft'){forgeTrait(b.dataset);return true;}
     if(action==='lock'){
       const gear=slot?state.equipment[slot]:state.gear[i];
@@ -3501,8 +3816,10 @@
     return `${gear.relic?`<div class="gear-trait"><b>专属</b>${relics[gear.weapon][1]}</div>`:''}${trait?`<div class="gear-trait"><b>${trait[0]}</b>${trait[1]}</div>`:''}`;
   }
   function gearComparison(gear,index){
-    const worn=index===undefined,{old,next,attack,defense,switchTo,removed}=gearChange(gear);
-    const duplicate=gear.trait&&Object.values(state.equipment).some(g=>g!==old&&g!==removed&&g?.trait===gear.trait);
+    const worn=index===undefined,{old,next,attack,defense,switchTo,removed,setAttack,setDefense}=gearChange(gear);
+    const retained=Object.values(state.equipment).filter(g=>g&&g!==old&&g!==removed);
+    const duplicate=gear.trait&&retained.some(g=>g.trait===gear.trait);
+    const lost=[...new Set([old,removed].map(g=>g?.trait).filter(t=>t&&t!==gear.trait&&!retained.some(g=>g.trait===t)))];
     const advice=old?.relic&&!gear.relic?'会失去专属效果':duplicate?'同名词条不叠加':improvesGear({attack,defense})?'↑ 推荐穿戴':'';
     const card=(item,label)=>{
       const q=gearQuality(item);
@@ -3511,9 +3828,10 @@
         <span>${item?`${q.name} · Lv.${item.levelReq||1} · ${gearSlots[item.slot].name}`:gearSlots[gear.slot].name}</span></div></div>
         <p>攻击 <b>${gearStat(item,'attack')}</b>防御 <b>${gearStat(item,'defense')}</b></p>${gearTraitHtml(item)}</section>`;
     };
-    const change=n=>`<b class="${n>0?'gain':n<0?'loss':''}">${n>0?'+':''}${n}</b>`;
     return {k:'EQUIPMENT',t:worn?'已穿戴装备':'装备对比',h:`<div class="gear-compare">${card(old,'当前穿戴')}${worn?'':card(next,'换装后')}</div>
-      ${worn?'':`<div class="gear-delta">装备合计变化（含套装）<span>攻击 ${change(attack)}</span><span>防御 ${change(defense)}</span></div>`}
+      ${worn?'':`<div class="gear-delta">装备合计变化（含套装）<span>攻击 ${gearDelta(attack)}</span><span>防御 ${gearDelta(defense)}</span></div>
+      <div class="gear-impact">${setAttack||setDefense?`<span>其中套装　攻 ${gearDelta(setAttack)}　防 ${gearDelta(setDefense)}</span>`:''}
+        ${lost.length?`<span class="loss">失去 ${lost.map(t=>gearTraits[t][0]).join('、')}</span>`:''}</div>`}
       <div class="gear-options"><span>${premiumGear(gear)?'★ 高价值　':''}${plannedGear(gear)?'方案保护　':''}${worn?'':advice}</span>
       ${worn?'':`<button data-salvage-index="${index}" ${gear.locked||plannedGear(gear)?'disabled':''}>分解 · 暗铁 +${gearQuality(gear).salvage}</button>`}
       <button data-gear-action="lock" ${worn?`data-slot="${gear.slot}"`:`data-i="${index}"`}>${gear.locked?'解除锁定':'锁定'}</button></div>
@@ -3652,7 +3970,7 @@
       <button data-panel-jump="missions">任务日志</button></div></div>
       <div class="j-grid"><section><h4>${map.name}<strong>${percent}%</strong></h4><div class="j-meter"><i style="width:${percent}%"></i></div>
       <p>任选四项，每项复苏 25%</p><div class="j-goals">${recoveryGoals.map((title,i)=>`<span class="${steps[i]?'lit':''}">${steps[i]?'✓':'◇'} ${title}</span>`).join('')}</div>
-      <p>25% 菌菇萌发　50% 晶簇发光　75% 溪流与晶核<br>100% 本图战斗经验永久 +10%，密室增设宝匣。</p></section>
+      <p>25% 菌菇萌发　50% 晶簇发光　75% 溪流与晶核<br>100% 本图战斗经验永久 +10%，密室增设宝匣。领完宝匣可在原地挑战三波地脉守护。</p></section>
       <section><h4>沿途线索</h4><p class="lit">${guide}</p>
       ${!state.visitedFieldMaps.length?`<p>${handheld?'左手摇杆移动，长按右侧普攻，轻点技能与闪避。':'WASD 移动，长按 '+keyName(state.keyBindings.attack)+' 普攻，按 '+keyName(state.keyBindings.dodge)+' 闪避。'}首图第 5 次普通击杀会掉落稀有武器。</p>`:''}
       <p>${state.zone==='forest'&&!state.checkpoint?(currentSupplyTask()?.status==='ready'?'返回出生平台激活物资点':currentSupplyTask()?supplyTaskText(currentSupplyTask()):'与出生平台的石碑互动领取任务。'):''}</p>
@@ -3671,7 +3989,7 @@
     const chain={sword:'裂空刻痕 → 旋刃追击 → 剑潮引爆',bow:'穿云箭标记 → 连射追击 → 箭雨引爆',staff:'孢光弹或星辉环凝霜 → 星陨引爆，也可反向施放'};
     const key=id=>keyName(state.keyBindings[id]);
     const n=state.unlockedSkills;
-    return `<div class="j-lead"><small>职业连携　/　${weaponData[state.weapon].name}</small><h3>${chain[state.weapon]}</h3><p>标记持续 4 秒。${n<4?`下个招式「${skillNames()[n]}」还需手动击败 ${Math.ceil((n+1-state.proficiency)*8)} 只敌人。`:'常规技能已全部习得。'}手动战斗熟练度增长更快。</p></div>
+    return `<div class="j-lead"><small>职业连携　/　${weaponData[state.weapon].name}</small><h3>${chain[state.weapon]}</h3><p>标记持续 4 秒。${state.weapon==='bow'?'手动用箭雨引爆风印，立即刷新闪避。':''}${n<4?`下个招式「${skillNames()[n]}」还需手动击败 ${Math.ceil((n+1-state.proficiency)*8)} 只敌人。`:'常规技能已全部习得。'}手动战斗熟练度增长更快。</p></div>
       <div class="j-grid"><section><h4>完美闪避</h4><p>命中前 0.16 秒手动闪避，触发${{sword:'反斩',bow:'三箭追射',staff:'残影爆裂'}[state.weapon]}，常规技能冷却缩短 0.8 秒。</p><h4>破韧窗口</h4><p>白条回复的 4 秒内伤害 +50%，命中发光核心再增伤。回满后才能再次削韧。</p></section>
       <section><h4>连击奖励</h4><p>10 连攻速 +5%　20 连技能恢复 +15%<br>30 连暴击 +8%　50 连增伤 20% 持续 5 秒<br>100 连触发职业绝技。受击损失约四分之一。</p>
       <h4>基础操作</h4><p>${handheld?'摇杆四向移动，长按普攻，轻点技能。靠近目标点互动。':`方向移动 ${['up','left','down','right'].map(key).join(' / ')}　长按 ${key('attack')} 普攻<br>${key('dodge')} 闪避　${key('interact')} 互动`}</p></section></div>`;
@@ -3680,7 +3998,7 @@
     return `<div class="j-row"><b>探索成就　${state.achievements.length} / ${feats.length}</b><span>每项奖励 1 晶核</span></div><div class="j-grid buildings">${feats.map(([id,name,desc,done])=>{
       const taken=state.achievements.includes(id);
       return `<section><h4>${name}</h4><p>${desc}</p><button data-feat="${id}" ${taken||!done()?'disabled':''}>${taken?'已领取':done()?'领取晶核':'未达成'}</button></section>`;
-    }).join('')}</div><h4>回响试炼</h4><p>猎魔营帐每级解锁一档。每档增加首领 55% 生命、20% 伤害，通关额外获得等同档位的晶核。</p>
+    }).join('')}</div>${trialRecordHtml()}<h4>回响试炼</h4><p>猎魔营帐每级解锁一档。每档增加首领 55% 生命、20% 伤害，通关额外获得等同档位的晶核。</p>
     ${state.bossCleared.length?chapterDefs.map((c,i)=>state.bossCleared.includes(c.id)?`<div class="j-actions"><b>${c.boss}</b>${[1,2,3].map(rank=>`<button data-hunt="${i}" data-rank="${rank}" ${campLevel('hunter')<rank?'disabled':''}>回响 ${rank} · ${state.records[c.id+'-'+rank]?state.records[c.id+'-'+rank]+' 秒':'未挑战'}</button>`).join('')}</div>`:'').join(''):'<button data-panel-jump="hunter">前往猎魔场，完成首领首杀</button>'}`;
   }
   function reportPage(){
@@ -3896,7 +4214,7 @@
     if(window.opener||history.length===1)window.close();
   };
   $('#journeyBtn').onclick=()=>{journeyTab='route';openPanel('journey');$('#panelBody').scrollTop=0;};
-  $('#autoBtn').onclick=()=>{clickMoveTarget=null;if(!state.auto){clearControls();player.jumpBuffer=0;state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;syncAutoReport();if(state.lastReport?.kills){journeyTab='report';openPanel('journey');$('#panelBody').scrollTop=0;}else notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
+  $('#autoBtn').onclick=()=>{clickMoveTarget=null;if(!state.auto){clearControls();player.jumpBuffer=0;state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{collectPendingDrops();state.auto=false;autoAdvanceTimer=0;syncAutoReport();if(state.lastReport?.kills){journeyTab='report';openPanel('journey');$('#panelBody').scrollTop=0;}else notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
   $('#channelSwitch').onclick=switchChannel;
   $$('[data-editor-add]').forEach(button=>button.onclick=()=>addEditorResource(button.dataset.editorAdd));
   $('#editorDeleteBtn').onclick=deleteEditorSelection;
@@ -3966,7 +4284,7 @@
   function clearCombatInput(){heldAttack=null;queuedAction=null;manualUntil=0;keys[state.keyBindings.attack]=false;}
   function clearControls(){keys={};clearCombatInput();resetMobileStick();}
   addEventListener('blur',clearControls);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearControls();if(running)collectPendingDrops();}});
   const actionCooldown=id=>id==='attack'?Math.max(player.attackCd,player.dash):id==='dash'?Math.max(player.dashCd,player.dash):id==='buff'?player.buffCd:player.skillCd[id];
   function pressAction(id){
     if(!running||mapEditor.enabled||$('#panel').open)return;
@@ -4011,6 +4329,6 @@
   $$('.item-dock [data-quick-slot]').forEach(b=>b.onclick=()=>useQuickItem(+b.dataset.quickSlot));
   addEventListener('keydown',(e)=>{if(e.key==='Escape'&&e.code!=='Escape'&&$('#panel').open){e.preventDefault();e.stopImmediatePropagation();closePanelStep();}},true);
   addEventListener('keydown',(e)=>{if(pendingBinding){e.preventDefault();if(e.code==='Escape'){pendingBinding=null;notify('已取消按键设置');openPanel('settings');return;}if(['MetaLeft','MetaRight'].includes(e.code)){notify('Windows / Command 键由系统占用，无法可靠绑定');return;}const conflict=Object.entries(state.keyBindings).find(([action,code])=>action!==pendingBinding&&code===e.code);if(conflict){notify(`按键 ${keyName(e.code)} 已用于 ${keyBindingDefs.find(item=>item[0]===conflict[0])?.[1]}`);return;}state.keyBindings[pendingBinding]=e.code;pendingBinding=null;keys={};save(false);syncHud();notify(`按键设置完成 · ${keyName(e.code)}`);openPanel('settings');return;}if(e.code==='Escape'&&$('#panel').open){e.preventDefault();closePanelStep();return;}if(!running||$('#panel').open||e.target.matches('input,textarea'))return;if(Object.values(state.keyBindings).includes(e.code)||['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(mapEditor.enabled){const selected=mapEditor.selection,resource=selected&&['decor','detail'].includes(selected.kind),delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(resource&&delta){const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2;item.platformId=-1;item.x=clamp(item.x+delta[0],half,zoneWidth-half);item.y=item.kind==='vine'?clamp(item.y+delta[1],0,zoneHeight-item.size):clamp(item.y+delta[1],item.size,zoneHeight);mapEditor.nudgeDirty=true;miniMapDue=true;$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · 方向键每次移动 1 像素`;return;}const step=e.shiftKey?240:100;if(['KeyA','ArrowLeft'].includes(e.code))camera=clamp(camera-step,0,Math.max(0,zoneWidth-W));if(['KeyD','ArrowRight'].includes(e.code))camera=clamp(camera+step,0,Math.max(0,zoneWidth-W));if(['KeyW','ArrowUp'].includes(e.code))cameraY=clamp(cameraY-step,0,Math.max(0,zoneHeight-H));if(['KeyS','ArrowDown'].includes(e.code))cameraY=clamp(cameraY+step,0,Math.max(0,zoneHeight-H));miniMapDue=true;return;}if(e.repeat)return;keys[e.code]=true;if(e.code===state.keyBindings.attack)pressAction('attack');if(e.code===state.keyBindings.dodge)pressAction('dash');if(e.code===state.keyBindings.buff)pressAction('buff');if(e.code===state.keyBindings.switchWeapon){const ids=Object.keys(weaponData);selectWeapon(ids[(ids.indexOf(state.weapon)+1)%ids.length]);}for(let i=1;i<=5;i++)if(e.code===state.keyBindings[`skill${i}`])pressAction(i-1);for(let i=1;i<=3;i++)if(e.code===state.keyBindings[`item${i}`])useQuickItem(i-1);if(e.code===state.keyBindings.interact)interact();});
-  addEventListener('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>{if(running)save(false);});
+  addEventListener('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>{if(running){collectPendingDrops();save(false);}});
   addChatMessage('system','系统频道已连接 · 战斗记录将在这里显示','alert');renderChat();syncHud();syncViewport();requestAnimationFrame(frame);
 })();

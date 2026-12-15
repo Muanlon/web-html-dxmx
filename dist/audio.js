@@ -8,7 +8,7 @@
   // Sample rate and audio timing must not advance the game's spawn and loot rolls.
   let soundSeed=1;
   const soundRandom=()=>((soundSeed=Math.imul(soundSeed,1664525)+1013904223>>>0)/4294967296);
-  const limits={enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
+  const limits={rainLand:.064,enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
 
   function unlock(){
     if(muted||document.hidden)return;
@@ -205,9 +205,13 @@
       if(ctx.currentTime-(lastSound.get(key)??-10)<limits[name])return;
       lastSound.set(key,ctx.currentTime);
     }
-    const attack=name==='sword'||name==='staff'||name==='bow'||name==='enemyAttack';
+    const attack=name==='sword'||name==='staff'||name==='bow'||name==='rainLand'||name==='enemyAttack';
     const {tone,rush,chime,thump,contact,release}=voices(options,attack?attacks:mix);
     switch(name){
+      case 'rainLand':
+        contact('bow',pitch*1.1,.52);
+        tone(1080*pitch,728,.082,.068,.004,'triangle');
+        break;
       case 'step':{
         foot^=1;
         const speed=options.speed??1,rock=options.zone!=='camp',toe=.026+soundRandom()*.024;
@@ -281,7 +285,7 @@
     }else if(weapon==='bow'){
       if(rank===0)rush(2920,440,.2,.34,.042,.02);
       if(rank===1)for(const delay of [0,.09,.18])release(weapon,1+delay,.84,delay+.04);
-      if(rank===2){rush(510,3600,.32,.33);for(let n=0;n<6;n++)rush(4470-n*270,635,.23,.31,.17+n*.136,.036);}
+      if(rank===2){release(weapon,1.15,.83);chime([659,988,1319],.095,.046,0,.42);rush(4120,580,.73,.26,.06,.055);}
       if(rank===3){tone(240,795,.34,.18,0,'triangle',.216);rush(640,2750,.33,.27,0,.21);release(weapon,.79,1.25,.28);thump(222,.31,.28);rush(3250,390,.35,.38,.29);}
       if(rank===4){rush(360,3560,.54,.45,0,.09);tone(240,1620,.46,.18,0,'triangle');chime([494,659,988,1319],.15,.077,0,.84);}
     }

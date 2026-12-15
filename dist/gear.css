@@ -10,7 +10,13 @@
 .gear-options{margin-top:8px;font-size:12px}
 .gear-tools button,.gear-options button,.relic-recipe button,.gear-recast button{border:1px solid var(--rim);border-radius:6px;background:var(--copper);color:var(--ui-cream);font-weight:700;font-size:12px;line-height:1.4;padding:7px 11px;cursor:pointer}
 .gear-tools button[aria-pressed="true"],.gear-tools [data-gear-action="wear"]:enabled{color:#b9ffe0;background:#21443c;border-color:#6ab694}
-.gear-tools button[data-confirm],.gear-options button[data-confirm]{color:#ffb5a5;border-color:#c67e65}
+.gear-tools button[data-confirm],.gear-options button[data-confirm],.gear-recast button[data-confirm]{color:#ffb5a5;border-color:#c67e65}
+.plan-stats,.gear-impact{font-size:12px;color:#ebd6b9;font-variant-numeric:tabular-nums}
+.plan-stats{display:inline-block;margin-left:12px;white-space:nowrap}
+.gear-impact{display:flex;flex-wrap:wrap;gap:5px 12px}
+.gear-impact span{margin-top:6px}
+:is(.plan-stats,.gear-impact) .gain{color:#8fe3b4}
+:is(.plan-stats,.gear-impact) .loss{color:#ffa187}
 .gear-tools button:disabled,.gear-options button:disabled,.relic-recipe button:disabled,.gear-recast button:disabled{opacity:.48;cursor:default}
 .gear-trait,.gear-compare section>.gear-trait{display:block;margin:5px 0 0;color:#ede0c8;font-size:12px;line-height:1.5}
 .gear-trait b,.gear-compare section>.gear-trait b{display:inline;font-size:12px;margin-right:6px;color:#99e4bd}
@@ -21,5 +27,6 @@
 @media(max-height:540px),(max-width:800px){
   .inventory-pack>footer button,.gear-tools button,.gear-options button,.relic-recipe button{padding:7px;font-size:12px}
   .gear-tools section,.relic-recipe{padding:5px;gap:5px}
+  .plan-stats{margin-left:5px;font-size:11px}
   .gear-options,.gear-tools p{margin-block:5px}
 }
