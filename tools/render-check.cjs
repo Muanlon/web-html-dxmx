@@ -93,7 +93,7 @@ function checkEnemyFacing() {
   advance(2);
   assert.ok(run("enemies[0].attackTime>0 && enemies[0].dir===-1"),'attack faces player despite momentum');
 
-  // Record the actual signed Canvas scale for all walk, attack and hit frames.
+  // Inspect the actual Canvas transforms and atlas cuts in both directions.
   const frames=run(`(()=>{
     const result={},draw=ctx.drawImage;
     try {
@@ -101,13 +101,23 @@ function checkEnemyFacing() {
         const anim=monsterAnimations[id]||defaultMonsterAnimation;
         const e=makeEnemy(820,id==='boss'?'boss':anim.fly?'moth':'mush');
         e.monsterId=id;
+        e.hitDir=-1;e.hitWeight=1.35;
         result[id]='';
         ctx.drawImage=(...args)=>{
+          if(Math.abs(ctx.getTransform().b)>.001)throw Error(id+' whole sprite rotated on '+e.animState);
+          if(id!=='fallback'){
+            const row=Math.round(args[2]*3/args[0].naturalHeight);
+            if(row!==['walk','attack','hit'].indexOf(e.animState))throw Error(id+' wrong animation row');
+            const column=Math.round(args[1]*4/args[0].naturalWidth);
+            if(row===1&&column!==attackFrame)throw Error(id+' wrong attack frame');
+          }
           result[id]+=Math.sign(ctx.getTransform().a)===e.dir?'+':'-';
           return draw.apply(ctx,args);
         };
+        let attackFrame;
         for(e.dir of [-1,1]) for(e.animState of ['walk','attack','hit']) for(let i=0;i<4;i++){
-          const phase=(i+.5)/4;
+          attackFrame=i;
+          const phase=e.animState==='attack'?[.2*anim.hitAt,.7*anim.hitAt,anim.hitAt+.025,.96][i]:(i+.5)/4;
           e.animStateTime=phase*(id==='boss'?.88:anim.walkDuration);
           e.attackTime=e.animState==='attack'?(1-phase)*e.attackDuration:0;
           e.hit=e.animState==='hit'?(1-phase)*e.hitDuration:0;
@@ -118,8 +128,41 @@ function checkEnemyFacing() {
     return result;
   })()`);
   const source={boss:'------------','dayless-redhorn':'-----++-----','dayless-tendrilleech':'----++++----',fallback:'----++++----'};
-  for(const [id,signs] of Object.entries(frames))assert.equal(signs,(source[id]||'++++++++++++').repeat(2),id+' facing');
+  for(const [id,signs] of Object.entries(frames))assert.equal(signs,(source[id]||(id.startsWith('verdant-')?'------------':'++++++++++++')).repeat(2),id+' facing');
   console.log('Checked enemy facing on',Object.keys(frames).length,'sheets, both directions');
+}
+
+function checkEnemyActions() {
+  assert.ok(run(`fieldMaps.every(map=>[map.primary,map.secondary].every(p=>{
+    const id=p.motionId||p.id;
+    return monsterAnimationSources[id]&&hurtPoses[id]&&monsterAnimations[id].fly===(p.behavior==='moth');
+  }))`),'all map enemies have matching attack and hurt rows');
+  for(const type of ['mush','moth','elite','boss'])for(const dodge of [false,true]){
+    run(`setupShot('sword',40);state.hp=state.maxHp;
+      Object.assign(player,{inv:0,shield:0,safeExitUntil:0,laneOffset:0});
+      enemies=[makeEnemy(player.x+15,'${type}')];
+      if('${type}'!=='boss')setMonsterMotion(enemies[0],chapterOneMonsters.${type==='moth'?'echomoth':'blindcap'});
+      Object.assign(enemies[0],{attackCd:0,debuffCd:0,laneOffset:0,vx:-35})`);
+    advance(1);
+    const e=run('enemies[0]'),hp=run('state.hp'),{x,dir,floorY}=e;
+    assert.ok(e.attackHitPending&&e.animState==='attack',type+' starts windup');
+    const hitAt=run('(monsterAnimations[enemies[0].monsterId]||defaultMonsterAnimation).hitAt');
+    const windup=e.attackDuration*hitAt;
+    assert.ok(windup+1e-6>=(type==='boss'?.88:type==='elite'?.56:.4));
+    if(e.maxPoise){
+      run('damageEnemy(enemies[0],1,90)');
+      assert.ok(e.attackHitPending&&run('enemyArtFrame(enemies[0],monsterAnimations[enemies[0].monsterId]||defaultMonsterAnimation).row===2'));
+    }
+    if(dodge)run('player.laneOffset=GROUND_LANE_MAX');
+    advance(Math.floor(windup*60)-1);
+    assert.ok(e.attackHitPending&&e.x===x&&e.floorY===floorY&&e.dir===dir,type+' locked warning');
+    assert.ok(run('state.hp')===hp&&!e.debuffIndex,type+' no early damage or curse');
+    advance(2);
+    assert.ok(!e.attackHitPending&&run('enemyArtFrame(enemies[0],monsterAnimations[enemies[0].monsterId]||defaultMonsterAnimation).frame===2'),type+' contact frame');
+    assert.equal(run('state.hp')<hp,!dodge,type+' hit only inside warning');
+    assert.equal(e.debuffIndex,type==='boss'&&!dodge?1:0,type+' curse respects dodge');
+  }
+  console.log('Checked all map profiles, warning locks, contact frames and lane dodges');
 }
 
 async function main() {
@@ -470,5 +513,6 @@ async function main() {
     assert.equal(run('enemyTrailHp(enemies[0])'),e.hp);
   }
   console.log('Checked damage trails and uninterrupted poise recovery');
+  checkEnemyActions();
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
