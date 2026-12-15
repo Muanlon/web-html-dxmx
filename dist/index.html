@@ -16,7 +16,7 @@
     if(new URLSearchParams(location.search).has('play')||matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.documentElement.classList.add('game-only');
   </script>
   <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=116">
+  <link rel="stylesheet" href="style.css?v=117">
 </head>
 <body>
   <main class="shell">
@@ -29,7 +29,7 @@
       <div class="hud">
         <div class="bars">
           <div class="player-summary">
-            <div class="player-avatar-frame"><img src="assets/hud-player-portrait-ink-v2.fine.webp" alt="角色头像"></div>
+            <button type="button" class="player-avatar-frame" data-panel="characterDetails" aria-label="查看角色详细属性" aria-haspopup="dialog" title="查看角色详细属性"><img src="assets/hud-player-portrait-ink-v2.fine.webp" alt=""></button>
             <div class="player-summary-copy"><b id="hudPlayerName">地心旅人</b><span>Lv.<strong id="levelText">1</strong></span></div>
           </div>
           <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
@@ -180,6 +180,6 @@
     }
   </script>
   <script src="audio.js?v=41"></script>
-  <script src="game.js?v=212"></script>
+  <script src="game.js?v=213"></script>
 </body>
 </html>
