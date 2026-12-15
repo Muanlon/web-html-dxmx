@@ -1,0 +1,13 @@
+{
+  "name": "Dayless · 无昼前哨",
+  "short_name": "Dayless",
+  "start_url": "./?play=1",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#17231f",
+  "background_color": "#171a17",
+  "icons": [
+    { "src": "assets/hud-player-portrait-ink-v2.png", "sizes": "1254x1254", "type": "image/png" }
+  ]
+}
