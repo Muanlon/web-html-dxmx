@@ -456,7 +456,9 @@
   };
   let CAMP_STONE_X=BASE_W/2,CAMP_STONE_Y=GROUND,CAMP_STONE_SCALE=1;
   const campNpcs=[{id:'guide',x:120,y:402,scale:1,name:'向导 · 莉亚',panel:'missions',color:'#6d9c78'},{id:'merchant',x:235,y:320,scale:1,name:'补给官 · 诺拉',panel:'shop',color:'#c89a43'},{id:'smith',x:640,y:290,scale:1,name:'锻造师 · 布隆',panel:'forge',color:'#b86443'},{id:'hunter',x:345,y:390,scale:1,name:'猎魔人 · 维克',panel:'hunter',color:'#a44747'},{id:'warehouse',x:800,y:350,scale:1,name:'仓管员 · 罗德',panel:'warehouse',color:'#9f8255'}];
-  if(state.campEdit){const edit=state.campEdit;if(Array.isArray(edit.platforms)&&edit.platforms.length===zonePlatforms.camp.length-1)edit.platforms.forEach((saved,index)=>Object.assign(zonePlatforms.camp[index+1],saved));if(edit.npcs)campNpcs.forEach(npc=>{const saved=edit.npcs[npc.id];if(saved){npc.x=Number(saved.x)||npc.x;npc.y=Number(saved.y)||npc.y;npc.scale=clamp(Number(saved.scale)||1,.5,1.5);}});if(Number.isFinite(edit.stoneX))CAMP_STONE_X=edit.stoneX;if(Number.isFinite(edit.stoneY))CAMP_STONE_Y=edit.stoneY;CAMP_STONE_SCALE=clamp(Number(edit.stoneScale)||1,.5,3);}
+  function applyCampEdit(){
+    if(state.campEdit){const edit=state.campEdit;if(Array.isArray(edit.platforms)&&edit.platforms.length===zonePlatforms.camp.length-1)edit.platforms.forEach((saved,index)=>Object.assign(zonePlatforms.camp[index+1],saved));if(edit.npcs)campNpcs.forEach(npc=>{const saved=edit.npcs[npc.id];if(saved){npc.x=Number(saved.x)||npc.x;npc.y=Number(saved.y)||npc.y;npc.scale=clamp(Number(saved.scale)||1,.5,1.5);}});if(Number.isFinite(edit.stoneX))CAMP_STONE_X=edit.stoneX;if(Number.isFinite(edit.stoneY))CAMP_STONE_Y=edit.stoneY;CAMP_STONE_SCALE=clamp(Number(edit.stoneScale)||1,.5,3);}
+  }
   function saveCampEdit(message='营地修改已自动保存'){if(state.zone!=='camp')return;state.campEdit={platforms:zonePlatforms.camp.slice(1).map(({x,y,w,editorBaseW})=>({x,y,w,editorBaseW})),npcs:Object.fromEntries(campNpcs.map(npc=>[npc.id,{x:npc.x,y:npc.y,scale:npc.scale||1}])),stoneX:CAMP_STONE_X,stoneY:CAMP_STONE_Y,stoneScale:CAMP_STONE_SCALE};save(false);miniMapDue=true;const status=$('#debugStatus');if(status)status.textContent=`${message} · ${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;}
   const campNpcIdleAnimations={
     guide:{duration:9,sequence:[0,0,1,2,3,4,4,4,4,4,5,5,5,5,5,6,7,0]},
@@ -2517,7 +2519,92 @@
     ctx.restore();
   }
 
-  function frame(t){requestAnimationFrame(frame);if(document.hidden){last=t;return;}const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!running){if(t-idleDrawAt>=125){miniMapDue=true;draw();idleDrawAt=t;}return;}if(!mapEditor.enabled){const pause=Math.min(hitStop,dt);hitStop-=pause;update(dt-pause,dt);}draw();}
+  const title=$('#startScreen'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const menuAt=3.55,openingArt=[art.campBackground,art.hero,art.checkpointInactive,art.checkpointActive];
+  let openingTime=reduceMotion?menuAt:0;
+  // Keep the prologue independent of the saved weapon, zone and simulation clock.
+  function drawOpening(t){
+    const phase=(start,duration)=>clamp((t-start)/duration,0,1);
+    const run=phase(0,1.24),shot=phase(1.54,.48),burst=phase(2.02,.72),light=phase(2.02,.42);
+    const pan=1-phase(0,2.9),zoom=1+.32*pan*pan,span=Math.min(288,W*.315);
+    const x=W/2-span-(1-run)*(W/2-span-26),stone=W/2+span,floor=446,rune=floor-88;
+    ctx.save();
+    ctx.translate(W/2,350);ctx.scale(zoom,zoom);ctx.translate(-W/2,-350);
+    ctx.fillStyle='#161019';ctx.fillRect(0,0,W,H);
+    const camp=art.campBackground;
+    if(camp.naturalWidth){
+      const scale=Math.max(W/camp.naturalWidth,H/camp.naturalHeight);
+      const w=camp.naturalWidth*scale,h=camp.naturalHeight*scale,left=(W-w)/2,top=(H-h)*.65;
+      ctx.globalAlpha=(.38+.45*light)*(.48+.52*phase(0,.65));
+      ctx.drawImage(camp,left,top,w,h);ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(12,16,29,'+(.48-.32*light)+')';ctx.fillRect(0,0,W,H);
+      for(const [u,v] of [[.269,.177],[.409,.141],[.49,.092],[.64,.125],[.709,.123],[.744,.458],[.12,.415]]){
+        fxHalo(left+w*u,top+h*v,65,'#ff9433',(.1+.46*light)*(.9+.1*Math.sin(t*5+u*27)));
+      }
+    }
+    drawGroundShadow(W/2,223,375,264,.74*light);
+    drawGroundShadow(stone,floor,78,13,.76);
+    const slab=light?art.checkpointActive:art.checkpointInactive;
+    if(slab.naturalWidth)ctx.drawImage(slab,stone-62,floor-169,124,186);
+    fxHalo(stone,rune,91,'#ffad3a',light*(.48+.09*Math.sin(t*3)));
+    fxHalo(stone,rune,22,'#ffdf7a',light*.75);
+    drawGroundShadow(x,floor,62,10,.75);
+    const row=run<1?1:t<1.86?2:0;
+    const frame=row===1?Math.floor(t*11)%4:row===2?(shot?3:2):Math.floor(t*3)%4;
+    const feet=row===1&&frame===1?.898:.95;
+    const hero=art.hero,cell=hero.naturalWidth/4;
+    if(cell)ctx.drawImage(hero,frame*cell,row*cell,cell,cell,x-91,floor-182*feet,182,182);
+
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    if(row===2&&!shot){
+      const charge=phase(1.24,.3);
+      fxHalo(x-25,floor-168,54,'#ffb04e',charge);fxSpark(x-25,floor-168,26*charge,'#fff0ac',charge);
+    }
+    if(shot>0&&shot<1){
+      const px=x+80+(stone-x-80)*shot,py=rune+56*(1-shot)-41*Math.sin(shot*Math.PI);
+      fxBeam(x+80,floor-32,px,py,-62*shot,10,'#ffa22a',1-shot*.8);
+      fxBeam(x-25,floor-168,x+80,floor-32,-122,20,'#ffab2c',1-phase(1.54,.23));
+      fxBeam(px-23,py-62,px-34,py+60,-72,15,'#ffc04d',1);
+      fxHalo(px,py,62,'#ffae46',.86);fxSpark(px,py,27,'#ffffcc',1);
+    }
+    if(burst>0&&burst<1){
+      const spread=burst*(2-burst);
+      fxHalo(stone,rune,210,'#ffda71',1-burst);
+      fxRing(stone,rune,spread*185,spread*185,'#ffdb72',1-burst,3-2*burst);
+      ctx.save();ctx.translate(stone,rune);fxShards(burst,235,'#ffc460',1-burst,24);ctx.restore();
+    }
+    const rise=phase(2.06,.64);
+    if(rise>0&&rise<1){
+      const px=stone-span*rise*rise,py=rune-202*rise;
+      fxBeam(stone,rune,px,py,98*rise,9,'#98ffdd',1-rise*.7);
+      fxHalo(px,py,65,'#8cffe3',.84);fxSpark(px,py,24,'#edffed',1);
+    }
+    const reveal=phase(2.59,.82);
+    fxHalo(W/2,145,280,'#ffe298',Math.sin(reveal*Math.PI)*.74,96);
+    for(let i=0;i<52;i++){
+      const a=(t*(.064+i%5*.011)+i*.618)%1;
+      const px=(i*173.7)%W+12*Math.sin(t+i),py=490-a*449;
+      fxSpark(px,py,1.5+i%5,i%4?'#ffc367':'#9be7e1',Math.sin(a*Math.PI)*.78);
+    }
+    ctx.restore();ctx.restore();
+    if(t>=2.62)title.classList.add('awake');
+    if(t>=menuAt)title.classList.add('ready');
+  }
+  function frame(t){
+    requestAnimationFrame(frame);
+    if(document.hidden){last=t;return;}
+    const elapsed=(t-last)/1000;last=t;
+    if(!running){
+      if(title.classList.contains('exited')||(handheld&&W<H))return;
+      if(openingTime<menuAt&&t<2500&&!openingArt.every(img=>img.complete))return;
+      if(!reduceMotion)openingTime+=Math.min(.1,elapsed);
+      if(t-idleDrawAt>=(openingTime<menuAt?30:80)){drawOpening(openingTime);idleDrawAt=t;}
+      return;
+    }
+    const dt=Math.min(.033,elapsed);
+    if(!mapEditor.enabled){const pause=Math.min(hitStop,dt);hitStop-=pause;update(dt-pause,dt);}
+    draw();
+  }
 
   const visualIcon=(glyph,color='#44c98a')=>`<span class="visual-icon" style="--icon:${color}">${glyph}</span>`;
   const codexCardArt=(name)=>{const monster=Object.values(chapterOneMonsters).find(item=>item.name===name);if(monster)return monsterAnimationSources[monster.id];if(name==='菌脉异变体')return monsterAnimationSources['dayless-rootdigger'];if(name==='失序菌脉母巢')return 'assets/boss-mycelial-broodnest-anim-ink-v3.fine.webp';return'';};
@@ -2840,7 +2927,7 @@
   const canFullscreen=()=>root.requestFullscreen?document.fullscreenEnabled!==false:root.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false;
   const launchTip=/iPhone|iPad|iPod/.test(navigator.userAgent)
     ?'用 Safari 打开，点「分享」→「添加到主屏幕」，再从主屏幕启动。'
-    :'用系统浏览器打开，点「开始探索」或从主屏幕启动。';
+    :'用系统浏览器打开，点「开始游戏」或从主屏幕启动。';
   let fullscreenDenied=false;
   function fullscreenPanel(){
     if(fullscreen()||(!handheld&&!canFullscreen()))return '';
@@ -2861,17 +2948,39 @@
       try{await window.screen?.orientation?.lock?.('landscape');}catch{/* Rotation is controlled by the device. */}
     }
   }
-  if(handheld){
-    const tip=fullscreen()?'横屏模式':canFullscreen()?'点击「开始探索」进入全屏，退出后可在设置中恢复。':launchTip;
-    $('#screenTip').textContent=tip;
-    if(!canFullscreen()&&!fullscreen())$('.rotate-device small').textContent=launchTip;
+  if(handheld&&!canFullscreen()&&!fullscreen())$('.rotate-device small').textContent=launchTip;
+  function skipOpening(){
+    title.classList.remove('exited');
+    openingTime=menuAt;
+    drawOpening(openingTime);
   }
+  title.addEventListener('click',event=>{
+    if(!event.target.closest('button,dialog')&&(!title.classList.contains('ready')||title.classList.contains('exited')))skipOpening();
+  });
+  addEventListener('keydown',event=>{
+    if(running||event.repeat||!['Space','Enter','Escape'].includes(event.code))return;
+    if(!title.classList.contains('ready')||title.classList.contains('exited')){
+      event.preventDefault();skipOpening();
+    }
+  });
   $('#startBtn').onclick=()=>{
-    if(handheld){enterFullscreen();syncViewport();}
-    audio.unlock();$('#startScreen').classList.add('hidden');running=true;
+    if(handheld)enterFullscreen();
+    audio.unlock();title.classList.add('hidden');gameWrap.classList.remove('opening');
+    applyCampEdit();syncViewport();running=true;
     enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?'checkpoint':110);
   };
-  $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
+  const eraseDialog=$('#eraseDialog');
+  $('#resetBtn').onclick=()=>eraseDialog.showModal();
+  $('#cancelErase').onclick=()=>eraseDialog.close();
+  $('#confirmErase').onclick=()=>{
+    localStorage.removeItem(SAVE_KEY);localStorage.removeItem(LEGACY_SAVE_KEY);
+    state=fresh();syncHud();eraseDialog.close();
+    $('#titleNotice').textContent='本机存档已清除';
+  };
+  $('#exitBtn').onclick=()=>{
+    title.classList.add('exited');
+    if(window.opener||history.length===1)window.close();
+  };
   $('#autoBtn').onclick=()=>{clickMoveTarget=null;if(!state.auto){clearControls();player.jumpBuffer=0;state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
   $('#channelSwitch').onclick=switchChannel;
   $$('[data-editor-add]').forEach(button=>button.onclick=()=>addEditorResource(button.dataset.editorAdd));
@@ -2987,6 +3096,6 @@
   $$('.item-dock [data-quick-slot]').forEach(b=>b.onclick=()=>useQuickItem(+b.dataset.quickSlot));
   addEventListener('keydown',(e)=>{if(e.key==='Escape'&&e.code!=='Escape'&&$('#panel').open){e.preventDefault();e.stopImmediatePropagation();closePanelStep();}},true);
   addEventListener('keydown',(e)=>{if(pendingBinding){e.preventDefault();if(e.code==='Escape'){pendingBinding=null;notify('已取消按键设置');openPanel('settings');return;}if(['MetaLeft','MetaRight'].includes(e.code)){notify('Windows / Command 键由系统占用，无法可靠绑定');return;}const conflict=Object.entries(state.keyBindings).find(([action,code])=>action!==pendingBinding&&code===e.code);if(conflict){notify(`按键 ${keyName(e.code)} 已用于 ${keyBindingDefs.find(item=>item[0]===conflict[0])?.[1]}`);return;}state.keyBindings[pendingBinding]=e.code;pendingBinding=null;keys={};save(false);syncHud();notify(`按键设置完成 · ${keyName(e.code)}`);openPanel('settings');return;}if(e.code==='Escape'&&$('#panel').open){e.preventDefault();closePanelStep();return;}if(!running||$('#panel').open||e.target.matches('input,textarea'))return;if(Object.values(state.keyBindings).includes(e.code)||['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(mapEditor.enabled){const selected=mapEditor.selection,resource=selected&&['decor','detail'].includes(selected.kind),delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(resource&&delta){const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2;item.platformId=-1;item.x=clamp(item.x+delta[0],half,zoneWidth-half);item.y=item.kind==='vine'?clamp(item.y+delta[1],0,zoneHeight-item.size):clamp(item.y+delta[1],item.size,zoneHeight);mapEditor.nudgeDirty=true;miniMapDue=true;$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · 方向键每次移动 1 像素`;return;}const step=e.shiftKey?240:100;if(['KeyA','ArrowLeft'].includes(e.code))camera=clamp(camera-step,0,Math.max(0,zoneWidth-W));if(['KeyD','ArrowRight'].includes(e.code))camera=clamp(camera+step,0,Math.max(0,zoneWidth-W));if(['KeyW','ArrowUp'].includes(e.code))cameraY=clamp(cameraY-step,0,Math.max(0,zoneHeight-H));if(['KeyS','ArrowDown'].includes(e.code))cameraY=clamp(cameraY+step,0,Math.max(0,zoneHeight-H));miniMapDue=true;return;}if(e.repeat)return;keys[e.code]=true;if(e.code===state.keyBindings.attack)pressAction('attack');if(e.code===state.keyBindings.dodge)pressAction('dash');if(e.code===state.keyBindings.buff)pressAction('buff');if(e.code===state.keyBindings.switchWeapon){const ids=Object.keys(weaponData);selectWeapon(ids[(ids.indexOf(state.weapon)+1)%ids.length]);}for(let i=1;i<=5;i++)if(e.code===state.keyBindings[`skill${i}`])pressAction(i-1);for(let i=1;i<=3;i++)if(e.code===state.keyBindings[`item${i}`])useQuickItem(i-1);if(e.code===state.keyBindings.interact)interact();});
-  addEventListener('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>save(false));
+  addEventListener('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>{if(running)save(false);});
   addChatMessage('system','系统频道已连接 · 战斗记录将在这里显示','alert');renderChat();syncHud();syncViewport();requestAnimationFrame(frame);
 })();

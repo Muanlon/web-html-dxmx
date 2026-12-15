@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 314">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff8cf"/><stop offset=".45" stop-color="#ffe29a"/>
+      <stop offset=".76" stop-color="#f8b554"/><stop offset="1" stop-color="#d7782c"/>
+    </linearGradient>
+    <radialGradient id="eclipse">
+      <stop stop-color="#151717" stop-opacity=".3"/><stop offset=".88" stop-color="#302320" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#c88338" stop-opacity=".5"/>
+    </radialGradient>
+    <path id="star" d="M0-17 2.8-3 12 0 2.8 3 0 17-2.8 3-12 0-2.8-3Z"/>
+    <g id="orbit" fill="none" stroke="#ffcb73">
+      <path d="M270 39A118 118 0 0 0 210 230M205 70A126 126 0 0 0 177 180M188 205Q204 247 257 267" stroke-width="1.6"/>
+      <path d="M270 39 211 23 218 32 190 27 205 36 184 37Q237 41 272 53M197 78 171 52 205 70M103 158 26 171 90 166 76 174 134 158M187 282 71 275 180 274" fill="url(#gold)" stroke="none"/>
+      <path d="M261 31 254 8M201 64 192 51M159 132 139 129M225 52 201 11M161 112 116 98M100 278H52"/>
+      <g fill="#fff0b6" stroke="none">
+        <use href="#star" transform="translate(92 111) scale(.65)"/><use href="#star" transform="translate(87 219) scale(.45)"/>
+        <use href="#star" transform="translate(177 278) scale(.48)"/><use href="#star" transform="translate(235 36) scale(.44)"/>
+      </g>
+    </g>
+    <!-- Brush-cut title, drawn as paths so both glyphs have the same face on every device. -->
+    <g id="name" fill-rule="evenodd">
+      <path d="M128 87Q189 88 245 74L265 84 253 94Q189 98 142 107L147 101 136 103Z"/>
+      <path d="M99 137Q178 134 263 116L284 127 272 134 277 136Q172 142 115 157L120 150 109 153Z"/>
+      <path d="M198 91 227 94C212 160 186 207 104 241L126 223 115 226C164 192 192 151 198 91Z"/>
+      <path d="M202 139 225 136C211 186 207 204 227 205L254 202 276 159 274 193 284 203 278 218Q239 233 205 225C174 218 189 180 202 139Z"/>
+      <path d="M328 81 356 86 451 75 470 89 455 116 461 122 353 130C344 171 323 197 288 214L304 194 296 198C327 160 334 115 328 81ZM355 99 354 115 437 108 442 91Z"/>
+      <path d="M421 121 442 118Q467 155 522 169L499 173 510 180 477 178Q446 163 421 121Z"/>
+      <path d="M351 149 371 152 430 145 450 155 443 210 416 210 362 216 350 220ZM373 164 373 177 425 172 426 159ZM373 188 372 201 424 197 424 184Z"/>
+      <path d="M309 228Q392 222 471 216L500 234 465 231 473 235Q389 230 324 245Z"/>
+    </g>
+  </defs>
+  <circle cx="300" cy="154" r="118" fill="url(#eclipse)"/>
+  <use href="#orbit"/><use href="#orbit" transform="translate(600 0) scale(-1 1)"/>
+  <path d="M300 4 322 39 300 82 278 39Z" fill="#3c261d" stroke="#fcc369" stroke-width="2"/>
+  <path d="M300 14 315 39 300 69 285 39Z" fill="#92e0cf"/>
+  <path d="M300 14 300 38 285 39Z" fill="#fff9d6"/><path d="M300 69V38L315 39Z" fill="#367673"/>
+  <use href="#star" x="300" y="39" fill="#fffedd"/>
+  <g stroke-linejoin="round">
+    <use href="#name" y="5" stroke="#190f0e" stroke-width="13"/>
+    <use href="#name" y="4" stroke="#b97432" stroke-width="8"/>
+    <use href="#name" stroke="#301913" stroke-width="7"/>
+    <use href="#name" fill="url(#gold)" stroke="#ffe5a3" stroke-width="1.5"/>
+  </g>
+  <path d="M116 142 201 132 131 145ZM340 90 352 94 340 130ZM213 222 265 210 252 217ZM336 232 469 223 386 226Z" fill="#fff6c1" opacity=".75"/>
+  <g fill="#ffefb0"><use href="#star" transform="translate(247 77) scale(.8)"/><use href="#star" transform="translate(435 214) scale(.65)"/></g>
+  <text x="304" y="288" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="bold" letter-spacing="9" fill="#ffe6a9" stroke="#2b1713" stroke-width="5" paint-order="stroke">DAYLESS</text>
+</svg>
