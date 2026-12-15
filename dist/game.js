@@ -751,8 +751,8 @@
     const stats={mush:[42,7,30,36],moth:[34,6,32,28],elite:[620,22,96,128],boss:[420,10,112,116]}[type];
     const foothold=platforms()[platformId]||platforms()[0];x=clamp(x,foothold.x+18,foothold.x+foothold.w-stats[2]-18);
     const edgeMin=foothold.x+12,edgeMax=foothold.x+foothold.w-stats[2]-12,wideGround=foothold.kind==='ground'&&state.zone==='forest'&&Math.random()<.28,groundRadius=220+Math.random()*850,minX=foothold.kind==='ground'?(wideGround?edgeMin:Math.max(edgeMin,x-groundRadius)):edgeMin,maxX=foothold.kind==='ground'?(wideGround?edgeMax:Math.min(edgeMax,x+groundRadius)):edgeMax,depth=state.zone==='forest'?Math.floor(Math.max(0,x)/800):state.zone==='boss'?5:0,rank=type==='elite'||type==='boss'?3:type==='moth'?1:0,variance=Math.floor(Math.random()*3)-1,map=state.zone==='forest'?activeFieldMap():null,baseLevel=state.zone==='boss'?25+state.activeBossChapter*30:map?(type==='elite'?map.maxLevel+5:map.minLevel+depth+rank):state.level+depth+rank,level=clamp(baseLevel+variance,map?map.minLevel:1,map&&type!=='elite'?map.maxLevel:200),hp=Math.round(stats[0]*(1+(level-1)*.11)*(type==='elite'||type==='boss'?10:1)),damage=Math.max(1,Math.round(stats[1]*(1+(level-1)*.05))),baseXp={mush:12,moth:13,elite:55,boss:130}[type],xpReward=Math.round(baseXp*(1+(level-1)*.07));
-    const maxPoise=type==='elite'?Math.round(90+(level-1)*3):0,laneOffset=(state.zone==='forest'||state.zone==='boss')&&foothold.kind==='ground'?GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN):0,floorY=actorFloorY(foothold,laneOffset);
-    return {x,y:type==='moth'?floorY-92:floorY-stats[3],floorY,laneOffset,platformId,minX,maxX,homeX:x,patrolTargetX:minX+Math.random()*Math.max(1,maxX-minX),patrolTargetLane:GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN),patrolPause:Math.random()*.8,widePatrol:wideGround,w:stats[2],h:stats[3],level,xpReward,hp,maxHp:hp,damage,type,vx:0,dir:-1,hit:0,hitDuration:.32,stun:0,slow:0,vulnerable:0,healthLayer:type==='elite'||type==='boss'?3:1,layerFade:[0,0,0],maxPoise,poise:maxPoise,dead:false,phase:Math.random()*6,soundStep:Math.random(),attackCd:.4+Math.random(),debuffCd:type==='boss'?4:0,debuffIndex:0,attackTime:0,attackDuration:.48,attackHitPending:false,animState:'idle',animStateTime:0,animTime:Math.random()};
+    const maxPoise=type==='elite'||type==='boss'?Math.round(90+(level-1)*3):0,laneOffset=(state.zone==='forest'||state.zone==='boss')&&foothold.kind==='ground'?GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN):0,floorY=actorFloorY(foothold,laneOffset);
+    return {x,y:type==='moth'?floorY-92:floorY-stats[3],floorY,laneOffset,platformId,minX,maxX,homeX:x,patrolTargetX:minX+Math.random()*Math.max(1,maxX-minX),patrolTargetLane:GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN),patrolPause:Math.random()*.8,widePatrol:wideGround,w:stats[2],h:stats[3],level,xpReward,hp,maxHp:hp,damage,type,vx:0,dir:-1,hit:0,hitDuration:.32,stun:0,slow:0,hpLosses:[],healthLayer:maxPoise?3:1,poiseBroken:false,maxPoise,poise:maxPoise,dead:false,phase:Math.random()*6,soundStep:Math.random(),attackCd:.4+Math.random(),debuffCd:type==='boss'?4:0,debuffIndex:0,attackTime:0,attackDuration:.48,attackHitPending:false,animState:'idle',animStateTime:0,animTime:Math.random()};
   }
   function enemyPatrolBounds(enemy){const platform=checkpointSurface(),safe={left:platform.x-90,right:platform.x+platform.w+90};let min=enemy.minX,max=enemy.maxX;const center=enemy.x+enemy.w/2;if(center<checkpointX())max=Math.min(max,safe.left-enemy.w);else min=Math.max(min,safe.right);if(max<min){const edge=clamp(center<checkpointX()?safe.left-enemy.w:safe.right,enemy.minX,enemy.maxX);min=max=edge;}return{min,max};}
   function chooseEnemyPatrolTarget(enemy){const {min,max}=enemyPatrolBounds(enemy);enemy.patrolTargetX=min+Math.random()*Math.max(0,max-min);enemy.patrolTargetLane=GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN);enemy.patrolPause=.25+Math.random()*1.1;}
@@ -775,14 +775,23 @@
     impactAge=0;impactForce=force;impactDir=dir;
     shake=Math.max(shake,force*force*2.6);
   }
+  // Each hit holds its own white segment for 0.12s, then drains over 0.2s.
+  function enemyTrailHp(e){
+    let hp=e.hp;
+    for(const loss of e.hpLosses)hp+=loss.amount*Math.min(1,loss.time/.2);
+    return hp;
+  }
   function damageEnemy(e,amount,knock=0,critical=false,weight=1){
     if(e.dead)return false;
-    player.lastCombatAt=Date.now();e.hpBeforeHit=e.hp;e.hp-=amount;
+    player.lastCombatAt=Date.now();
+    e.hpLosses.push({amount:Math.min(e.hp,amount),time:.32});
+    e.hp=Math.max(0,e.hp-amount);
+    if(e.maxPoise)uiTick=0;
     e.hit=e.hitDuration||.32;e.hitDir=Math.sign(knock)||player.dir;e.hitWeight=weight;
-    e.animState='hit';e.animStateTime=0;e.attackHitPending=false;e.attackTime=0;e.vx=knock;
+    e.animState='hit';e.animStateTime=0;e.attackHitPending=false;e.attackTime=0;e.vx=e.poiseBroken?0:knock;
     if(isWorldVisible(e.x,e.y,e.w,e.h,0))hitImpulse(e.hitDir,weight);
     soundAt('enemyHit',e.x+e.w/2,e.type,e.type==='boss'||e.type==='elite'?1:.72,{weapon:state.weapon,critical,weight});
-    if((e.type==='elite'||e.type==='boss')&&e.hp>0){const nextLayer=Math.max(1,Math.ceil(e.hp/e.maxHp*3));if(nextLayer<e.healthLayer){for(let layer=nextLayer;layer<e.healthLayer;layer++)e.layerFade[layer]=.8;e.healthLayer=nextLayer;shake=10;audio.sfx('break');effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:.7,maxLife:.7,color:'#b9bcc4'});notify(`${e.type==='boss'?'首领':'精英'}生命层破碎 · 剩余 ${nextLayer} 层`);}}
+    if((e.type==='elite'||e.type==='boss')&&e.hp>0){const nextLayer=Math.max(1,Math.ceil(e.hp/e.maxHp*3));if(nextLayer<e.healthLayer){e.healthLayer=nextLayer;shake=10;audio.sfx('break');effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:.7,maxLife:.7,color:'#b9bcc4'});notify(`${e.type==='boss'?'首领':'精英'}生命层破碎 · 剩余 ${nextLayer} 层`);}}
     if(e.hp<=0){
       e.dead=true;e.deathFade=(e.type==='boss'||e.type==='elite') ? .3 : .22;e.deathTime=(e.hitDuration||.32)+e.deathFade;e.deathDuration=e.deathTime;player.autoFailed.clear();player.autoTargetTime=0;if(state.weapon==='sword'&&talentRank('bloodRush')){player.dashCd=Math.max(0,player.dashCd-.12*talentRank('bloodRush'));shortenSkills(.08*talentRank('bloodRush'));}if(state.weapon==='staff'&&talentRank('seedDrain')){healStaff(Math.ceil(state.maxHp*.006*talentRank('seedDrain')));state.mp=Math.min(state.maxMp,state.mp+talentRank('seedDrain'));}soundAt('enemyDeath',e.x+e.w/2,e.type,1); const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss};if(state.codex[names[e.type]]!==undefined)state.codex[names[e.type]]=true;
       const reward={mush:[2,1,6],moth:[1,2,8],elite:[8,5,32],boss:[12,8,90]}[e.type],xpRate=mapXpMultiplier();state.iron+=reward[0];state.spore+=reward[1];const earnedXp=gainXp(e.xpReward,true);addChatMessage('system',`击败 Lv.${e.level} ${names[e.type]} · 获得 ${earnedXp} EXP${xpRate<1?` · 地图经验 ${Math.round(xpRate*100)}%`:''}`,'xp');advanceSupplyTask('kill');spawnSupplyDrop(e);spawnGold(e,reward[2]);spawnPotion(e);spawnGear(e);spawnMushroomCap(e);spawnVenom(e);
@@ -856,14 +865,36 @@
   const skillTargetCaps={sword:[3,5,6,4,12],staff:[2,4,6,8,12],bow:[4,3,8,5,12]};
   const attackGroup=(maxTargets)=>({maxTargets,targets:new Set()});
   function combatMods(kind){return ({cleave:{knock:85,stun:.25},wave:{knock:120,slow:.9},spin:{knock:55,stun:.7},dash:{knock:180,stun:.45},orbBig:{slow:1.5},rootBurst:{knock:35,stun:1.2},nova:{knock:95,slow:1.4},meteor:{knock:170,stun:1.1},pierce:{knock:125},powerArrow:{knock:230,stun:.55},rain:{slow:2,stun:.2}}[kind]||{});}
-  function poiseDamage(kind){const base=({cleave:15,wave:20,spin:25,dash:32,orbBig:24,rootBurst:38,nova:30,meteor:48,pierce:18,powerArrow:42,rain:22,starfallPulse:36}[kind]||7);return base*(state.weapon==='sword'?1+.12*talentRank('breaker'):1);}
-  function damageElitePoise(e,kind,critical=false){if(e.type!=='elite'||e.dead||e.vulnerable>0)return;const puncture=state.weapon==='bow'&&critical?1+.35*talentRank('puncture'):1;e.poise=Math.max(0,e.poise-poiseDamage(kind)*puncture);if(e.poise<=0){e.poise=e.maxPoise;e.stun=Math.max(e.stun,3);e.vulnerable=4;shake=14;audio.sfx('break');if(state.weapon==='sword'&&talentRank('domination')){state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.12));player.dashCd=0;}effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:1,maxLife:1,color:'#d8fff6'});burst(e.x+e.w/2,e.y+e.h/2,'#d8fff6',24);notify('精英硬直击破 · 进入虚弱 4 秒');}}
+  function poiseDamage(kind,elite){const base=({cleave:15,wave:20,spin:25,dash:32,orbBig:24,rootBurst:38,nova:30,meteor:48,pierce:18,powerArrow:42,rain:22,starfallPulse:36}[kind]||7);return base*(elite&&state.weapon==='sword'?1+.12*talentRank('breaker'):1);}
+  const POISE_BREAK_TIME=4,POISE_EMPTY_TIME=.4;
+  function damagePoise(e,kind,critical){
+    if(!e.maxPoise||e.dead||e.poiseBroken)return;
+    const elite=e.type==='elite',puncture=elite&&state.weapon==='bow'&&critical?1+.35*talentRank('puncture'):1;
+    e.poise=Math.max(0,e.poise-poiseDamage(kind,elite)*puncture);
+    if(e.poise>0)return;
+    e.poiseBroken=true;e.stun=POISE_BREAK_TIME;e.vx=0;e.laneMoving=false;
+    shake=14;audio.sfx('break');
+    if(elite&&state.weapon==='sword'&&talentRank('domination')){state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.12));player.dashCd=0;}
+    effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:1,maxLife:1,color:'#d8fff6'});
+    burst(e.x+e.w/2,e.y+e.h/2,'#d8fff6',24);
+    notify((elite?'精英硬直击破 · 进入虚弱 ':'首领硬直击破 · 僵直 ')+POISE_BREAK_TIME+' 秒');
+  }
+  function updateEnemyMeters(e,elapsed){
+    if(!e.hpLosses.length&&!e.poiseBroken)return;
+    for(let i=e.hpLosses.length-1;i>=0;i--)if((e.hpLosses[i].time-=elapsed)<=0)e.hpLosses.splice(i,1);
+    if(e.poiseBroken&&!e.dead){
+      e.stun=Math.max(0,e.stun-elapsed);
+      if(e.stun<1e-8){e.stun=0;e.poiseBroken=false;uiTick=0;}
+      e.poise=e.maxPoise*(1-Math.min(1,e.stun/(POISE_BREAK_TIME-POISE_EMPTY_TIME)));
+    }
+    if(e.maxPoise)renderEnemyBars(e);
+  }
   const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,meteor:1.38,jobBlade:1.32,powerArrow:1.21};
   function resolveAttackHit(a,e){
     a.hits.add(e);a.group.targets.add(e);
     if(state.auto&&e===player.autoTarget)player.autoTargetTime=0;
     const resist=e.type==='boss'?.45:e.type==='elite'?.65:1,critical=Math.random()<criticalChance()+(a.criticalBonus||0);
-    const vulnerable=e.type==='elite'&&e.vulnerable>0?1.5:1,rawDefense=(e.type==='boss'?.35:e.type==='elite'?.42:e.enraged?.78:1)*(e.damageTaken||1);
+    const vulnerable=e.type==='elite'&&e.poiseBroken?1.5:1,rawDefense=(e.type==='boss'?.35:e.type==='elite'?.42:e.enraged?.78:1)*(e.damageTaken||1);
     const armorPierce=state.weapon==='bow'&&critical?.04*talentRank('armorPierce'):0,defense=rawDefense+Math.max(0,1-rawDefense)*armorPierce;
     const ratio=e.hp/e.maxHp,controlled=e.stun>0||e.slow>0;
     let damage=a.damage*(critical?criticalMultiplier():1)*vulnerable*defense,knock=a.dir*(a.knock||13),stun=a.stun;
@@ -897,14 +928,15 @@
     const weight=clamp((hitWeights[a.kind]||1)+(critical?.32:0)+(e.hp<=dealt?.15:0)-(a.talentEcho?.2:0),.5,1.5);
     if(!damageEnemy(e,dealt,knock*resist,critical,weight))return;
     comboCount=comboTimer>0?Math.min(999,comboCount+1):1;comboTimer=1.65;
-    addDamageNumber(e.x+e.w/2,enemyBarY(e)+9,dealt,critical,false,e);damageElitePoise(e,a.kind,critical);
+    addDamageNumber(e.x+e.w/2,enemyBarY(e)+9,dealt,critical,false,e);damagePoise(e,a.kind,critical);
     if(state.weapon==='sword'){
       if(controlled&&talentRank('guard'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.35*talentRank('guard'));
       if(e.swordWounds&&talentRank('lifesteal'))state.hp=Math.min(state.maxHp,state.hp+Math.max(1,Math.round(dealt*.006*talentRank('lifesteal'))));
     }
     if(state.weapon==='staff'&&stun>0&&talentRank('frostArmor'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.4*talentRank('frostArmor'));
     if(state.weapon==='bow'&&critical)shortenSkills(.08*talentRank('mobileHunter')+.4*talentRank('endless'));
-    e.stun=Math.max(e.stun,stun*resist);e.slow=Math.max(e.slow,a.slow*resist);
+    if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist);
+    e.slow=Math.max(e.slow,a.slow*resist);
     const kind=state.weapon==='bow'?'impactPierce':state.weapon==='staff'?'impactMagic':'impactSlash';
     const x=e.x+e.w/2-a.dir*e.w*.18,y=e.y+e.h*.48;
     effects.push({weight,critical,attackKind:a.kind,skill:a.group.skill,x,y,dir:a.dir,kind,life:.34,maxLife:.34,color:a.color,
@@ -1185,6 +1217,19 @@
     doAttack();
   }
 
+  function renderEnemyBars(e){
+    const trail=enemyTrailHp(e);
+    $$('#'+e.type+'Bars span').forEach((row,index)=>{
+      const amount=clamp(e.hp/e.maxHp*3-index,0,1),end=clamp(trail/e.maxHp*3-index,0,1);
+      row.classList.toggle('waiting',index<e.healthLayer-1);
+      row.style.setProperty('--trail',(end>amount?end*100:0)+'%');
+      row.style.setProperty('--loss',(end-amount)*100+'%');
+      row.querySelector('i').style.width=amount*100+'%';
+    });
+    const poise=$('#'+e.type+'PoiseBar');
+    poise.classList.toggle('recovering',e.poiseBroken);
+    poise.style.width=(e.dead?0:100*e.poise/e.maxPoise)+'%';
+  }
   function updateRealtimeHud(){
     if($('#panel').open){
       const id=$('#panel').dataset.id;
@@ -1193,8 +1238,21 @@
     }
     renderBuffs();nearby='';if(state.zone==='camp'&&nearCampStone())nearby='使用出征石碑';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
     const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.textContent=`${matchMedia('(hover:none) and (pointer:coarse)').matches||innerWidth<=760?'点击互动':'按 E'} · ${nearby}`;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
-    const renderLayerBars=(selector,enemy)=>{$$(selector).forEach((row,index)=>{const amount=clamp(enemy.hp/enemy.maxHp*3-index,0,1),breaking=amount<=0&&enemy.layerFade[index]>0,active=index===Math.max(0,enemy.healthLayer-1);row.classList.toggle('active',active&&!breaking);row.classList.toggle('waiting',index<enemy.healthLayer-1);row.classList.toggle('breaking',breaking);row.classList.toggle('gone',amount<=0&&!breaking);row.querySelector('i').style.width=`${100*(amount>0?amount:breaking?1:0)}%`;});};
-    const boss=enemies.find(e=>e.type==='boss'&&!e.dead),elite=enemies.find(e=>e.type==='elite'&&!e.dead);$('#bossHud').classList.toggle('hidden',!boss);if(boss){$('#bossName').textContent=`Lv.${boss.level} · ${boss.displayName} · ${Math.ceil(boss.hp)} / ${boss.maxHp}`;renderLayerBars('#bossBars span',boss);}$('#eliteHud').classList.toggle('hidden',!elite);if(elite){$('#eliteName').textContent=`Lv.${elite.level} · ${elite.displayName||'菌脉异变体'} · ${Math.ceil(elite.hp)} / ${elite.maxHp}`;renderLayerBars('#eliteBars span',elite);$('#elitePoiseBar').style.width=`${100*elite.poise/elite.maxPoise}%`;$('#eliteDefenseIcon').classList.toggle('hidden',elite.vulnerable>0);$('#eliteWeakIcon').classList.toggle('hidden',elite.vulnerable<=0);$('#eliteStatus').textContent=elite.vulnerable>0?`硬直击破 · 受到伤害 +50% · ${elite.vulnerable.toFixed(1)} 秒`:`菌脉侵染 · 小怪伤害 +35% · 减伤 58%`;}
+    const boss=enemies.find(e=>e.type==='boss'&&(!e.dead||e.hpLosses.length));
+    const elite=enemies.find(e=>e.type==='elite'&&(!e.dead||e.hpLosses.length));
+    $('#bossHud').classList.toggle('hidden',!boss);
+    $('#eliteHud').classList.toggle('hidden',!elite);
+    if(boss){
+      $('#bossName').textContent=`Lv.${boss.level} · ${boss.displayName} · ${Math.ceil(boss.hp)} / ${boss.maxHp}`;
+      renderEnemyBars(boss);
+    }
+    if(elite){
+      $('#eliteName').textContent=`Lv.${elite.level} · ${elite.displayName||'菌脉异变体'} · ${Math.ceil(elite.hp)} / ${elite.maxHp}`;
+      renderEnemyBars(elite);
+      $('#eliteDefenseIcon').classList.toggle('hidden',elite.poiseBroken);
+      $('#eliteWeakIcon').classList.toggle('hidden',!elite.poiseBroken);
+      $('#eliteStatus').textContent=elite.poiseBroken?`硬直击破 · 受到伤害 +50% · ${elite.stun.toFixed(1)} 秒`:'菌脉侵染 · 小怪伤害 +35% · 减伤 58%';
+    }
     $$('.skill').forEach(b=>{const i=+b.dataset.skill,cover=b.querySelector('span');cover.style.height=`${100*player.skillCd[i]/skillCooldown(i)}%`;cover.textContent=player.skillCd[i]>0?`${Math.ceil(player.skillCd[i])}s`:'';});$$('#buffBtn span,[data-mobile-buff] span').forEach(cover=>{cover.style.height=`${100*player.buffCd/20}%`;cover.textContent=player.buffCd>0?`${Math.ceil(player.buffCd)}s`:'';});renderEliteTimer();renderChannelSwitch();
   }
 
@@ -1204,9 +1262,12 @@
     if(!controlLeft)return target;
     return clamp(target,player.x+player.w+controlRight-W,player.x-controlLeft);
   }
-  function update(dt){
-    uiTick-=dt;miniMapTick-=dt;if(miniMapTick<=0){miniMapTick=1/12;miniMapDue=true;}
+  function update(dt,elapsed=dt){
     if(!running)return;
+    // Recovery runs even during brief hit pauses, independently of attack frequency.
+    for(const e of enemies)updateEnemyMeters(e,elapsed);
+    if(dt<=0)return;
+    uiTick-=dt;miniMapTick-=dt;if(miniMapTick<=0){miniMapTick=1/12;miniMapDue=true;}
     if(!$('#panel').open){
       if(queuedAction&&actionCooldown(queuedAction.id)<=0){
         const id=queuedAction.id;queuedAction=null;pressAction(id);
@@ -1256,9 +1317,10 @@
     player.animTime+=dt;player.stepCd=Math.max(0,player.stepCd-dt);if(player.onGround&&(Math.abs(player.vx)>55||Math.abs(desiredLane)>.1)&&player.attackTime<=0&&player.stepCd<=0){audio.sfx('step',{volume:clamp(Math.max(Math.abs(player.vx)/240,Math.abs(desiredLane)*.65),.45,1)});player.stepCd=.28;}player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoJumpCd=Math.max(0,player.autoJumpCd-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.buffCd=Math.max(0,player.buffCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));updateSafeProtection();
     const eliteActive=enemies.some(e=>e.type==='elite'&&!e.dead),playerInsideSafe=insideTemporarySafeArea(),playerSafe=inTemporarySafeZone()||hasSafeExitProtection();
     enemies.forEach(e=>{
-      if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.vulnerable=Math.max(0,(e.vulnerable||0)-dt);e.layerFade=e.layerFade.map(v=>Math.max(0,v-dt));e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
+      if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
       if(e.falling){const previousEnemyBottom=e.y+e.h;e.vy=(e.vy||0)+900*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.45,dt);const landing=platforms().map((p,id)=>({p,id,floorY:actorFloorY(p,e.laneOffset||0)})).filter(({p,id,floorY})=>e.x+e.w*.72>p.x&&e.x+e.w*.28<p.x+p.w&&platformSurfaceSolid(id,e.x+e.w/2)&&previousEnemyBottom<=floorY+3&&e.y+e.h>=floorY).sort((a,b)=>a.floorY-b.floorY)[0];if(landing){e.platformId=landing.id;e.floorY=landing.floorY;e.y=e.floorY-e.h;e.vy=0;e.falling=false;e.minX=landing.p.x+12;e.maxX=landing.p.x+landing.p.w-e.w-12;chooseEnemyPatrolTarget(e);}else if(e.y>zoneHeight+80){const ground=platforms()[0];e.platformId=0;e.floorY=actorFloorY(ground,e.laneOffset||0);e.x=clamp(e.x,ground.x+18,ground.x+ground.w-e.w-18);e.y=e.floorY-e.h;e.vx=e.vy=0;e.falling=false;}return;}
       if(e.type!=='moth'&&!platformSurfaceSolid(e.platformId,e.x+e.w/2)){e.falling=true;e.vy=70;e.attackTime=0;e.attackHitPending=false;e.animState='hit';return;}
+      if(e.poiseBroken){e.animState='hit';return;}
       const safe=temporarySafeBounds(support?.y??e.floorY),wasLeft=!!safe&&e.x+e.w<=safe.left,wasRight=!!safe&&e.x>=safe.right,insideSafe=!!safe&&!wasLeft&&!wasRight,allowSafePursuit=playerInsideSafe&&!playerSafe&&Date.now()-player.lastCombatAt<5000,repelSafe=insideSafe&&!allowSafePursuit,safeEscapeDir=insideSafe?(e.x+e.w/2<checkpointX()?-1:1):0;if(playerSafe||repelSafe){e.attackTime=0;e.attackHitPending=false;}const d=player.x+player.w/2-(e.x+e.w/2),playerSupport=platforms()[player.platformId],playerFloor=playerSupport?actorFloorY(playerSupport,player.laneOffset):player.y+player.h,laneDelta=playerFloor-e.floorY,sameLayer=Math.abs(laneDelta)<=18,engaged=!playerSafe&&!repelSafe&&e.platformId===player.platformId&&Math.abs(d)<=140,near=engaged&&sameLayer&&Math.abs(d)<=100,speedScale=(e.slow>0?.45:1)*(e.enraged?1.15:1)*(e.speedMult||1);
       e.patrolPause=Math.max(0,(e.patrolPause||0)-dt);const patrolBounds=enemyPatrolBounds(e);if(e.patrolTargetX===undefined||e.patrolTargetX<patrolBounds.min||e.patrolTargetX>patrolBounds.max||Math.abs(e.patrolTargetX-e.x)<18){if(e.patrolPause<=0)chooseEnemyPatrolTarget(e);}const patrolDir=e.patrolPause>0?0:Math.sign(e.patrolTargetX-e.x),patrolLaneDir=Math.abs((e.patrolTargetLane||0)-e.laneOffset)>3?Math.sign((e.patrolTargetLane||0)-e.laneOffset):0,laneDir=engaged?Math.sign(laneDelta):patrolLaneDir;if(support?.kind==='ground'&&e.attackTime<=0&&e.stun<=0){const laneSpeed=(e.type==='boss'?38:e.type==='elite'?46:e.type==='moth'?64:54)*speedScale;e.laneOffset=clamp(e.laneOffset+laneDir*laneSpeed*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);e.floorY=actorFloorY(support,e.laneOffset);}
       if(!knockedBack&&e.attackTime<=0)e.dir=(repelSafe?safeEscapeDir:engaged?Math.sign(d):patrolDir)||e.dir;
@@ -2291,10 +2353,17 @@
     'dayless-echomoth':[0,-6,0],'dayless-crystalwarden':[0,-2,0]
   };
   function drawEnemyStatus(e){
-    if(e.dead)return;
+    if(e.dead&&!e.hpLosses.length)return;
     ctx.save();const cx=e.x+e.w/2;
-    const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.displayName||'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss},barW=e.type==='boss'?124:86,top=enemyBarY(e),showBar=e.type==='boss'||e===player.autoTarget||e.hit>0||e.attackTime>0||e.hp<e.maxHp||Math.abs(cx-(player.x+player.w/2))<240;if(e.type!=='elite'&&showBar){ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle='rgba(27,23,24,.76)';ctx.beginPath();ctx.roundRect(cx-barW/2,top-13,barW,12,4);ctx.fill();ctx.fillStyle=e.enraged?'#ff7868':e.stun>0?'#ffe56e':e.slow>0?'#7ddcff':e.type==='boss'?'#ffc0d1':'#e3f4e9';ctx.fillText(`Lv.${e.level} · ${names[e.type]}`,cx,top-4);ctx.fillStyle='rgba(29,22,23,.82)';ctx.fillRect(cx-barW/2,top,barW,7);const hpColor=e.type==='boss'?'#ff4d7e':e.enraged?'#ff594f':'#77e59c';if(e.hit>0&&e.hpBeforeHit>e.hp){ctx.fillStyle='#ffdc98';const trail=clamp(e.hit/(e.hitDuration||.32)*1.6,0,1);ctx.fillRect(cx-barW/2+1,top+1,(barW-2)*(e.hp+(e.hpBeforeHit-e.hp)*trail)/e.maxHp,5);}ctx.fillStyle=hpColor;ctx.shadowBlur=3;ctx.shadowColor=hpColor;ctx.fillRect(cx-barW/2+1,top+1,(barW-2)*(e.hp/e.maxHp),5);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.fillText(`${Math.max(0,Math.ceil(e.hp))}/${e.maxHp}`,cx,top+6);}
-    if(e.stun>0){ctx.fillStyle='#ffe66d';ctx.shadowBlur=8;ctx.shadowColor='#ffd84d';for(let i=0;i<3;i++){const a=e.animTime*4+i*Math.PI*2/3;ctx.beginPath();ctx.arc(cx+Math.cos(a)*22,top-19+Math.sin(a)*5,3,0,Math.PI*2);ctx.fill();}ctx.shadowBlur=0;}
+    const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.displayName||'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss},barW=e.type==='boss'?124:86,top=enemyBarY(e),showBar=e.type==='boss'||e===player.autoTarget||e.hit>0||e.attackTime>0||e.hp<e.maxHp||Math.abs(cx-(player.x+player.w/2))<240;if(e.type!=='elite'&&showBar){ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle='rgba(27,23,24,.76)';ctx.beginPath();ctx.roundRect(cx-barW/2,top-13,barW,12,4);ctx.fill();ctx.fillStyle=e.enraged?'#ff7868':e.stun>0?'#ffe56e':e.slow>0?'#7ddcff':e.type==='boss'?'#ffc0d1':'#e3f4e9';ctx.fillText(`Lv.${e.level} · ${names[e.type]}`,cx,top-4);ctx.fillStyle='rgba(29,22,23,.82)';ctx.fillRect(cx-barW/2,top,barW,7);const hpColor=e.type==='boss'?'#ff4d7e':e.enraged?'#ff594f':'#77e59c';ctx.fillStyle=hpColor;ctx.shadowBlur=3;ctx.shadowColor=hpColor;const hpWidth=(barW-2)*e.hp/e.maxHp;
+      ctx.fillRect(cx-barW/2+1,top+1,hpWidth,5);ctx.shadowBlur=0;ctx.fillStyle='#fff';
+      if(e.hpLosses.length){
+        // Anchor even a subpixel hit to the previous fill edge.
+        const end=(barW-2)*enemyTrailHp(e)/e.maxHp,start=Math.max(0,Math.min(hpWidth,end-1));
+        ctx.fillRect(cx-barW/2+1+start,top+1,end-start,5);
+      }
+      ctx.font='bold 7px sans-serif';ctx.fillText(`${Math.max(0,Math.ceil(e.hp))}/${e.maxHp}`,cx,top+6);}
+    if(!e.dead&&e.stun>0){ctx.fillStyle='#ffe66d';ctx.shadowBlur=8;ctx.shadowColor='#ffd84d';for(let i=0;i<3;i++){const a=e.animTime*4+i*Math.PI*2/3;ctx.beginPath();ctx.arc(cx+Math.cos(a)*22,top-19+Math.sin(a)*5,3,0,Math.PI*2);ctx.fill();}ctx.shadowBlur=0;}
     ctx.restore();
   }
   function drawEnemy(e){
@@ -2308,7 +2377,7 @@
       ctx.translate(e.hitDir*weight*kick*(e.dead?15:6),-weight*lift);
       ctx.rotate(e.hitDir*weight*kick*(e.dead?.28:.13));
     }
-    ctx.scale(e.dir*(e.artScale||1),e.artScale||1);ctx.shadowBlur=e.type==='boss'?14:e.type==='elite'?16:e.enraged?10:e.type==='moth'?5:3;ctx.shadowColor=e.type==='boss'?'#ff4a97':e.type==='elite'?(e.vulnerable>0?'#fff09a':'#ff642e'):e.enraged?'#ff3c32':e.type==='moth'?'#54e9ff':'#b676ff';const filters=[];if(!uniqueArt&&!animationArt&&e.hue)filters.push(`hue-rotate(${e.hue}deg)`);if(e.hit>0){const flash=clamp(1-((e.hitDuration||.32)-e.hit)/.09,0,1);if(flash)filters.push(`brightness(${1+flash*(state.effectLevel==='reduced'?.25:.65*(e.hitWeight||1))}) saturate(${1-.35*flash})`);}ctx.filter=filters.join(' ')||'none';
+    ctx.scale(e.dir*(e.artScale||1),e.artScale||1);ctx.shadowBlur=e.type==='boss'?14:e.type==='elite'?16:e.enraged?10:e.type==='moth'?5:3;ctx.shadowColor=e.type==='boss'?'#ff4a97':e.type==='elite'?(e.poiseBroken?'#fff09a':'#ff642e'):e.enraged?'#ff3c32':e.type==='moth'?'#54e9ff':'#b676ff';const filters=[];if(!uniqueArt&&!animationArt&&e.hue)filters.push(`hue-rotate(${e.hue}deg)`);if(e.hit>0){const flash=clamp(1-((e.hitDuration||.32)-e.hit)/.09,0,1);if(flash)filters.push(`brightness(${1+flash*(state.effectLevel==='reduced'?.25:.65*(e.hitWeight||1))}) saturate(${1-.35*flash})`);}ctx.filter=filters.join(' ')||'none';
     if(e.type==='boss'){
       ctx.scale(-1,1); // All broodnest frames face left.
       const image=bossAnimationArt();if(image.complete&&image.naturalWidth){const fw=image.naturalWidth/4,fh=image.naturalHeight/3;let row=0,frame=0;if(e.animState==='hit'){row=2;frame=Math.min(3,Math.floor(clamp(1-e.hit/(e.hitDuration||.32),0,.999)*4));}else if(e.animState==='attack'){row=1;frame=Math.min(3,Math.floor(clamp(1-e.attackTime/(e.attackDuration||.72),0,.999)*4));}else if(e.animState==='walk')frame=Math.floor(e.animStateTime/.22)%4;const ratio=fw/fh,h=158,w=h*ratio,footOffset=h*bossFootAnchors[row*4+frame];ctx.drawImage(image,frame*fw,row*fh,fw,fh,-w/2,-h+footOffset,w,h);}else{const fallback=bossArt();if(fallback.complete&&fallback.naturalWidth){const fw=fallback.naturalWidth/4,fh=fallback.naturalHeight/3,ratio=fw/fh,h=158,w=h*ratio;ctx.drawImage(fallback,0,0,fw,fh,-w/2,-h,w,h);}}
@@ -2334,7 +2403,7 @@
     ctx.restore();
   }
 
-  function frame(t){requestAnimationFrame(frame);if(document.hidden){last=t;return;}const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!running){if(t-idleDrawAt>=125){miniMapDue=true;draw();idleDrawAt=t;}return;}if(!mapEditor.enabled){const pause=Math.min(hitStop,dt);hitStop-=pause;if(dt>pause)update(dt-pause);}draw();}
+  function frame(t){requestAnimationFrame(frame);if(document.hidden){last=t;return;}const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!running){if(t-idleDrawAt>=125){miniMapDue=true;draw();idleDrawAt=t;}return;}if(!mapEditor.enabled){const pause=Math.min(hitStop,dt);hitStop-=pause;update(dt-pause,dt);}draw();}
 
   const visualIcon=(glyph,color='#44c98a')=>`<span class="visual-icon" style="--icon:${color}">${glyph}</span>`;
   const codexCardArt=(name)=>{const monster=Object.values(chapterOneMonsters).find(item=>item.name===name);if(monster)return monsterAnimationSources[monster.id];if(name==='菌脉异变体')return monsterAnimationSources['dayless-rootdigger'];if(name==='失序菌脉母巢')return 'assets/boss-mycelial-broodnest-anim-ink-v3.fine.webp';return'';};

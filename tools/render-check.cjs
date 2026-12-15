@@ -432,5 +432,43 @@ async function main() {
   auto.onclick();
   assert.ok(run("!state.auto && !gameWrap.classList.contains('auto-active')"),'restore manual controls');
   console.log('Checked mobile auto mode and input handoff');
+  run(`function meterHit(e){
+    resolveAttackHit({kind:'pierce',damage:24,dir:1,stun:2,slow:0,hits:new Set(),
+      group:{targets:new Set(),maxTargets:1},originX:player.x,y:player.y,h:20},e);
+  }`);
+  for(const type of ['boss','elite','mush','moth']){
+    run(`setupShot('bow',60);enemies=[makeEnemy(player.x+60,'${type}')]`);
+    const e=run('enemies[0]');
+    if(type==='boss'||type==='elite'){
+      assert.ok(e.maxPoise>0 && e.poise===e.maxPoise, type+' has full poise');
+      Object.assign(e,{poise:1,attackTime:.3,attackHitPending:true,debuffCd:0,laneOffset:0});
+      run('meterHit(enemies[0])');
+      const {hp,x}=e;
+      assert.ok(!e.poise && !e.attackHitPending && e.stun>0, type+' breaks and cancels attack');
+      advance(20);
+      assert.equal(e.poise,0,'brief empty hold');
+      advance(112);
+      assert.ok(Math.abs(e.poise/e.maxPoise-.5)<.001,'half recovered');
+      for(let i=0;i<18;i++){
+        run('meterHit(enemies[0]);update(0,1/60)');
+        advance(4);
+        assert.ok(e.x===x && !e.attackHitPending && !e.debuffIndex && e.stun>0 && e.poise<e.maxPoise,'inactive until full');
+        advance(1);
+        assert.ok(Math.abs(e.poise/e.maxPoise-(.5+(i+1)/36))<.001,'hits do not reset or delay recovery');
+      }
+      assert.ok(e.hp<hp && !e.stun && e.poise===e.maxPoise,'hurt during recovery and released at full poise');
+      run('meterHit(enemies[0])');
+      assert.ok(e.poise<e.maxPoise,'next hit removes poise again');
+    }else assert.equal(e.maxPoise,0);
+    advance(25);
+    const hp=e.hp;
+    run('damageEnemy(enemies[0],4);damageEnemy(enemies[0],5)');
+    assert.equal(run('enemyTrailHp(enemies[0])'),hp,'combined white trail');
+    advance(12);
+    assert.ok(run('enemyTrailHp(enemies[0])')>e.hp && run('enemyTrailHp(enemies[0])')<hp);
+    advance(15);
+    assert.equal(run('enemyTrailHp(enemies[0])'),e.hp);
+  }
+  console.log('Checked damage trails and uninterrupted poise recovery');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
