@@ -1,0 +1,414 @@
+// Runs the production Canvas game in isolation. No localStorage writes or browser needed.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { createCanvas:makeCanvas, loadImage, Path2D } = require('@napi-rs/canvas');
+const dist = path.resolve(__dirname, '../dist');
+const read = file => fs.readFileSync(path.join(dist, file), 'utf8');
+const game = read('game.js');
+const width = Number(process.env.TEST_WIDTH || 1920);
+const drawn = new Set();
+function createCanvas(w,h) {
+  const canvas=makeCanvas(w,h),ctx=canvas.getContext('2d'),paint=ctx.drawImage;
+  ctx.drawImage=function(image,...args){
+    // Check the two source-pixel axes after both atlas cropping and Canvas transforms.
+    const [sw,sh]=args.length===8?args.slice(2,4):[image.naturalWidth||image.width,image.naturalHeight||image.height];
+    const [dw,dh]=args.length===2?[sw,sh]:args.slice(-2);
+    const {a,b,c,d}=this.getTransform();
+    const sx=Math.hypot(a,b),sy=Math.hypot(c,d),x=sx*Math.abs(dw/sw),y=sy*Math.abs(dh/sh);
+    if(Math.abs(x-y)>1e-5*Math.max(x,y)||Math.abs(a*c+b*d)>1e-5*sx*sy){
+      const src=Object.keys(images).find(key=>images[key]===image)||'offscreen canvas';
+      assert.fail(`${src} distorted: ${sw}×${sh} to ${dw}×${dh}, pixel scales ${x} / ${y}`);
+    }
+    drawn.add(image);
+    return paint.call(this,image,...args);
+  };
+  return canvas;
+}
+const stage = createCanvas(1920, 1080);
+const elements = new Map([['#game',stage],['#miniMap',createCanvas(224,72)]]);
+const noop = () => {};
+function querySelector(selector) {
+  if (!elements.has(selector)) elements.set(selector, element());
+  return elements.get(selector);
+}
+function element() {
+  const classes = new Set();
+  return {
+    querySelector, querySelectorAll:()=>[], addEventListener:noop, closest:querySelector, append:noop,
+    setAttribute:noop, removeAttribute:noop, replaceChildren:noop, hasAttribute:()=>false,
+    getBoundingClientRect:()=>({width,height:1080,left:0,top:0}), dataset:{}, style:{setProperty:noop},
+    classList:{
+      add:c=>classes.add(c), remove:c=>classes.delete(c),
+      toggle:(c,on)=>on?classes.add(c):classes.delete(c),
+      contains:c=>classes.has(c)
+    }
+  };
+}
+Object.assign(stage,element());
+let panelClick;
+querySelector('#panelBody').addEventListener=(name,handler)=>{if(name==='click')panelClick=handler;};
+const document = {...element(), documentElement:element(), body:element(),
+  createElement:name=>name==='canvas'?createCanvas(1,1):element()};
+if (width>1920) document.documentElement.classList.add('game-only');
+const calls = [], timers = new Map(), images = {};
+let clock=0, seed=1337, seq=0;
+const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+const gameAudio={isMuted:()=>false, unlock:noop};
+for (const api of ['sfx','attack','skill','ambient']) gameAudio[api]=(...args)=>calls.push([api,...args]);
+const sandbox=vm.createContext({
+  console,document,Path2D,images,innerWidth:width,innerHeight:1080,navigator:{userAgent:''},
+  window:{GameAudio:gameAudio},performance:{now:()=>clock},Math:Object.assign(Object.create(Math),{random}),
+  localStorage:{getItem:()=>null,setItem:noop},matchMedia:()=>({matches:false}),
+  addEventListener:noop,requestAnimationFrame:noop,
+  setTimeout:(fn,ms=0)=>{timers.set(++seq,{fn,at:clock+ms});return seq;},clearTimeout:id=>timers.delete(id)
+});
+const run=code=>vm.runInContext(code,sandbox,{filename:'game.js'});
+function advance(frames) {
+  for(let i=0;i<frames;i++) {
+    clock+=1000/60;
+    for(const [id,event] of timers) if(event.at<=clock) { timers.delete(id);event.fn(); }
+    run('update(1/60)');
+  }
+}
+function render(name) {
+  const ledge=run('art.ledge');
+  drawn.delete(ledge);
+  run('draw()');
+  assert.ok(drawn.has(ledge),name+' renders foreground');
+  const file=path.join(dist,'../design-previews','dayless-'+name+(width===1920?'':'-'+width)+'.webp');
+  fs.writeFileSync(file,stage.toBuffer('image/webp',92));
+  console.log(name,stage.width,stage.height,run('({x:player.x,y:player.y+player.h,camera,zone:state.zone})'));
+}
+
+function checkEnemyFacing() {
+  run("setupShot('sword',300);Object.assign(enemies[0],{dir:1,vx:-35,patrolPause:.5})");
+  advance(2);
+  assert.equal(run("enemies[0].dir"),-1,'patrol follows velocity');
+  run("Object.assign(enemies[0],{vx:100,hit:.25})");
+  advance(2);
+  assert.equal(run("enemies[0].dir"),-1,'knockback keeps facing');
+  run("setupShot('sword',18);Object.assign(enemies[0],{dir:1,vx:40,attackCd:0})");
+  advance(2);
+  assert.ok(run("enemies[0].attackTime>0 && enemies[0].dir===-1"),'attack faces player despite momentum');
+
+  // Record the actual signed Canvas scale for all walk, attack and hit frames.
+  const frames=run(`(()=>{
+    const result={},draw=ctx.drawImage;
+    try {
+      for(const id of [...Object.keys(monsterAnimationSources),'boss','fallback']){
+        const anim=monsterAnimations[id]||defaultMonsterAnimation;
+        const e=makeEnemy(820,id==='boss'?'boss':anim.fly?'moth':'mush');
+        e.monsterId=id;
+        result[id]='';
+        ctx.drawImage=(...args)=>{
+          result[id]+=Math.sign(ctx.getTransform().a)===e.dir?'+':'-';
+          return draw.apply(ctx,args);
+        };
+        for(e.dir of [-1,1]) for(e.animState of ['walk','attack','hit']) for(let i=0;i<4;i++){
+          const phase=(i+.5)/4;
+          e.animStateTime=phase*(id==='boss'?.88:anim.walkDuration);
+          e.attackTime=e.animState==='attack'?(1-phase)*e.attackDuration:0;
+          e.hit=e.animState==='hit'?(1-phase)*e.hitDuration:0;
+          drawEnemy(e);
+        }
+      }
+    } finally {ctx.drawImage=draw;}
+    return result;
+  })()`);
+  const source={boss:'------------','dayless-redhorn':'-----++-----','dayless-tendrilleech':'----++++----',fallback:'----++++----'};
+  for(const [id,signs] of Object.entries(frames))assert.equal(signs,(source[id]||'++++++++++++').repeat(2),id+' facing');
+  console.log('Checked enemy facing on',Object.keys(frames).length,'sheets, both directions');
+}
+
+async function main() {
+  const paths=new Set((game+read('index.html')+read('style.css')).match(/assets\/[\w.-]+\.(?:webp|png)/g));
+  for(const [,atlas] of game.matchAll(/atlas:'([\w.-]+\.(?:webp|png))'/g)) paths.add('assets/'+atlas);
+  await Promise.all([...paths].map(async src=>{
+    images[src]=await loadImage(path.join(dist,src));
+    assert.ok(images[src].naturalWidth&&images[src].complete,src);
+  }));
+  console.log('Decoded',paths.size,'assets');
+  // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
+  run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
+    .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
+  // Use the quiet part of the elite respawn cycle, without its red screen overlay.
+  run("running=true; channelState().eliteReady=false; enterZone('camp')");
+  const savedPose=run('({x:player.x,dir:player.dir,leapTime:player.leapTime})');
+  const labels=run(`(()=>{
+    const paint=ctx.fillText,points=[];
+    ctx.fillText=function(text,x,y){
+      const {a,d,e,f}=this.getTransform();
+      if(text===state.playerName||text===titleData[state.cosmetics.title].name){
+        const expectedY=player.y+player.h-leapHeight()-(text===state.playerName?117:132);
+        points.push([(x*a+e)/RENDER_SCALE-player.x-player.w/2,(y*d+f)/RENDER_SCALE-expectedY]);
+      }
+    };
+    try{
+      for(const npc of campNpcs)for(const dir of [-1,1])for(const offset of [-56,0,56]){
+        Object.assign(player,{x:npc.x-player.w/2+offset,dir,leapTime:dir<0 ? .19 : 0});
+        drawPlayerIdentity();
+      }
+    }finally{ctx.fillText=paint;}
+    return points;
+  })()`);
+  Object.assign(run('player'),savedPose);
+  assert.equal(labels.length,run("campNpcs.length")*12);
+  assert.ok(labels.every(([x,y])=>Math.abs(x)<.01&&Math.abs(y)<.01),'camp name and title stay anchored to player');
+  console.log('Checked',labels.length,'name and title positions around camp NPCs');
+  advance(40);render('camp');
+  run("enterZone('forest');combatBanner=null");
+  advance(20);render('forest');
+  run(`
+    state.unlockedSkills=4;
+    state.maxMp=100;
+    state.jobs.sword=state.jobs.staff=state.jobs.bow=true;
+    function setupShot(weapon,range) {
+      enterZone('forest',1080,false);
+      state.weapon=weapon;
+      state.mp=state.maxMp;
+      player.dir=1;player.skillCd.fill(0);player.attackCd=0;player.vy=0;player.dash=0;
+      combatBanner=null;camera=player.x-W*.42;cameraY=0;
+      const target=enemies.find(e=>e.type==='mush')||enemies[0];
+      enemies=[target];
+      Object.assign(target,{x:player.x+range,homeX:player.x+range,minX:700,maxX:1600,laneOffset:0,floorY:player.y+player.h,
+        y:player.y+player.h-target.h,attackCd:5,hp:5000,maxHp:5000});
+      player.autoTarget=target;
+    }
+  `);
+  const shots={sword:[0,90,8],staff:[3,202,43],bow:[1,115,13]};
+  for(const [weapon,[preview,range,frames]] of Object.entries(shots)) for(let rank=-1;rank<5;rank++) {
+    timers.clear();
+    const start=calls.length;
+    const label=weapon+' '+(rank===-1?'basic':'skill '+rank);
+    run(`setupShot('${weapon}',${preview===rank?range:82})`);
+    run(rank===-1?'doAttack()':`useSkill(${rank})`);
+    // Exercise airborne projectiles as well as the impact frames.
+    advance(6);run('draw()');
+    advance((preview===rank?frames:rank===3?35:12)-6);
+    if(preview===rank)render(weapon);else run('draw()');
+    const events=calls.slice(start);
+    assert.ok(events.some(([api,w,n])=>w===weapon&&(rank===-1?api==='attack':api==='skill'&&rank===n)),label+' cast');
+    assert.ok(events.some(([,name])=>name==='enemyHit'),label+' hit');
+    assert.ok(run('enemies[0].hp<5000'),label+' damage');
+  }
+  timers.clear();
+  run("enterZone('boss',300);combatBanner=null");
+  advance(9);render('boss');
+  run("setupShot('sword',400);player.attackTime=0;player.inv=0;keys[state.keyBindings.right]=true");
+  advance(20);
+  run("keys[state.keyBindings.right]=false;keys[state.keyBindings.jump]=true");
+  advance(96);
+  run("playerHit(10,player.x+20,'mush');state.mp=0;useSkill(0)");
+  const heard=new Set(calls.filter(([api])=>api==='sfx').map(([,name])=>name));
+  console.log('Checked 3 basic attacks, 15 skills and events:',[...heard].join(', '));
+  for (const name of ['zone','skyPulse','starPulse','step','jump','land','playerHit','blocked']) assert.ok(heard.has(name),name);
+  timers.clear();
+  run("setupShot('sword',80);player.attackCd=.1;pressAction('attack')");
+  advance(10);
+  assert.ok(run('enemies[0].hp<5000 && queuedAction===null'),'buffered attack');
+  const before=calls.length;
+  run("player.attackCd=0;heldAttack=1");
+  advance(52);
+  assert.equal(calls.slice(before).filter(([api])=>api==='attack').length,3,'held attack');
+  run("clearControls();player.dashCd=0;keys[state.keyBindings.down]=true;pressAction('dash')");
+  advance(22);
+  assert.ok(run('player.onGround && player.y+player.h===455'),'lower dodge bound');
+  run("clearControls();keys[state.keyBindings.up]=true");
+  advance(42);
+  assert.ok(run('player.onGround && player.y+player.h===385'),'upper bound');
+  run("clearControls();setupShot('sword',75);doAttack();useSkill(0)");
+  advance(3);
+  assert.equal(run('comboCount'),2,'cleave connects during basic attack');
+  console.log('Passed input buffer, hold, dodge limits and independent sword hits');
+  for(const weapon of ['sword','staff','bow']){
+    run(`setupShot('${weapon}',35);player.inv=0;doAttack()`);
+    advance(2);
+    assert.ok(run('enemies[0].hp===5000 && playerArtFrame().frame===2'),'windup before contact');
+    advance(1);
+    assert.ok(run('enemies[0].hp<5000 && playerArtFrame().frame===3 && hitStop>0'),'release, contact and pause');
+    const anim=run('player.animTime');
+    run('last=0;hitStop=.01;frame(16)');
+    assert.ok(Math.abs(run('player.animTime')-anim-.006)<1e-7,'advance remainder of a stopped frame');
+    run('player.shield=100;player.shieldTime=1;player.inv=0;shake=0;playerHit(12,player.x+24,"mush");draw()');
+    assert.ok(run('player.shield<100 && !damageFlash && !shake && !player.hurtTime && effects.at(-1).blocked'),'shield only');
+    assert.ok(calls.some(([,event,data])=>event==='playerHit'&&data.blocked),'guard sound');
+    run('player.shield=1;player.inv=0;playerHit(20,player.x+24,"boss");draw()');
+    assert.ok(run('damageFlash>0 && player.hitDir===-1 && player.vx<0 && player.hurtTime>0 && !player.shield'),'partial guard, front hit');
+    advance(8);run('draw()');advance(10);
+    assert.equal(run('player.hurtTime'),0,'recovered');
+  }
+  run("setupShot('bow',218);state.auto=true;state.mp=60;player.buffCd=5;player.skillCd[0]=.1;pressAction(0)");
+  advance(11);
+  assert.ok(run("player.skillCd[0]>0 && !player.skillCd[4] && attacks.some(a=>a.kind==='pierce')"),'manual skill precedes auto');
+  run("state.auto=false;setupShot('bow',220);heldAttack=1;player.attackCd=player.skillCd[0]=.04;pressAction(0)");
+  advance(6);
+  assert.ok(run("attacks.length===1 && attacks[0].kind==='pierce' && !pendingAttacks.length"),'hold respects manual skill');
+  run("clearControls();setupShot('staff',300);keys[state.keyBindings.left]=true;pressAction('attack')");
+  advance(4);
+  assert.ok(run("attacks[0].dir===-1 && player.dir===-1"),'turn and fire');
+  run("clearControls();setupShot('bow',220);player.skillCd[0]=.1;pressAction(0);selectWeapon('staff',false)");
+  advance(12);
+  assert.ok(run('!queuedAction && !attacks.length'),'cancel queued skill on weapon switch');
+  run("setupShot('bow',218);state.mp=13;player.skillCd[0]=.12;player.skillCd[1]=.08;pressAction(0);pressAction(1)");
+  for(let i=0;i<6;i++)run('update(.029)');
+  assert.ok(run('player.skillCd[0]>0 && !player.skillCd[1]'),'no queue loss at 34 fps or to an unaffordable skill');
+  run("setupShot('staff',55);doAttack()");
+  advance(8);
+  assert.ok(run("!attacks.length && effects.some(f=>f.kind==='impactMagic'&&f.stopped)"),'orb dissipates at target cap');
+  advance(14);
+  assert.notEqual(run('playerArtFrame().row'),2,'no second release at end of follow-through');
+  run("setupShot('sword',22);enemies[0].attackCd=0");
+  advance(2);
+  run('damageEnemy(enemies[0],1,0,false,.7)');
+  assert.ok(run('!enemies[0].attackHitPending && enemies[0].attackTime===0'),'cancelled windup no longer draws an attack');
+  run('impactAge=1;hitStop=0;hitImpulse(1,.6);hitImpulse(-1,1.5);hitImpulse(1,.7)');
+  assert.ok(run('impactDir===-1 && hitStop>.045 && hitStop<=.05'),'one strongest impulse per group');
+  console.log('Passed impact timing, hurt recovery, shield and manual priority');
+  const splashes=[];
+  run('camera=0;lastDripTime=0;player.animTime=0');
+  for(let i=0;i<640;i++){
+    const before=calls.length;
+    run('player.animTime+=1/60;drawCaveDrips(art.mid,.2,H*.86,-4,[[523,246,603]],1);lastDripTime=player.animTime');
+    if(calls.slice(before).some(([,name])=>name==='drip'))splashes.push(i/60);
+  }
+  assert.equal(splashes.length,2);
+  assert.ok(Math.abs(splashes[1]-splashes[0]-(2.45+.24)*3)<1/60,'drip interval');
+  // All branches must be inspectable before spending a point, including locked nodes.
+  for(const weapon of ['sword','staff','bow']){
+    run(`state.weapon='${weapon}'`);
+    assert.ok(run(`weaponTalentData[state.weapon].every(n=>{
+      selectedTalentNode=n.id;
+      const panel=talentTreeHtml();
+      return panel.includes(n.name)&&panel.includes(n.desc)&&!panel.includes('undefined');
+    })`),weapon+' talent inspection');
+  }
+  const choose=(dataset,key)=>panelClick({target:{closest:()=>({dataset,hasAttribute:name=>name===key})}});
+  run("state.talentPoints=10;selectedTalentNode='foundation';openInventorySubpanel('talents')");
+  choose({talent:'mobility'});
+  assert.equal(run("talentSpent()"),0,'locked node');
+  choose({talent:'foundation'},'data-many');
+  choose({talentNode:'resource'});
+  choose({talent:'resource'});
+  assert.ok(run("talentSpent()===6 && state.talentPoints===4 && talentRank('resource')===1"),'batch and single');
+  choose({},'data-talent-reset');
+  assert.ok(run("talentSpent()===0 && state.talentPoints===10"),'refund');
+  console.log('Checked 81 talent entries, prerequisites, purchases and refund');
+  run(`setupShot('sword',130);enemies=[];drops=[];player.animTime=2;
+    const lootSource={x:1000,y:370,w:44,h:48,floorY:420,type:'mush'};
+    function rateFor(type,n){
+      drops=[];lootSource.type=type;
+      for(let i=0;i<n;i++)spawnGear(lootSource);
+      return drops.length/n;
+    }`);
+  const rates=run("[rateFor('mush',30000),rateFor('elite',6000),rateFor('boss',120)]");
+  assert.ok(Math.abs(rates[0]-.02)<.003&&Math.abs(rates[1]-.5)<.03&&rates[2]===1,'gear rates');
+  console.log('Sampled gear rates',...rates);
+  run(`drops=[];lootSource.type='mush';state.quests.armament.status='active';
+    const originalRandom=Math.random;Math.random=()=>.1;
+    spawnGear(lootSource);spawnGear(lootSource);Math.random=originalRandom;`);
+  assert.equal(run('drops.length'),1,'only the first quest drop gets a boost');
+  run(`drops=[];
+    for(const [i,quality] of gearQualityOrder.entries()){
+      const gear=createGear(['weapon','helmet','charm','armor','boots'][i],quality,'sword',[1,40,80,120,210][i]);
+      drops.push({kind:'gear',gear,color:gearQualities[quality].color,x:camera+W*.52+i*75,y:407,floorY:407,life:1.55,collectAt:3,spin:i});
+    }
+    for(const [i,id] of Object.keys(lootFrames).entries()){
+      drops.push({kind:potionData[id]?'potion':id,potion:potionData[id]?id:null,x:camera+W*.09+i*30,y:421,floorY:421,life:1.55,collectAt:3,spin:i});
+    }`);
+  render('loot');
+  run('for(const {id:setId} of equipmentSets)drawDrop({...drops[0],gear:{...drops[0].gear,setId}})');
+  run("state.effectLevel='reduced';draw();drops.forEach(d=>d.life=d.collectAt);draw()");
+  checkEnemyFacing();
+  for(const level of ['full','reduced']){
+    run(`state.effectLevel='${level}';setupShot('bow',74);doAttack()`);
+    advance(3);
+    const arrowDrawn=run(`(()=>{
+      let arrow=false;
+      const paint=ctx.drawImage;
+      ctx.drawImage=function(image,x,y,...args){
+        if(image===art.combat&&x===combatFrames.arrow[0]&&y===combatFrames.arrow[1])arrow=true;
+        return paint.call(this,image,x,y,...args);
+      };
+      try{draw();}finally{ctx.drawImage=paint;}
+      return attacks.length===0&&enemies[0].hp<5000&&arrow;
+    })()`);
+    assert.ok(arrowDrawn,level+' close shot leaves a visible arrow after contact');
+  }
+  run("setupShot('bow',300);useSkill(1)");
+  advance(3);
+  assert.equal(run('pendingAttacks.length'),2,'two more arrows scheduled');
+  run("running=false");
+  advance(15);
+  assert.equal(run('pendingAttacks.length'),2,'pause holds volley');
+  run("running=true");
+  advance(6);
+  assert.equal(run('pendingAttacks.length'),1,'second shot released separately');
+  run("enterZone('camp')");
+  assert.equal(run('pendingAttacks.length'),0,'cancel queued volley on map change');
+  console.log('Checked close-range arrow visibility, pause and zone change');
+  run(`drawBounceMushroom({x:100,baseY:420,life:.5});
+    for(const sizeClass of ['medium','large'])drawPlatform({sizeClass,x:100,y:300,w:250,h:50});`);
+  for(const key of ['campBackground','mid','far','ground','hero','staffHero','bowHero','combat','loot','bounceMushroom','platformMedium','platformLarge'])
+    assert.ok(drawn.has(run('art.'+key)),key+' rendered');
+  assert.ok(drawn.has(run('bossAnimationArt()')),'boss rendered');
+  console.log('Checked aspect ratios on',Object.values(images).filter(image=>drawn.has(image)).length,'assets at',stage.width,stage.height);
+  Object.assign(querySelector('#panel'),{show(){this.open=true;},close(){this.open=false;}});
+  run(`state.weapon='sword';
+    state.equipment=Object.fromEntries(gearSlotOrder.map(slot=>[slot,createGear(slot,'epic','sword',1)]));
+    state.gear=[createGear('weapon','rare','bow',40)];
+    openPanel('inventory')`);
+  assert.equal(run("inventoryPanel().match(/data-worn=/g).length"),6);
+  const gearState=run('JSON.stringify(state)'),gearAtk=run('equippedAttack()'),gearDef=run('equippedDefense()');
+  choose({compare:'0'});
+  const preview=run('gearChange(state.gear[0])');
+  assert.equal(run('JSON.stringify(state)'),gearState,'preview does not change gear');
+  choose({equipIndex:'0'});
+  assert.equal(run('equippedAttack()')-gearAtk,preview.attack);
+  assert.equal(run('equippedDefense()')-gearDef,preview.defense);
+  assert.ok(run("state.weapon==='bow' && !state.equipment.offhand && state.gear.some(g=>g.slot==='offhand')"));
+  const inherit=run('state.equipment.weapon.inheritedAttack');
+  for(let i=0;i<2;i++)choose({equipIndex:String(run("state.gear.findIndex(g=>g.slot==='weapon')"))});
+  assert.ok(inherit>0 && run('state.equipment.weapon.inheritedAttack')===inherit,'no duplicate inheritance');
+  choose({unequip:'weapon'});
+  assert.ok(run("!state.equipment.weapon && state.gear.length===3"));
+  console.log('Checked equipment comparison, set bonuses, switching weapons and inheritance');
+  run(`enterZone('forest',1080,false);
+    Object.assign(player,{x:1061,dir:1,platformId:0,vx:0,vy:0,animTime:0});
+    camera=600;cameraY=0;state.weapon='sword';enemies=[];foregroundLandmarks=[];
+    foregroundDecor=[{x:1098,y:411,size:90,frame:4,front:true,flip:1,z:2}];
+    foregroundDetails=[{kind:'rock',x:1098,y:411,size:87,frame:3,front:true,flip:-1,z:3}];
+  `);
+  const order=run(`(function(foot,jump=0){
+    player.laneOffset=foot-420;player.y=foot-player.h-jump;player.onGround=!jump;
+    const paint=ctx.drawImage,enemy=drawEnemy,result=[];
+    drawEnemy=e=>result.push(e.name);
+    ctx.drawImage=function(image,...args){
+      if(image===art.decor)result.push('grass');
+      if(image===art.detail)result.push('rock');
+      if(image===art.hero)result.push('hero');
+      if(image===occlusionCanvas)result.push('mask');
+      return paint.call(this,image,...args);
+    };
+    try{
+      const front=[];drawEnvironmentItems(front);
+      drawActors([{floorY:410,name:'back'},{floorY:411,name:'front'}],front);
+    }finally{ctx.drawImage=paint;drawEnemy=enemy;}
+    return result.join(',');
+  })`);
+  assert.equal(order(390),'hero,back,grass,rock,mask,front','mask overlapping props once');
+  const coveredPixels=()=>run('occlusionCtx.getImageData(0,0,occlusionCanvas.width,occlusionCanvas.height).data.some((v,i)=>i%4===3&&v>64)');
+  assert.ok(coveredPixels(),'opaque overlap shows a silhouette');
+  run('foregroundDecor[0].x=1190;foregroundDetails[0].x=1190');
+  assert.equal(order(390),'hero,back,grass,rock,mask,front');
+  assert.ok(!coveredPixels(),'nearby empty pixels do not reveal the hero');
+  assert.equal(order(411),'back,grass,rock,front,hero','same depth favors actor');
+  assert.equal(order(435,50),'back,grass,rock,front,hero','a jump keeps its lane');
+  run('foregroundDecor=[];foregroundDetails=[];player.x=20;player.y=395;player.onGround=true;camera=0');
+  drawn.delete(run('occlusionCanvas'));
+  run('draw()');
+  assert.ok(drawn.has(run('occlusionCanvas')),'screen foreground reveals the covered feet');
+  console.log('Checked occlusion depth, ties, jumps, overlapping props and screen foreground');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
