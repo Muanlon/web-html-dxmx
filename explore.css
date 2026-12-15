@@ -1,0 +1,37 @@
+#panel[data-id="explore"]{
+  width:min(514px,94%);height:auto;max-height:94%;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  overflow:auto;border-color:#ba8954;box-shadow:0 13px 38px #170f0bbf,0 0 0 100vmax #140e116b;
+}
+#panel[data-id="explore"] .panel-head{height:auto;padding:10px 18px}
+#panel[data-id="explore"] .panel-head h2{font-size:18px;margin:2px 0 0}
+#panel[data-id="explore"] .panel-body{height:auto;padding:0}
+.explore-scene{
+  display:flex;align-items:center;gap:18px;padding:20px;min-height:132px;
+  background:linear-gradient(95deg,#12131d4a,#181412d9 40%),url(assets/bg-mid-underground-ink-v11.fine.webp) center 64% / cover;
+}
+.explore-scene.vault{background:linear-gradient(95deg,#113a4150,#131d22de 50%),url(assets/bg-far-underground-ink-v8.fine.webp) center 66% / cover}
+#panel .explore-scene p{font-size:14px;color:#fff0d8;line-height:1.8;margin:0;text-shadow:0 1px 3px #120e0d}
+.explore-scene i{
+  flex:none;width:78px;aspect-ratio:1;background:url(assets/loot-icons-v1.webp) 100% 33.333% / 400%;
+  filter:drop-shadow(0 4px 3px #20151b) drop-shadow(0 0 9px #ffe19a70);
+}
+.explore-scene.mine i{background-position:33.333% 100%}
+.explore-scene.rescue i{background-position:0 0}
+.explore-scene.stele i,.explore-scene.secret i{background-position:100% 100%}
+.explore-scene.trader i,.explore-scene.treasure i{background-position:66.667% 33.333%}
+.explore-choices{display:flex;gap:10px;padding:14px;background:var(--paper-grain),#2d211d}
+.explore-choices button{
+  flex:1;min-height:68px;display:grid;align-content:center;gap:4px;border-radius:6px;padding:8px;
+  cursor:pointer;color:#ffdc94;border:1px solid #bb9155;background:linear-gradient(#694529,#392820);
+}
+.explore-choices button:last-child:not(:only-child){background:linear-gradient(#304945,#202f30);border-color:#698f80;color:#affbd9}
+.explore-choices b{font-size:15px}
+.explore-choices span{color:#f3e5cb;font-size:12px}
+@media(max-height:430px),(max-width:680px){
+  #panel[data-id="explore"] .panel-head{padding:5px 12px}
+  .explore-scene{padding:10px 12px;gap:12px;min-height:84px}
+  .explore-scene i{width:54px}
+  #panel .explore-scene p{font-size:13px;line-height:1.5}
+  .explore-choices{padding:8px}
+  .explore-choices button{min-height:54px;padding:6px}
+}

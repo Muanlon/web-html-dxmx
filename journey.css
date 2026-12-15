@@ -1,0 +1,50 @@
+.mobile-utility{--menu-key:calc((var(--map-width) - 3 * var(--space)) / 4)}
+.game-wrap #journeyBtn{--art:100% 66.6667%;background:var(--paper-grain),radial-gradient(ellipse at top,#466357,#1c302e);border-color:#95c9ae}
+#journeyBtn[data-ready=yes]:after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#ffda68;box-shadow:0 0 5px #ffd055}
+#panel[data-id="journey"]{width:min(760px,96%);height:min(558px,94%);padding:0;overflow:hidden}
+#panel[data-id="journey"][open]{display:flex;flex-direction:column}
+#panel[data-id="journey"] .panel-head{flex:none;height:54px}
+#panel[data-id="journey"] .panel-body{flex:1;min-height:0;overflow:auto;padding:0 18px 16px;touch-action:pan-y}
+.journal-tabs,.j-actions,.j-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.journal-tabs{position:sticky;top:0;z-index:1;background:#332820;flex-wrap:nowrap;padding:8px 0;margin-bottom:10px;border-bottom:1px solid var(--rim)}
+#panel .journal-tabs button,#panel .journal button{padding:7px 12px;min-height:33px;border:1px solid #b592616b;border-radius:7px;background:linear-gradient(#574633,#403025);color:#ffe1ac;font-weight:700;font-size:12px;cursor:pointer}
+#panel .journal-tabs button{flex:1;white-space:nowrap}
+#panel .journal-tabs button[aria-pressed=true],#panel .journal button.primary{background:var(--gilt);color:var(--ui-ink);border-color:#ffda92}
+#panel .journal button:disabled{opacity:.55;cursor:default}
+.journal{font-size:13px;color:#ebd8b7;line-height:1.55}
+.journal h3,.journal h4,.journal p{margin:0}
+.journal h3{font-size:20px;color:#fff0c8}
+.journal h4{font-size:14px;color:#f7d298;margin-block:2px}
+.journal strong,.journal .lit{color:#9ee6c5}
+.journal small{color:#97dbc4;letter-spacing:1.2px}
+.journal h4 strong{float:right}
+.journal p{margin:4px 0 9px;color:#e2cfb2}
+.j-lead,.journal section{padding:13px 15px;border:1px solid var(--rim);border-radius:10px;background:var(--paper-grain),#2e2521;background-blend-mode:soft-light}
+.j-lead{background-blend-mode:normal;background:linear-gradient(90deg,#152926fa,#27251eee 42%,#26170d40),url("assets/camp-background-underground-ink-v4.fine.webp") center 58%/cover;border-color:#91c2a677;margin-bottom:10px}
+.j-grid,.j-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:8px}
+.j-grid.buildings{grid-template-columns:repeat(3,minmax(0,1fr))}
+.j-grid.buildings section{display:flex;flex-direction:column}
+.j-grid.buildings section button{margin-top:auto}
+.j-row{justify-content:space-between;margin:6px 0 10px;color:#f8d289}
+.j-actions{margin-top:10px}
+.j-stats{grid-template-columns:repeat(4,1fr)}
+.j-stats section{display:flex;flex-direction:column;text-align:center}
+.j-stats strong{font-size:19px;font-variant-numeric:tabular-nums}
+.j-meter{height:6px;background:#171416;border-radius:4px;overflow:hidden;box-shadow:0 1px #d9af7544;margin:9px 0}
+.j-meter i{display:block;height:100%;background:linear-gradient(90deg,#50a297,#a7dd9b,#fed276)}
+.j-goals{display:flex;flex-wrap:wrap;gap:3px 10px}
+@media(max-width:700px),(max-height:510px){
+  #panel[data-id="journey"] .panel-body{padding:0 10px 10px}
+  #panel[data-id="journey"] .panel-head{height:39px}
+  #panel[data-id="journey"] .panel-head small{display:none}
+  #panel[data-id="journey"] .panel-head h2,.journal h3{font-size:16px}
+  #panel .journal-tabs button,#panel .journal button{padding:4px 6px;min-height:30px;font-size:11px}
+  .journal-tabs,.j-actions{gap:5px;margin:0 0 6px;padding-block:4px}
+  .journal{font-size:12px}
+  .j-lead,.journal section{padding:7px 10px}
+  .journal h4{font-size:13px}
+}
+@media(max-width:640px){
+  .j-grid.buildings{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .j-stats{grid-template-columns:repeat(3,1fr)}
+}
