@@ -27,7 +27,7 @@ function createCanvas(w,h) {
   return canvas;
 }
 const stage = createCanvas(1920, 1080);
-const elements = new Map([['#game',stage],['#miniMap',createCanvas(224,72)]]);
+const elements = new Map([['#game',stage],['#miniMap',createCanvas(222,72)]]);
 const noop = () => {};
 function querySelector(selector) {
   if (!elements.has(selector)) elements.set(selector, element());
@@ -187,6 +187,44 @@ function checkDeviceParity() {
   const desktop=replay(1920,1080,false);
   for(const [w,h] of [[912,420],[912,307],[1024,768]])assert.deepEqual(replay(w,h,true),desktop);
   console.log('Checked identical spawns, full-stick diagonal speed, skill bounds and hit stop');
+}
+
+function checkFootsteps() {
+  const steps=()=>calls.filter(([,name])=>name==='step');
+  function walk(axis) {
+    run("clearControls();state.auto=false;enterZone('camp',300,false);player.dash=0;mobileInput.axis="+axis);
+    const start=steps().length;
+    advance(60);
+    return steps().length-start;
+  }
+  const slow=walk(.35),fast=walk(1);
+  assert(slow>0&&slow<fast,'walking has a slower cadence than running');
+  const atWall=steps().length;
+  run('player.x=900');advance(30);
+  run('clearControls();keys[state.keyBindings.up]=true');advance(30);
+  assert.equal(steps().length,atWall,'no steps against a wall or on a blocked axis');
+  run("clearControls();setupShot('sword',450);keys[state.keyBindings.down]=true");
+  advance(22);
+  const atEdge=steps().length;
+  assert(atEdge>atWall&&steps().at(-1)[2].zone==='forest');
+  advance(30);
+  assert.equal(steps().length,atEdge,'no steps at the lane limit');
+  run("clearControls();player.dashCd=0;doDodge(1)");advance(9);
+  assert.equal(steps().length,atEdge,'no grounded steps during a dash');
+  console.log('Checked footfalls at both speeds and at ground boundaries');
+}
+
+function checkCampStart() {
+  run("clearControls();state=fresh();state.level=71;state.gold=102021;state.activatedSupplyPoints=[state.fieldMapId]");
+  for(const zone of ['forest','boss','camp']) {
+    run(`running=false;state.zone='${zone}';state.auto=true;state.autoMode='progress'`);
+    querySelector('#startBtn').onclick();
+    assert(run("running && state.zone==='camp' && !state.auto && !enemies.length && player.onGround"),zone+' save starts in camp');
+    assert(run("state.level===71 && state.gold===102021 && state.activatedSupplyPoints.includes(state.fieldMapId)"));
+  }
+  run("enterZone('forest',110,false)");
+  assert(run("state.checkpoint && enemies.length>0"),'manual expedition restores field progress');
+  console.log('Checked camp starts from field, boss and camp saves and subsequent expeditions');
 }
 
 async function main() {
@@ -551,5 +589,7 @@ async function main() {
   console.log('Checked damage trails and uninterrupted poise recovery');
   checkEnemyActions();
   checkDeviceParity();
+  checkFootsteps();
+  checkCampStart();
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
