@@ -591,5 +591,10 @@ async function main() {
   checkDeviceParity();
   checkFootsteps();
   checkCampStart();
+  const harness={run,advance,assert,querySelector,calls};
+  require('./test-battle.cjs')(harness);
+  require('./test-gear.cjs')(harness);
+  require('./test-explore.cjs')(harness);
+  require('./test-journey.cjs')(harness);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
