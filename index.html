@@ -2,37 +2,49 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#17231f">
-  <title>地心冒险 · 初版 Demo</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="application-name" content="Dayless">
+  <meta name="description" content="Dayless：深入无昼地下世界，沿失落地脉探索、战斗并让荒芜重新生长。">
+  <title>Dayless · Demo</title>
+  <script>
+    if(new URLSearchParams(location.search).has('play')||matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.documentElement.classList.add('game-only');
+  </script>
   <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=94">
+  <link rel="stylesheet" href="style.css?v=114">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">CA</span><div><b>地心冒险</b><small>CORE ADVENTURE · V0.1</small></div></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><b>Dayless</b><small>无昼前哨</small></div></div>
     </header>
 
     <section class="game-wrap">
-      <canvas id="game" width="1920" height="1080" aria-label="地心冒险游戏画面"></canvas>
+      <canvas id="game" width="1920" height="1080" aria-label="Dayless 游戏画面"></canvas>
       <div class="hud">
         <div class="bars">
+          <div class="player-summary">
+            <div class="player-avatar-frame"><img src="assets/hud-player-portrait-ink-v2.fine.webp" alt="角色头像"></div>
+            <div class="player-summary-copy"><b id="hudPlayerName">地心旅人</b><span>Lv.<strong id="levelText">1</strong></span></div>
+          </div>
           <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
           <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
           <div id="buffHud" class="buff-hud" aria-label="当前增益"></div>
           <div id="xpRateBadge" class="xp-rate-badge">地图经验 100%</div>
         </div>
-        <div class="hud-meta"><b id="zoneText">地表营地</b><span id="zoneGrade">安全区 · 菌光生态</span></div>
-        <div class="resources"><span class="coin-chip"><i>●</i> 金币 <b id="goldText">0</b></span><button class="settings-button" type="button" data-panel="settings" aria-label="打开设置">⚙</button></div>
+        <div class="hud-meta"><b id="zoneText">无昼前哨</b><span id="zoneGrade">地下安全层 · 菌光生态</span></div>
+        <div class="resources"><span class="coin-chip"><i aria-hidden="true"></i> 金币 <b id="goldText">0</b></span><button class="settings-button" type="button" data-panel="settings" aria-label="打开设置"></button></div>
       </div>
       <aside class="minimap" aria-label="当前区域小地图">
-        <header><div><b id="miniMapZone">地表营地</b><span id="mapLevel">推荐 Lv.1–10</span></div><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
+        <header><div><b id="miniMapZone">无昼前哨</b><span id="mapLevel">推荐 Lv.1–10</span></div><button id="channelSwitch" class="channel-switch" type="button">通道1</button></header>
         <canvas id="miniMap" width="224" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <div id="mapRouteControls" class="map-route-controls hidden"><button id="prevMapBtn" type="button">‹ 上一地图</button><button id="nextMapBtn" type="button">下一地图 ›</button></div>
-      <div id="bossHud" class="boss-hud hidden"><span id="bossName">腐根母体</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="腐根诅咒：周期施加负面状态" aria-label="腐根诅咒">☠</span></div></div>
-      <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">灼根精英</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="灼热侵染：本图小怪狂暴" aria-label="灼热侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">灼热领域 · 三层生命</small></div>
+      <div id="bossHud" class="boss-hud hidden"><span id="bossName">失序菌脉母巢</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="菌脉失序：周期施加负面状态" aria-label="菌脉失序">☠</span></div></div>
+      <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">菌脉异变体</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="菌脉侵染：本图小怪狂暴" aria-label="菌脉侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">异变领域 · 三层生命</small></div>
       <div id="toast" class="toast"></div>
       <div id="prompt" class="prompt hidden">按 E 互动</div>
       <section id="debugEditor" class="debug-editor hidden" aria-label="地图调试工具">
@@ -59,13 +71,13 @@
           <b id="mobileMoveKnob" class="mobile-stick-knob"></b>
         </div>
         <div class="mobile-utility" aria-label="辅助操作">
-          <button type="button" data-panel="inventory">背包</button>
           <button type="button" id="mobileAutoBtn">挂机</button>
-          <button type="button" data-mobile-action="interact">互动</button>
-          <button type="button" data-action="dash">闪避</button>
-          <button type="button" data-mobile-buff>增益</button>
+          <button type="button" data-panel="inventory">背包</button>
         </div>
         <div class="mobile-combat" aria-label="战斗操作">
+          <button type="button" data-mobile-action="interact">互动</button>
+          <button type="button" data-action="dash">闪避</button>
+          <button type="button" data-mobile-buff>增益<span></span></button>
           <button type="button" class="skill mobile-skill skill-1" data-skill="0"><b>技能1</b><span></span></button>
           <button type="button" class="skill mobile-skill skill-2 locked" data-skill="1"><b>技能2</b><span></span></button>
           <button type="button" class="skill mobile-skill skill-3 locked" data-skill="2"><b>技能3</b><span></span></button>
@@ -95,26 +107,32 @@
 
       <div id="startScreen" class="cover">
         <div class="cover-card">
-          <p class="eyebrow">BROWSER PLAYABLE DEMO</p>
+          <p class="eyebrow">DAYLESS · 无昼前哨</p>
           <h1>向地心而行，<br><em>让荒芜重新生长。</em></h1>
-          <p>从营地探索多层区域、推进主线与支线，再找猎魔人传送至独立猎魔场挑战章节 Boss。</p>
+          <p>从无昼前哨出发，沿失落地脉深入不同地下层域，点亮石碑并挑战沉睡在地心的章节首领。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>电脑：默认 WASD 移动，可在设置中自定义全部操作按键<br>移动端横屏：拖动左侧摇杆移动，点击跳跃、互动、攻击、闪避与技能</small>
+          <small>电脑默认用 WASD 移动，按住 J 连续普攻，按键可在设置中更改<br>手机横屏时用左侧摇杆移动，按住普攻可以连击，轻点技能即可施放</small>
         </div>
       </div>
 
       <div class="skill-dock" aria-label="战斗操作">
         <button class="bag" data-panel="inventory"><b>背包</b></button>
         <button id="autoBtn" class="auto"><small>AUTO</small><b>自动战斗</b></button>
-        <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
-        <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
-        <button id="buffBtn" class="buff-skill"><kbd>R</kbd><b>战意沸腾</b><span></span></button>
-        <button class="skill" data-skill="0"><kbd>1</kbd><b>裂空</b><span></span></button>
-        <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
-        <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
-        <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
-        <button class="skill job-skill hidden" data-skill="4"><kbd>5</kbd><b>天穹断界</b><span></span></button>
+        <div class="combat-keys">
+          <div>
+            <button data-action="attack"><kbd>J</kbd><b>普攻</b></button>
+            <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
+            <button id="buffBtn" class="buff-skill"><kbd>R</kbd><b>战意沸腾</b><span></span></button>
+          </div>
+          <div>
+            <button class="skill" data-skill="0"><kbd>1</kbd><b>裂空</b><span></span></button>
+            <button class="skill locked" data-skill="1"><kbd>2</kbd><b>剑潮</b><span></span></button>
+            <button class="skill locked" data-skill="2"><kbd>3</kbd><b>旋刃</b><span></span></button>
+            <button class="skill locked" data-skill="3"><kbd>4</kbd><b>踏月</b><span></span></button>
+            <button class="skill job-skill hidden" data-skill="4"><kbd>5</kbd><b>天穹断界</b><span></span></button>
+          </div>
+        </div>
       </div>
       <div class="item-dock" aria-label="快捷道具">
         <button type="button" data-quick-slot="0"><kbd>6</kbd><i>＋</i><b>道具 1</b><em>0</em></button>
@@ -122,7 +140,6 @@
         <button type="button" data-quick-slot="2"><kbd>8</kbd><i>＋</i><b>道具 3</b><em>0</em></button>
       </div>
       <div class="xp-dock">
-        <div class="level-badge"><small>LEVEL</small><b id="levelText">1</b></div>
         <div class="xp-track"><i id="xpBar"></i><span></span><span></span><span></span><span></span></div>
         <b id="xpText">0 / 35 EXP</b>
       </div>
@@ -144,7 +161,23 @@
     </section>
   </main>
 
-  <script src="audio.js?v=37"></script>
-  <script src="game.js?v=169"></script>
+  <aside class="rotate-device" aria-label="请横屏游玩">
+    <span>↻</span>
+    <b>请将手机横屏</b>
+    <small>横屏后将完整显示游戏界面</small>
+  </aside>
+
+  <script>
+    if(location.hostname==='muanlon.github.io'){
+      const card=document.querySelector('.mobile-preview-card'),link=card.querySelector('a');
+      card.querySelector('small').textContent='MOBILE PLAYTEST · ONLINE';
+      card.querySelector('p').textContent='手机扫码即可打开线上版本，横屏游玩。';
+      link.href=link.textContent='https://muanlon.github.io/web-html-dxmx/?play=1';
+      link.style.overflowWrap='anywhere';
+      card.querySelector('img').src='assets/mobile-pages-qr.png';
+    }
+  </script>
+  <script src="audio.js?v=41"></script>
+  <script src="game.js?v=210"></script>
 </body>
 </html>
