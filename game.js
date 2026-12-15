@@ -81,12 +81,19 @@
   ];
   const seeded=(n)=>{const x=Math.sin(n*9283.17)*43758.5453;return x-Math.floor(x);};
   const fieldMaps=[...chapterOneMaps];let fieldIndex=chapterOneMaps.length;
+  // Each group of three has a ground, flying and ground profile, in that order.
+  const chapterMotions={
+    ember:['rotcharger','acidmoth','rootbeetle'],
+    tide:['dewbeetle','lumenmoth','glowcap'],
+    storm:['barkguard','sporewisp','crystalwarden'],
+    astral:['prismcrawler','starspore','crystalwarden']
+  };
   chapterDefs.slice(1).forEach((chapter,relativeChapterIndex)=>chapter.subs.forEach((sub,subIndex)=>{
     const chapterIndex=relativeChapterIndex+1;
     const count=5+((chapterIndex+subIndex*2)%4);
     for(let mapIndex=0;mapIndex<count;mapIndex++,fieldIndex++){
       const seed=(chapterIndex+1)*1000+(subIndex+1)*100+mapIndex,group=Math.floor(fieldIndex/3),secondaryGroup=100+group;
-      const monster=(g)=>({id:`${chapter.id}-${g}`,name:`${chapter.prefix[g%chapter.prefix.length]}${chapter.species[Math.floor(g/chapter.prefix.length)%chapter.species.length]}·${Math.floor(g/16)+1}`,behavior:g%3===1?'moth':'mush'});
+      const monster=(g)=>({id:`${chapter.id}-${g}`,name:`${chapter.prefix[g%chapter.prefix.length]}${chapter.species[Math.floor(g/chapter.prefix.length)%chapter.species.length]}·${Math.floor(g/16)+1}`,behavior:g%3===1?'moth':'mush',motionId:'verdant-'+chapterMotions[chapter.id][g%3]});
       fieldMaps.push({id:`c${chapterIndex+1}s${subIndex+1}m${mapIndex+1}`,chapter:chapterIndex,sub:subIndex,index:mapIndex,global:fieldIndex,name:`${sub} · ${['入口','回廊','菌台','裂谷','瀑径','断桥','下层','深井'][mapIndex]}`,orientation:'horizontal',layers:1,minLevel:1+chapterIndex*30+subIndex*8+mapIndex,maxLevel:10+chapterIndex*30+subIndex*8+mapIndex,primary:monster(group),secondary:monster(secondaryGroup),dominant:.72+seeded(seed+2)*.13,seed});
     }
   }));
@@ -203,16 +210,27 @@
   const monsterArtSources={},monsterImages={};
   const monsterArt=(id)=>monsterArtSources[id]?(monsterImages[id]||(monsterImages[id]=loadArt(monsterArtSources[id]))):null;
   const monsterAnimationSources={
+    'verdant-rotcharger':'assets/enemy-rotcharger-anim-ink-v1.png','verdant-acidmoth':'assets/enemy-acidmoth-anim-ink-v1.png','verdant-rootbeetle':'assets/enemy-rootbeetle-anim-ink-v1.png',
+    'verdant-dewbeetle':'assets/enemy-dewbeetle-anim-ink-v1.png','verdant-lumenmoth':'assets/enemy-lumenmoth-anim-ink-v1.png','verdant-glowcap':'assets/enemy-glowcap-anim-ink-v1.png',
+    'verdant-barkguard':'assets/enemy-barkguard-anim-ink-v1.png','verdant-sporewisp':'assets/enemy-sporewisp-anim-ink-v1.png','verdant-crystalwarden':'assets/enemy-crystalwarden-anim-ink-v1.png',
+    'verdant-prismcrawler':'assets/enemy-prismcrawler-anim-ink-v1.png','verdant-starspore':'assets/enemy-starspore-anim-ink-v1.png',
     'dayless-blindcap':'assets/enemy-blindcap-anim-ink-v2.fine.webp','dayless-echomoth':'assets/enemy-echomoth-anim-ink-v2.fine.webp','dayless-rockclaw':'assets/enemy-rockclaw-anim-ink-v2.fine.webp',
     'dayless-rootdigger':'assets/enemy-rootdigger-anim-ink-v2.fine.webp','dayless-tendrilleech':'assets/enemy-tendrilleech-anim-ink-v2.fine.webp','dayless-redhorn':'assets/enemy-redhorn-anim-ink-v2.fine.webp',
     'dayless-resonancebladder':'assets/enemy-resonancebladder-anim-ink-v2.fine.webp','dayless-crystalwarden':'assets/enemy-crystalwarden-c1-anim-ink-v2.fine.webp','dayless-prismbeast':'assets/enemy-prismbeast-anim-ink-v2.fine.webp'
   },monsterAnimationImages={};
   const monsterAnimationArt=(id)=>monsterAnimationSources[id]?(monsterAnimationImages[id]||(monsterAnimationImages[id]=loadArt(monsterAnimationSources[id]))):null;
-  const groundMonsterAnchors=[.08,.08,.08,.08,.08,.08,.08,.08,.08,.08,.08,.08],flyMonsterAnchors=[0,0,0,0,0,0,0,0,0,0,0,0],monsterFootAnchors={
-    'dayless-blindcap':groundMonsterAnchors,'dayless-echomoth':flyMonsterAnchors,'dayless-rockclaw':groundMonsterAnchors,
-    'dayless-rootdigger':groundMonsterAnchors,'dayless-tendrilleech':groundMonsterAnchors,'dayless-redhorn':groundMonsterAnchors,
-    'dayless-resonancebladder':flyMonsterAnchors,'dayless-crystalwarden':groundMonsterAnchors,'dayless-prismbeast':groundMonsterAnchors
-  },bossFootAnchors=[.06,.06,.06,.06,.06,.06,.06,.06,.06,.06,.06,.06];
+  // Transparent space below the feet in the walk, attack and hurt rows.
+  const monsterFootAnchors={
+    'dayless-blindcap':[.17,.19,.18],'dayless-rockclaw':[.18,.22,.22],'dayless-rootdigger':[.20,.23,.22],
+    'dayless-tendrilleech':[.16,.21,.17],'dayless-redhorn':[.14,.18,.16],'dayless-crystalwarden':[.17,.21,.18],
+    'dayless-prismbeast':[.19,.22,.19],'verdant-rotcharger':[.08,.12,.12],'verdant-rootbeetle':[.12,.17,.15],
+    'verdant-dewbeetle':[.16,.17,.17],'verdant-glowcap':[.08,.10,.09],'verdant-barkguard':[.12,.11,.11],
+    'verdant-crystalwarden':[.08,.12,.12],'verdant-prismcrawler':[.22,.28,.31],
+    // Flying species also appear as ground-based elites.
+    'dayless-echomoth':[.15,.20,.26],'dayless-resonancebladder':[.10,.15,.17],
+    'verdant-acidmoth':[.07,.11,.09],'verdant-lumenmoth':[.10,.12,.10],
+    'verdant-sporewisp':[.10,.10,.12],'verdant-starspore':[.07,.08,.07]
+  };
   const monsterAnimations={
     'verdant-glowcap':{fly:false,walkDuration:.68,attackDuration:.46,hitDuration:.3,hitAt:.62,walk:[[0,0,0,-.025,1,1],[.25,-1,0,.045,1.04,.96],[.5,0,0,.025,1,1],[.75,1,0,-.045,1.04,.96],[1,0,0,-.025,1,1]],attack:[[0,0,0,0,1,1],[.3,-4,0,-.09,.94,1.06],[.62,14,0,.1,1.12,.88],[1,0,0,0,1,1]],hit:[[0,0,0,0,1,1],[.35,-7,0,-.11,.9,1.1],[.7,2,0,.05,1.06,.94],[1,0,0,0,1,1]]},
     'verdant-lumenmoth':{fly:true,walkDuration:.52,attackDuration:.5,hitDuration:.34,hitAt:.58,walk:[[0,0,-3,-.05,1.06,.94],[.25,-2,3,.04,.94,1.06],[.5,0,-4,.05,1.08,.92],[.75,2,2,-.04,.95,1.05],[1,0,-3,-.05,1.06,.94]],attack:[[0,0,0,0,1,1],[.28,-5,-10,-.15,.92,1.08],[.58,18,13,.18,1.13,.87],[1,0,0,0,1,1]],hit:[[0,0,0,0,1,1],[.3,-8,5,-.28,.88,1.12],[.68,3,-4,.13,1.08,.92],[1,0,0,0,1,1]]},
@@ -745,8 +763,8 @@
   function acceptBounty(){const line=channelState();if(!line.bounty||line.bounty.status!=='available')return;const today=new Date().toLocaleDateString('en-CA');if(state.bountyDaily.date!==today)state.bountyDaily={date:today,count:0};if(state.bountyDaily.count>=3){notify('今日悬赏接取次数已用完 · 明日重置');return;}line.bounty.status='active';state.bountyDaily.count++;const def=bountyDefs.find(item=>item.id===line.bounty.id);notify(`已接取悬赏 · ${def.name}`);addChatMessage('system',`悬赏线索 · ${line.bounty.location} · 今日 ${state.bountyDaily.count}/3`,'xp');syncHud();save(false);}
   function grantBountyMilestone(){const tier=[...bountyMilestones].reverse().find(item=>state.bountiesCompleted>=item.count);if(!tier)return;const before=state.cosmetics.icons.includes(tier.icon);unlockCosmetic('icon',tier.icon);if(!before)addChatMessage('system',`赏金猎人里程碑 · 解锁「${iconData[tier.icon].name}」`,'xp');}
   function completeBounty(){const bounty=channelState().bounty;if(!bounty)return;if(bounty.status!=='active'){if(bounty.status==='available'){bounty.status='expired';addChatMessage('system','精英已被击败 · 未接取的悬赏已过期','alert');}return;}const def=bountyDefs.find(item=>item.id===bounty.id);state.gold+=def.gold;state.core+=def.core;state.iron+=def.iron;state.spore+=def.spore;gainXp(def.xp);state.bountiesCompleted++;bounty.status='claimed';grantBountyMilestone();audio.sfx('level');notify(`悬赏完成 · ${def.name}`);addChatMessage('system',`悬赏完成 · ${def.name} · ${def.reward}（累计 ${state.bountiesCompleted}）`,'xp');}
-  function spawnElite(){if(state.zone!=='forest'||enemies.some(e=>e.type==='elite'&&!e.dead))return;const line=channelState(),map=activeFieldMap(),platformId=0;if(!platformHasEnemyRoom(platformId))return;const p=platforms()[platformId],positions=enemySpawnPositions(p,5,Date.now()),x=positions[Math.floor(positions.length/2)]||p.x+p.w*.65,elite=makeEnemy(x,'elite',platformId),animation=monsterAnimations[map.primary.id]||defaultMonsterAnimation;elite.displayName=`${map.primary.name} · 精英`;elite.monsterId=map.primary.id;elite.attackDuration=animation.attackDuration;elite.hitDuration=animation.hitDuration;monsterArt(elite.monsterId);monsterAnimationArt(elite.monsterId);if(!line.eliteExpiresAt)line.eliteExpiresAt=Date.now()+1800000;enemies.push(elite);effects.push({x,y:p.y-70,dir:1,kind:'eliteRespawn',life:1.2,maxLife:1.2,color:chapterDefs[map.chapter].accent});issueBounty(line,state.channel);}
-  function spawnElite(){if(state.zone!=='forest'||enemies.some(e=>e.type==='elite'&&!e.dead))return;const line=channelState(),map=activeFieldMap(),platformId=0;if(!platformHasEnemyRoom(platformId))return;const p=platforms()[platformId],positions=enemySpawnPositions(p,5,Date.now()),x=positions[Math.floor(positions.length/2)]||p.x+p.w*.65,elite=makeEnemy(x,'elite',platformId),animation=monsterAnimations[map.primary.id]||defaultMonsterAnimation;elite.displayName=`${map.primary.name} · 精英`;elite.monsterId=map.primary.id;elite.attackDuration=animation.attackDuration;elite.hitDuration=animation.hitDuration;monsterArt(elite.monsterId);monsterAnimationArt(elite.monsterId);if(!line.eliteExpiresAt)line.eliteExpiresAt=Date.now()+1800000;enemies.push(elite);effects.push({x,y:p.y-70,dir:1,kind:'eliteRespawn',life:1.2,maxLife:1.2,color:chapterDefs[map.chapter].accent});combatBanner={text:'精英威胁出现',sub:`${elite.displayName} · 注意重击预警`,time:2.6};issueBounty(line,state.channel);}
+  function spawnElite(){if(state.zone!=='forest'||enemies.some(e=>e.type==='elite'&&!e.dead))return;const line=channelState(),map=activeFieldMap(),platformId=0;if(!platformHasEnemyRoom(platformId))return;const p=platforms()[platformId],positions=enemySpawnPositions(p,5,Date.now()),x=positions[Math.floor(positions.length/2)]||p.x+p.w*.65,elite=makeEnemy(x,'elite',platformId);elite.displayName=`${map.primary.name} · 精英`;setMonsterMotion(elite,map.primary);if(!line.eliteExpiresAt)line.eliteExpiresAt=Date.now()+1800000;enemies.push(elite);effects.push({x,y:p.y-70,dir:1,kind:'eliteRespawn',life:1.2,maxLife:1.2,color:chapterDefs[map.chapter].accent});issueBounty(line,state.channel);}
+  function spawnElite(){if(state.zone!=='forest'||enemies.some(e=>e.type==='elite'&&!e.dead))return;const line=channelState(),map=activeFieldMap(),platformId=0;if(!platformHasEnemyRoom(platformId))return;const p=platforms()[platformId],positions=enemySpawnPositions(p,5,Date.now()),x=positions[Math.floor(positions.length/2)]||p.x+p.w*.65,elite=makeEnemy(x,'elite',platformId);elite.displayName=`${map.primary.name} · 精英`;setMonsterMotion(elite,map.primary);if(!line.eliteExpiresAt)line.eliteExpiresAt=Date.now()+1800000;enemies.push(elite);effects.push({x,y:p.y-70,dir:1,kind:'eliteRespawn',life:1.2,maxLife:1.2,color:chapterDefs[map.chapter].accent});combatBanner={text:'精英威胁出现',sub:`${elite.displayName} · 注意重击预警`,time:2.6};issueBounty(line,state.channel);}
   function makeEnemy(x,type,platformId=0){
     const stats={mush:[42,7,30,36],moth:[34,6,32,28],elite:[620,22,96,128],boss:[420,10,112,116]}[type];
     const foothold=platforms()[platformId]||platforms()[0];x=clamp(x,foothold.x+18,foothold.x+foothold.w-stats[2]-18);
@@ -756,7 +774,13 @@
   }
   function enemyPatrolBounds(enemy){const platform=checkpointSurface(),safe={left:platform.x-90,right:platform.x+platform.w+90};let min=enemy.minX,max=enemy.maxX;const center=enemy.x+enemy.w/2;if(center<checkpointX())max=Math.min(max,safe.left-enemy.w);else min=Math.max(min,safe.right);if(max<min){const edge=clamp(center<checkpointX()?safe.left-enemy.w:safe.right,enemy.minX,enemy.maxX);min=max=edge;}return{min,max};}
   function chooseEnemyPatrolTarget(enemy){const {min,max}=enemyPatrolBounds(enemy);enemy.patrolTargetX=min+Math.random()*Math.max(0,max-min);enemy.patrolTargetLane=GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN);enemy.patrolPause=.25+Math.random()*1.1;}
-  function applyMonsterProfile(enemy,profile){enemy.displayName=profile.name;enemy.monsterId=profile.id;monsterArt(profile.id);monsterAnimationArt(profile.id);const animation=monsterAnimations[profile.id]||defaultMonsterAnimation;enemy.attackDuration=animation.attackDuration;enemy.hitDuration=animation.hitDuration;enemy.role=profile.role;enemy.maxHp=enemy.hp=Math.round(enemy.maxHp*(profile.hp||1));enemy.damage=Math.max(1,Math.round(enemy.damage*(profile.damage||1)));enemy.speedMult=profile.speed||1;enemy.artScale=profile.scale||1;enemy.hue=profile.hue||0;enemy.damageTaken=profile.damageTaken||1;enemy.statusAttack=profile.statusAttack||'';enemy.poisonous=!!profile.poisonous;return enemy;}
+  function setMonsterMotion(enemy,profile){
+    enemy.monsterId=profile.motionId||profile.id;
+    const animation=monsterAnimations[enemy.monsterId]||defaultMonsterAnimation;
+    enemy.attackDuration=animation.attackDuration;enemy.hitDuration=animation.hitDuration;
+    monsterArt(enemy.monsterId);monsterAnimationArt(enemy.monsterId);
+  }
+  function applyMonsterProfile(enemy,profile){enemy.displayName=profile.name;setMonsterMotion(enemy,profile);enemy.role=profile.role;enemy.maxHp=enemy.hp=Math.round(enemy.maxHp*(profile.hp||1));enemy.damage=Math.max(1,Math.round(enemy.damage*(profile.damage||1)));enemy.speedMult=profile.speed||1;enemy.artScale=profile.scale||1;enemy.hue=profile.hue||0;enemy.damageTaken=profile.damageTaken||1;enemy.statusAttack=profile.statusAttack||'';enemy.poisonous=!!profile.poisonous;return enemy;}
   function applyEnemyStatus(enemy){if(enemy.statusAttack==='slow')player.buffs.slow=Math.max(player.buffs.slow,3);if(enemy.statusAttack==='armorBreak')player.buffs.armorBreak=Math.max(player.buffs.armorBreak,4);}
   function spawnBoss(){const chapter=chapterDefs[state.activeBossChapter],boss=makeEnemy(620,'boss',0);boss.displayName=chapter.boss;boss.level=Math.max(boss.level,25+state.activeBossChapter*30);boss.maxHp=boss.hp=Math.round(boss.maxHp*(1+state.activeBossChapter*.9));bossAnimationArt();enemies=state.bossCleared.includes(chapter.id)?[]:[boss];}
   function grantEliteMilestone(){
@@ -788,7 +812,12 @@
     e.hp=Math.max(0,e.hp-amount);
     if(e.maxPoise)uiTick=0;
     e.hit=e.hitDuration||.32;e.hitDir=Math.sign(knock)||player.dir;e.hitWeight=weight;
-    e.animState='hit';e.animStateTime=0;e.attackHitPending=false;e.attackTime=0;e.vx=e.poiseBroken?0:knock;
+    if(e.hp>0&&e.maxPoise&&e.attackHitPending){
+      // Keep a braced windup on its original clock and footprint until staggered.
+      e.vx=0;
+    }else{
+      e.animState='hit';e.animStateTime=0;e.attackHitPending=false;e.attackTime=0;e.vx=e.poiseBroken?0:knock;
+    }
     if(isWorldVisible(e.x,e.y,e.w,e.h,0))hitImpulse(e.hitDir,weight);
     soundAt('enemyHit',e.x+e.w/2,e.type,e.type==='boss'||e.type==='elite'?1:.72,{weapon:state.weapon,critical,weight});
     if((e.type==='elite'||e.type==='boss')&&e.hp>0){const nextLayer=Math.max(1,Math.ceil(e.hp/e.maxHp*3));if(nextLayer<e.healthLayer){e.healthLayer=nextLayer;shake=10;audio.sfx('break');effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:.7,maxLife:.7,color:'#b9bcc4'});notify(`${e.type==='boss'?'首领':'精英'}生命层破碎 · 剩余 ${nextLayer} 层`);}}
@@ -873,6 +902,7 @@
     e.poise=Math.max(0,e.poise-poiseDamage(kind,elite)*puncture);
     if(e.poise>0)return;
     e.poiseBroken=true;e.stun=POISE_BREAK_TIME;e.vx=0;e.laneMoving=false;
+    e.attackTime=0;e.attackHitPending=false;e.animState='hit';
     shake=14;audio.sfx('break');
     if(elite&&state.weapon==='sword'&&talentRank('domination')){state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.12));player.dashCd=0;}
     effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:1,maxLife:1,color:'#d8fff6'});
@@ -936,6 +966,7 @@
     if(state.weapon==='staff'&&stun>0&&talentRank('frostArmor'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.4*talentRank('frostArmor'));
     if(state.weapon==='bow'&&critical)shortenSkills(.08*talentRank('mobileHunter')+.4*talentRank('endless'));
     if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist);
+    if(e.stun>0&&e.attackHitPending){e.attackTime=0;e.attackHitPending=false;e.animState='hit';}
     e.slow=Math.max(e.slow,a.slow*resist);
     const kind=state.weapon==='bow'?'impactPierce':state.weapon==='staff'?'impactMagic':'impactSlash';
     const x=e.x+e.w/2-a.dir*e.w*.18,y=e.y+e.h*.48;
@@ -943,7 +974,7 @@
       stopped:a.kind==='arrow'||a.group.targets.size>=a.group.maxTargets,travel:(x-a.originX)*a.dir,offset:a.y+a.h/2-y});
   }
   const bossDebuffs=[['weakness','虚弱',7,'#c57aff'],['lost','迷失',4,'#ff5e9d'],['slow','迟缓',6,'#6edbff'],['armorBreak','破甲',7,'#ff765e']];
-  function castBossDebuff(e){const [key,name,duration,color]=bossDebuffs[e.debuffIndex%bossDebuffs.length];e.debuffIndex++;e.debuffCd=9;e.attackCd=Math.max(e.attackCd,.8);player.buffs[key]=duration;effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'buffAura',life:1,maxLife:1,color});burst(player.x+player.w/2,player.y+26,color,18);audio.sfx('enemyAttack');notify(`腐根诅咒 · ${name} ${duration} 秒`);addChatMessage('system',`首领施加负面状态 · ${name}`,'alert');renderBuffs();}
+  function castBossDebuff(e){const [key,name,duration,color]=bossDebuffs[e.debuffIndex%bossDebuffs.length];e.debuffIndex++;e.attackCd=Math.max(e.attackCd,.8);player.buffs[key]=duration;effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'buffAura',life:1,maxLife:1,color});burst(player.x+player.w/2,player.y+26,color,18);audio.sfx('enemyAttack');notify(`腐根诅咒 · ${name} ${duration} 秒`);addChatMessage('system',`首领施加负面状态 · ${name}`,'alert');renderBuffs();}
   function scaleAttack(spec,sx,sy=sx){
     spec.x-=spec.w*(sx-1)*.5;
     spec.y-=spec.h*(sy-1)*(['meteor','rootBurst','rain'].includes(spec.kind)?1:.5);
@@ -1262,6 +1293,19 @@
     if(!controlLeft)return target;
     return clamp(target,player.x+player.w+controlRight-W,player.x-controlLeft);
   }
+  function beginEnemyAttack(e,animation,d){
+    const boss=e.type==='boss',flying=e.type==='moth';
+    e.castingCurse=boss&&e.debuffCd<=0;
+    const windup=e.castingCurse?.88:boss?.70:e.type==='elite'?.56:.40;
+    e.attackDuration=Math.max(animation.attackDuration,windup/animation.hitAt);
+    const cooldown=flying?(e.enraged?1.1:1.4):boss||e.enraged?1.05:1.35;
+    e.attackCd=Math.max(cooldown,e.attackDuration+.28);
+    e.dir=Math.sign(d)||e.dir;e.vx=0;e.laneMoving=false;
+    e.attackTime=e.attackDuration;e.attackHitPending=true;e.attackDamage=e.damage*(e.enraged?1.35:1);
+    e.animState='attack';e.animStateTime=0;
+    effects.push({source:e,x:e.x+e.w/2,y:e.floorY,dir:e.dir,kind:boss?'enemyBoss':flying?'enemyDive':'enemySpore',life:e.attackDuration,maxLife:e.attackDuration});
+    soundAt('enemyAttack',e.x+e.w/2,e.type);
+  }
   function update(dt,elapsed=dt){
     if(!running)return;
     // Recovery runs even during brief hit pauses, independently of attack frequency.
@@ -1322,26 +1366,36 @@
       if(e.type!=='moth'&&!platformSurfaceSolid(e.platformId,e.x+e.w/2)){e.falling=true;e.vy=70;e.attackTime=0;e.attackHitPending=false;e.animState='hit';return;}
       if(e.poiseBroken){e.animState='hit';return;}
       const safe=temporarySafeBounds(support?.y??e.floorY),wasLeft=!!safe&&e.x+e.w<=safe.left,wasRight=!!safe&&e.x>=safe.right,insideSafe=!!safe&&!wasLeft&&!wasRight,allowSafePursuit=playerInsideSafe&&!playerSafe&&Date.now()-player.lastCombatAt<5000,repelSafe=insideSafe&&!allowSafePursuit,safeEscapeDir=insideSafe?(e.x+e.w/2<checkpointX()?-1:1):0;if(playerSafe||repelSafe){e.attackTime=0;e.attackHitPending=false;}const d=player.x+player.w/2-(e.x+e.w/2),playerSupport=platforms()[player.platformId],playerFloor=playerSupport?actorFloorY(playerSupport,player.laneOffset):player.y+player.h,laneDelta=playerFloor-e.floorY,sameLayer=Math.abs(laneDelta)<=18,engaged=!playerSafe&&!repelSafe&&e.platformId===player.platformId&&Math.abs(d)<=140,near=engaged&&sameLayer&&Math.abs(d)<=100,speedScale=(e.slow>0?.45:1)*(e.enraged?1.15:1)*(e.speedMult||1);
-      e.patrolPause=Math.max(0,(e.patrolPause||0)-dt);const patrolBounds=enemyPatrolBounds(e);if(e.patrolTargetX===undefined||e.patrolTargetX<patrolBounds.min||e.patrolTargetX>patrolBounds.max||Math.abs(e.patrolTargetX-e.x)<18){if(e.patrolPause<=0)chooseEnemyPatrolTarget(e);}const patrolDir=e.patrolPause>0?0:Math.sign(e.patrolTargetX-e.x),patrolLaneDir=Math.abs((e.patrolTargetLane||0)-e.laneOffset)>3?Math.sign((e.patrolTargetLane||0)-e.laneOffset):0,laneDir=engaged?Math.sign(laneDelta):patrolLaneDir;if(support?.kind==='ground'&&e.attackTime<=0&&e.stun<=0){const laneSpeed=(e.type==='boss'?38:e.type==='elite'?46:e.type==='moth'?64:54)*speedScale;e.laneOffset=clamp(e.laneOffset+laneDir*laneSpeed*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);e.floorY=actorFloorY(support,e.laneOffset);}
+      e.patrolPause=Math.max(0,(e.patrolPause||0)-dt);const patrolBounds=enemyPatrolBounds(e);if(e.patrolTargetX===undefined||e.patrolTargetX<patrolBounds.min||e.patrolTargetX>patrolBounds.max||Math.abs(e.patrolTargetX-e.x)<18){if(e.patrolPause<=0)chooseEnemyPatrolTarget(e);}const patrolDir=e.patrolPause>0?0:Math.sign(e.patrolTargetX-e.x),patrolLaneDir=Math.abs((e.patrolTargetLane||0)-e.laneOffset)>3?Math.sign((e.patrolTargetLane||0)-e.laneOffset):0,laneDir=engaged?Math.sign(laneDelta):patrolLaneDir;if(support?.kind==='ground'&&e.attackTime<=0&&!knockedBack&&e.stun<=0){const laneSpeed=(e.type==='boss'?38:e.type==='elite'?46:e.type==='moth'?64:54)*speedScale;e.laneOffset=clamp(e.laneOffset+laneDir*laneSpeed*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);e.floorY=actorFloorY(support,e.laneOffset);}
       if(!knockedBack&&e.attackTime<=0)e.dir=(repelSafe?safeEscapeDir:engaged?Math.sign(d):patrolDir)||e.dir;
-      const reach=Math.min(94,enemyTellRange(e)-8);
-      const ready=e.attackCd<=0&&(!knockedBack||e.hitDuration-e.hit>=.09);
-      e.laneMoving=!!laneDir&&support?.kind==='ground';if(e.type==='boss'&&near&&e.debuffCd<=0&&e.stun<=0)castBossDebuff(e);
-      if(e.stun>0){e.attackTime=0;e.attackHitPending=false;e.vx*=Math.pow(.05,dt);e.y=e.type==='moth'?e.floorY-100+Math.sin(e.animTime*3+e.phase)*5:e.floorY-e.h;}
-      else if(e.type==='moth'){
-        const flySpeed=(repelSafe?safeEscapeDir*44:engaged&&Math.abs(d)>55?Math.sign(d)*88:engaged?0:patrolDir*58)*speedScale;e.vx+=(flySpeed-e.vx)*Math.min(1,dt*(repelSafe?2.2:4));
-        if(near&&Math.abs(d)<=65&&ready){e.attackCd=e.enraged?1.1:1.4;e.attackDuration=animation.attackDuration;e.attackTime=e.attackDuration;e.attackHitPending=true;e.attackDamage=e.damage*(e.enraged?1.35:1);e.animState='attack';e.animStateTime=0;effects.push({source:e,x:e.x+e.w/2,y:e.y+e.h/2,dir:e.dir,kind:'enemyDive',life:e.attackDuration,maxLife:e.attackDuration,color:'#d76dff'});soundAt('enemyAttack',e.x+e.w/2,e.type);}
-        const dive=e.attackTime>0?Math.sin((1-e.attackTime/e.attackDuration)*Math.PI)*48:0;
-        e.y=e.floorY-100+Math.sin(e.animTime*4+e.phase)*16+dive;
-      }else{
-        if(repelSafe){const retreat=safeEscapeDir*(e.type==='elite'?38:32)*speedScale;e.vx+=(retreat-e.vx)*Math.min(1,dt*2.2);}
+      const flying=e.type==='moth',reach=flying?65:Math.min(94,enemyTellRange(e)-8);
+      e.laneMoving=!!laneDir&&support?.kind==='ground'&&e.attackTime<=0&&!knockedBack;
+      if(e.stun>0){e.attackTime=0;e.attackHitPending=false;e.vx*=Math.pow(.05,dt);}
+      else if(e.attackTime<=0&&(!knockedBack||(e.maxPoise&&e.hitDuration-e.hit>=.16))){
+        if(near&&Math.abs(d)<=reach&&e.attackCd<=0)beginEnemyAttack(e,animation,d);
+        else if(flying){
+          const flySpeed=(repelSafe?safeEscapeDir*44:engaged&&Math.abs(d)>55?Math.sign(d)*88:engaged?0:patrolDir*58)*speedScale;
+          e.vx+=(flySpeed-e.vx)*Math.min(1,dt*(repelSafe?2.2:4));
+        }else if(repelSafe){const retreat=safeEscapeDir*(e.type==='elite'?38:32)*speedScale;e.vx+=(retreat-e.vx)*Math.min(1,dt*2.2);}
         else if(engaged&&Math.abs(d)>reach){const chase=Math.sign(d)*(e.type==='boss'?62:54)*speedScale;e.vx+=(chase-e.vx)*Math.min(1,dt*5);}
-        else if(near&&ready){e.attackCd=e.type==='boss'?1.05:e.enraged?1.05:1.35;e.attackDuration=e.type==='boss'?.72:animation.attackDuration;e.attackTime=e.attackDuration;e.attackHitPending=true;e.attackDamage=e.damage*(e.enraged?1.35:1);e.animState='attack';e.animStateTime=0;effects.push({source:e,x:e.x+e.w/2,y:e.y+e.h*.55,dir:e.dir,kind:e.type==='boss'?'enemyBoss':'enemySpore',life:e.attackDuration,maxLife:e.attackDuration,color:e.type==='boss'?'#ff4a8b':'#d37bff'});soundAt('enemyAttack',e.x+e.w/2,e.type);}
         else if(!engaged){const patrolSpeed=patrolDir*(e.type==='boss'?42:e.type==='elite'?38:34)*speedScale;e.vx+=(patrolSpeed-e.vx)*Math.min(1,dt*3);}
-        if(near&&!knockedBack&&Math.abs(d)<=reach&&e.vx*d>0)e.vx*=Math.exp(-18*dt);
-        e.y=e.floorY-e.h;
+        if(near&&Math.abs(d)<=reach&&e.vx*d>0)e.vx*=Math.exp(-18*dt);
       }
-      if(e.attackHitPending&&e.attackTime<=e.attackDuration*(1-animation.hitAt)){const dx=Math.abs(player.x+player.w/2-(e.x+e.w/2)),dy=Math.abs(player.y+player.h/2-(e.y+e.h/2)),laneGap=Math.abs(e.floorY-(player.y+player.h)),range=enemyTellRange(e);if(dx<=range&&dy<=e.h+45&&laneGap<=24){const canHit=player.inv<=0&&player.dash<=0;playerHit(e.attackDamage,e.x+e.w/2,e.type);if(canHit)applyEnemyStatus(e);}e.attackHitPending=false;}
+      const phase=1-e.attackTime/e.attackDuration;
+      if(flying){
+        const dive=phase<animation.hitAt?(phase/animation.hitAt)**3:((1-phase)/(1-animation.hitAt))**2;
+        e.y=e.floorY-100+Math.sin(e.animTime*4+e.phase)*(e.stun>0?5:16)*(1-dive)+48*dive;
+      }else e.y=e.floorY-e.h;
+      if(e.attackHitPending&&phase>=animation.hitAt){
+        e.attackHitPending=false;
+        const dy=Math.abs(player.y+player.h/2-(e.y+e.h/2)),laneGap=Math.abs(e.floorY-(player.y+player.h));
+        if(e.castingCurse)e.debuffCd=9;
+        if(Math.abs(d)<=enemyTellRange(e)&&dy<=e.h+45&&laneGap<=24&&player.inv<=0&&player.dash<=0){
+          playerHit(e.attackDamage,e.x+e.w/2,e.type);
+          applyEnemyStatus(e);
+          if(e.castingCurse)castBossDebuff(e);
+        }
+      }
       const animState=e.attackTime>0?'attack':e.hit>0?'hit':Math.abs(e.vx)>8||e.laneMoving?'walk':'idle';if(animState!==e.animState){e.animState=animState;e.animStateTime=0;}else e.animStateTime+=dt;
       e.vx*=Math.pow(.45,dt);e.x+=e.vx*dt;
       if(!(allowSafePursuit&&near)){if(safe&&wasLeft&&e.x+e.w>safe.left){e.x=safe.left-e.w;e.vx=-Math.abs(e.vx)*.65;chooseEnemyPatrolTarget(e);}else if(safe&&wasRight&&e.x<safe.right){e.x=safe.right;e.vx=Math.abs(e.vx)*.65;chooseEnemyPatrolTarget(e);}}
@@ -1870,10 +1924,10 @@
       const e=f.source,boss=kind==='enemyBoss',r=enemyTellRange(e),hitAt=(monsterAnimations[e.monsterId]||defaultMonsterAnimation).hitAt;
       // The effect is created partway through an update. Use the attack clock for contact.
       const phase=1-e.attackTime/e.attackDuration,charge=clamp(phase/hitAt,0,1),burst=clamp((phase-hitAt)/(1-hitAt),0,1);
-      const force=charge*charge*(1-burst),ink='#452137',edge=boss?'#ff6741':'#ffac43';
+      const force=charge*charge*(1-burst),ink='#452137',edge=e.castingCurse?'#d799ff':boss?'#ff6741':'#ffac43';
       ctx.translate(0,e.floorY-f.y);
       if(kind==='enemyDive'){
-        const x=r*(.36+.64*charge),y=-80+74*charge,tail=-34+26*charge;
+        const x=r*(.36+.64*charge**3),y=-80+74*charge**3,tail=-34+26*charge;
         fxRibbon(tail,-96,x,y,24,15,ink,force);
         fxBeam(tail,-96,x,y,24,8,edge,force);
         if(full)fxRibbon(tail-11,-82,x-13,y-1,22,3,'#ffdb83',force);
@@ -1886,6 +1940,15 @@
             fxRibbon(x,9,tip,-h,-side*17,17,ink,force);
             fxRibbon(x,7,tip,-h,-side*16,11,edge,force);
             fxRibbon(x,5,tip,-h,-side*19,4,'#ffe7a1',force);
+          }
+        }else if(monsterAnimations[e.monsterId]?.fly===false&&!/blindcap|tendrilleech|glowcap/.test(e.monsterId)){
+          // Dust curls out along the ground when a heavy claw or horn lands.
+          const x=side*(r-4),sweep=charge**4*(1-burst);
+          fxRibbon(0,3,x,1,side*11,6,ink,sweep);
+          fxRibbon(0,2,x,0,side*10,3,'#ffda89',sweep);
+          if(full)for(let i=0;i<3;i++){
+            const dx=x-side*(i*8+3),dy=(i===1?32:19)*sweep;
+            fxRibbon(dx,1,dx+side*(8-i*5),-dy,side*2,4,edge,sweep);
           }
         }else{
           const x=side*(r-5)*(.48+.52*charge),y=-32+25*charge;
@@ -2303,10 +2366,14 @@
     ctx.shadowBlur=0;ctx.restore();
   }
   function enemyTellRange(e){return e.type==='boss'?118:e.type==='moth'?82:Math.max(58,e.w*.82);}
+  function enemyWarningProgress(e){
+    const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation;
+    return clamp((1-e.attackTime/e.attackDuration)/animation.hitAt,0,1);
+  }
   function drawEnemyTelegraph(e,cx){
     if(!e.attackHitPending||e.attackTime<=0||e.dead)return;
-    const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,p=clamp((1-e.attackTime/e.attackDuration)/animation.hitAt,0,1);
-    const boss=e.type==='boss',r=enemyTellRange(e),ink='#432037',edge=boss?'#ff6945':'#ffa23f',paper='#fff2c0';
+    const p=enemyWarningProgress(e);
+    const r=enemyTellRange(e),ink='#432037',edge=e.castingCurse?'#d799ff':p>.76?'#ff5438':'#ffa23f',paper='#fff2c0';
     ctx.save();ctx.translate(cx,e.floorY);ctx.lineJoin='round';
     // Constant footprint. The cream strokes meet at the actual hit frame.
     ctx.beginPath();ctx.moveTo(9-r,-24);ctx.quadraticCurveTo(0,-22,r-9,-24);
@@ -2324,14 +2391,22 @@
       ctx.beginPath();ctx.moveTo(x,-9);ctx.lineTo(x-side*7,0);ctx.lineTo(x,9);
       ctx.strokeStyle=paper;ctx.lineWidth=2.2;ctx.stroke();
     }
+    ctx.restore();
+  }
+  function drawEnemyWarning(e,cx){
+    const p=enemyWarningProgress(e);
+    const boss=e.type==='boss',ink='#432037',edge=e.castingCurse?'#d799ff':'#ffa23f',paper='#fff2c0';
     const dx=cx-player.x-player.w/2,clear=Math.max(58,state.playerName.length*5+24);
     const offset=Math.abs(enemyBarY(e)-30-(player.y+player.h-125))<33?Math.max(0,clear-Math.abs(dx)):0;
-    ctx.translate((Math.sign(dx)||-e.dir)*offset,enemyBarY(e)-e.floorY-30);
+    ctx.save();ctx.translate(cx+(Math.sign(dx)||-e.dir)*offset,enemyBarY(e)-30);
     const scale=(boss?1.18:1)+(state.effectLevel==='reduced'?0:.14*p*p);
     ctx.scale(scale,scale);ctx.globalAlpha=1;
     ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(10,-5);ctx.lineTo(8,6);ctx.lineTo(0,12);
     ctx.lineTo(-8,6);ctx.lineTo(-10,-5);ctx.closePath();
     ctx.fillStyle=p>.78?'#af3429':ink;ctx.fill();ctx.strokeStyle=p>.78?paper:edge;ctx.lineWidth=1.7;ctx.stroke();
+    if(e.castingCurse){
+      ctx.fillStyle=paper;ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('咒',0,4);ctx.restore();return;
+    }
     ctx.fillStyle=paper;ctx.beginPath();ctx.moveTo(-2.2,-6.5);ctx.lineTo(2.2,-6.5);ctx.lineTo(1.2,1.6);ctx.lineTo(-1.2,1.6);ctx.fill();
     ctx.beginPath();ctx.arc(0,5,1.7,0,Math.PI*2);ctx.fill();ctx.restore();
   }
@@ -2342,12 +2417,15 @@
   }
   // The redhorn turns only for its two impact frames. The leech turns for the entire attack row.
   function monsterFrameFacesLeft(id,row,frame){
+    if(id?.startsWith('verdant-'))return true;
     if(id==='dayless-redhorn')return row!==1||frame===0||frame===3;
     return id==='dayless-tendrilleech'&&row!==1;
   }
   // A few limbs extend into neighbouring atlas cells. Shift the cut only,
   // keeping the existing pixel scale, feet and hit boxes.
   const attackCuts={
+    'verdant-rotcharger':[0,-8,0],'verdant-rootbeetle':[0,-20,4],'verdant-dewbeetle':[0,-24,0],
+    'verdant-lumenmoth':[0,-17,0],'verdant-glowcap':[0,-4,0],'verdant-barkguard':[0,-1,0],
     'dayless-redhorn':[-5,-1,6],'dayless-tendrilleech':[-5,-5,7],
     'dayless-blindcap':[0,-16,0],'dayless-resonancebladder':[0,-15,0],
     'dayless-echomoth':[0,-6,0],'dayless-crystalwarden':[0,-2,0]
@@ -2355,6 +2433,7 @@
   function drawEnemyStatus(e){
     if(e.dead&&!e.hpLosses.length)return;
     ctx.save();const cx=e.x+e.w/2;
+    if(e.attackHitPending&&e.attackTime>0&&!e.dead)drawEnemyWarning(e,cx);
     const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.displayName||'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss},barW=e.type==='boss'?124:86,top=enemyBarY(e),showBar=e.type==='boss'||e===player.autoTarget||e.hit>0||e.attackTime>0||e.hp<e.maxHp||Math.abs(cx-(player.x+player.w/2))<240;if(e.type!=='elite'&&showBar){ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle='rgba(27,23,24,.76)';ctx.beginPath();ctx.roundRect(cx-barW/2,top-13,barW,12,4);ctx.fill();ctx.fillStyle=e.enraged?'#ff7868':e.stun>0?'#ffe56e':e.slow>0?'#7ddcff':e.type==='boss'?'#ffc0d1':'#e3f4e9';ctx.fillText(`Lv.${e.level} · ${names[e.type]}`,cx,top-4);ctx.fillStyle='rgba(29,22,23,.82)';ctx.fillRect(cx-barW/2,top,barW,7);const hpColor=e.type==='boss'?'#ff4d7e':e.enraged?'#ff594f':'#77e59c';ctx.fillStyle=hpColor;ctx.shadowBlur=3;ctx.shadowColor=hpColor;const hpWidth=(barW-2)*e.hp/e.maxHp;
       ctx.fillRect(cx-barW/2+1,top+1,hpWidth,5);ctx.shadowBlur=0;ctx.fillStyle='#fff';
       if(e.hpLosses.length){
@@ -2366,25 +2445,57 @@
     if(!e.dead&&e.stun>0){ctx.fillStyle='#ffe66d';ctx.shadowBlur=8;ctx.shadowColor='#ffd84d';for(let i=0;i<3;i++){const a=e.animTime*4+i*Math.PI*2/3;ctx.beginPath();ctx.arc(cx+Math.cos(a)*22,top-19+Math.sin(a)*5,3,0,Math.PI*2);ctx.fill();}ctx.shadowBlur=0;}
     ctx.restore();
   }
+  // Choose a tucked or braced impact pose, skipping painted rear-up frames.
+  const hurtPoses={
+    'dayless-blindcap':[1,2],'dayless-echomoth':[2,1],'dayless-rockclaw':[1,2],
+    'dayless-rootdigger':[2,3],'dayless-tendrilleech':[1,2],'dayless-redhorn':[2,3],
+    'dayless-resonancebladder':[1,2],'dayless-crystalwarden':[0,2],'dayless-prismbeast':[2,3],
+    'verdant-glowcap':[1,0],'verdant-lumenmoth':[2,0],'verdant-dewbeetle':[0,1],
+    'verdant-rotcharger':[0,1],'verdant-prismcrawler':[1,0],'verdant-sporewisp':[2,0],
+    'verdant-acidmoth':[2,0],'verdant-starspore':[1,0],'verdant-rootbeetle':[1,0],
+    'verdant-barkguard':[0,1],'verdant-crystalwarden':[1,0]
+  };
+  function enemyArtFrame(e,animation){
+    const hurt=hurtPoses[e.monsterId]||[1,2];
+    if(e.animState==='attack'){
+      const phase=1-e.attackTime/e.attackDuration,remaining=(animation.hitAt-phase)*e.attackDuration;
+      if(e.hit>0&&e.hitDuration-e.hit<.11&&remaining>.12)return {row:2,frame:hurt[0]};
+      const frame=phase<animation.hitAt*.44?0:phase<animation.hitAt?1:phase<animation.hitAt+(1-animation.hitAt)*.48?2:3;
+      return {row:1,frame};
+    }
+    if(e.animState==='hit'){
+      const progress=1-e.hit/e.hitDuration;
+      return {row:2,frame:e.poiseBroken||e.dead||progress<.52?hurt[0]:progress<.78?hurt[1]:3};
+    }
+    const walking=e.animState==='walk',cycle=e.type==='boss'?.88:animation.walkDuration;
+    return {row:0,frame:walking||e.type==='moth'?Math.floor(e.animStateTime*(walking?1:.58)/cycle*4)%4:0};
+  }
   function drawEnemy(e){
-    ctx.save();if(e.dead)ctx.globalAlpha=clamp(e.deathTime/(e.deathFade||.22),0,1);const cx=e.x+e.w/2,flying=e.type==='moth',groundSink=e.type==='boss'?7:e.type==='elite'?6:4,footY=flying?e.y+e.h/2:e.floorY+groundSink;drawEnemyTelegraph(e,cx);drawGroundShadow(cx,e.floorY+2,e.type==='boss'?64:e.type==='elite'?80:26,e.type==='elite'?12:7,flying?.16:e.type==='boss'?.38:e.type==='elite'?.4:.34);
+    ctx.save();if(e.dead)ctx.globalAlpha=clamp(e.deathTime/(e.deathFade||.22),0,1);
+    const cx=e.x+e.w/2,flying=e.type==='moth',footY=flying?e.y+e.h/2:e.floorY+1;
+    const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,{row,frame}=enemyArtFrame(e,animation);
+    drawEnemyTelegraph(e,cx);drawGroundShadow(cx,e.floorY+2,e.type==='boss'?64:e.type==='elite'?80:26,e.type==='elite'?12:7,flying?.16:e.type==='boss'?.38:e.type==='elite'?.4:.34);
     const uniqueArt=monsterArt(e.monsterId),animationArt=monsterAnimationArt(e.monsterId);if(e.enraged){ctx.strokeStyle='rgba(255,55,45,.75)';ctx.lineWidth=1.6;ctx.shadowBlur=16;ctx.shadowColor='#ff2f28';ctx.beginPath();ctx.ellipse(cx,footY-3,e.w*.72,10+Math.sin(e.animTime*5)*2,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}ctx.translate(cx,footY);
     if((e.hit>0||e.dead)&&e.hitDir){
-      const large=e.type==='boss'||e.type==='elite',weight=e.hitWeight*(large?.36:1);
-      const t=e.dead?clamp(1-e.deathTime/e.deathDuration,0,1):1-e.hit/e.hitDuration;
+      const t=e.dead?1-e.deathTime/e.deathDuration:1-e.hit/e.hitDuration;
       const kick=e.dead?1-(1-t)**4:Math.sin(Math.PI*Math.sqrt(t))*(1-t);
-      const lift=e.dead?Math.max(0,4*t*(.78-t))*19:flying?5*kick:0;
-      ctx.translate(e.hitDir*weight*kick*(e.dead?15:6),-weight*lift);
-      ctx.rotate(e.hitDir*weight*kick*(e.dead?.28:.13));
+      const weight=e.hitWeight*(e.maxPoise?.45:1);
+      ctx.translate(e.hitDir*weight*kick*(e.dead?12:5),flying?weight*kick*10:0);
     }
-    ctx.scale(e.dir*(e.artScale||1),e.artScale||1);ctx.shadowBlur=e.type==='boss'?14:e.type==='elite'?16:e.enraged?10:e.type==='moth'?5:3;ctx.shadowColor=e.type==='boss'?'#ff4a97':e.type==='elite'?(e.poiseBroken?'#fff09a':'#ff642e'):e.enraged?'#ff3c32':e.type==='moth'?'#54e9ff':'#b676ff';const filters=[];if(!uniqueArt&&!animationArt&&e.hue)filters.push(`hue-rotate(${e.hue}deg)`);if(e.hit>0){const flash=clamp(1-((e.hitDuration||.32)-e.hit)/.09,0,1);if(flash)filters.push(`brightness(${1+flash*(state.effectLevel==='reduced'?.25:.65*(e.hitWeight||1))}) saturate(${1-.35*flash})`);}ctx.filter=filters.join(' ')||'none';
+    if(row===1){
+      const phase=1-e.attackTime/e.attackDuration,charge=phase/animation.hitAt;
+      const push=charge<1?-Math.sin(Math.PI*charge**3):((1-phase)/(1-animation.hitAt))**2;
+      ctx.translate(e.dir*push*(e.maxPoise?10:6),0);
+    }
+    ctx.scale(e.dir*(e.artScale||1),e.artScale||1);ctx.shadowBlur=e.type==='boss'?14:e.type==='elite'?16:e.enraged?10:e.type==='moth'?5:3;ctx.shadowColor=e.type==='boss'?'#ff4a97':e.type==='elite'?(e.poiseBroken?'#fff09a':'#ff642e'):e.enraged?'#ff3c32':e.type==='moth'?'#54e9ff':'#b676ff';const filters=[];if(!uniqueArt&&!animationArt&&e.hue)filters.push(`hue-rotate(${e.hue}deg)`);if(e.hit>0){const flash=clamp(1-((e.hitDuration||.32)-e.hit)/.09,0,1);if(flash)filters.push(`brightness(${1+flash*(state.effectLevel==='reduced'?.20:.40*(e.hitWeight||1))}) saturate(${1-.35*flash})`);}ctx.filter=filters.join(' ')||'none';
     if(e.type==='boss'){
       ctx.scale(-1,1); // All broodnest frames face left.
-      const image=bossAnimationArt();if(image.complete&&image.naturalWidth){const fw=image.naturalWidth/4,fh=image.naturalHeight/3;let row=0,frame=0;if(e.animState==='hit'){row=2;frame=Math.min(3,Math.floor(clamp(1-e.hit/(e.hitDuration||.32),0,.999)*4));}else if(e.animState==='attack'){row=1;frame=Math.min(3,Math.floor(clamp(1-e.attackTime/(e.attackDuration||.72),0,.999)*4));}else if(e.animState==='walk')frame=Math.floor(e.animStateTime/.22)%4;const ratio=fw/fh,h=158,w=h*ratio,footOffset=h*bossFootAnchors[row*4+frame];ctx.drawImage(image,frame*fw,row*fh,fw,fh,-w/2,-h+footOffset,w,h);}else{const fallback=bossArt();if(fallback.complete&&fallback.naturalWidth){const fw=fallback.naturalWidth/4,fh=fallback.naturalHeight/3,ratio=fw/fh,h=158,w=h*ratio;ctx.drawImage(fallback,0,0,fw,fh,-w/2,-h,w,h);}}
+      const image=bossAnimationArt();if(image.complete&&image.naturalWidth){const fw=image.naturalWidth/4,fh=image.naturalHeight/3,ratio=fw/fh,h=158,w=h*ratio,footOffset=h*.19;ctx.drawImage(image,frame*fw,row*fh,fw,fh,-w/2,-h+footOffset,w,h);}else{const fallback=bossArt();if(fallback.complete&&fallback.naturalWidth){const fw=fallback.naturalWidth/4,fh=fallback.naturalHeight/3,ratio=fw/fh,h=158,w=h*ratio;ctx.drawImage(fallback,0,0,fw,fh,-w/2,-h,w,h);}}
     }else if(animationArt?.complete&&animationArt.naturalWidth){
-      const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,flying=animation.fly&&e.type!=='elite',fw=animationArt.naturalWidth/4,fh=animationArt.naturalHeight/3;let row=0,frame=0;if(e.animState==='hit'){row=2;frame=Math.min(3,Math.floor(clamp(1-e.hit/(e.hitDuration||animation.hitDuration),0,.999)*4));}else if(e.animState==='attack'){row=1;frame=Math.min(3,Math.floor(clamp(1-e.attackTime/(e.attackDuration||animation.attackDuration),0,.999)*4));}else if(e.animState==='walk'||flying){const speed=e.animState==='walk'?1:.58;frame=Math.floor(e.animStateTime/(animation.walkDuration/speed)*4)%4;}const maxW=e.type==='elite'?226:flying?108:102,maxH=e.type==='elite'?188:flying?96:92,ratio=fw/fh,w=Math.min(maxW,maxH*ratio),h=w/ratio,footOffset=h*(monsterFootAnchors[e.monsterId]?.[row*4+frame]||0);
+      const fw=animationArt.naturalWidth/4,fh=animationArt.naturalHeight/3;const maxW=e.type==='elite'?226:flying?108:102,maxH=e.type==='elite'?188:flying?96:92,ratio=fw/fh,w=Math.min(maxW,maxH*ratio),h=w/ratio,footOffset=h*(monsterFootAnchors[e.monsterId]?.[row]??.13);
       if(monsterFrameFacesLeft(e.monsterId,row,frame))ctx.scale(-1,1);
-      const cuts=row===1?attackCuts[e.monsterId]:row===2&&e.monsterId==='dayless-prismbeast'?[0,-5,0]:null;
+      const cuts=row===1?attackCuts[e.monsterId]:row===2&&e.monsterId==='dayless-prismbeast'?[0,-5,0]:
+        row===0&&e.monsterId==='verdant-rotcharger'?[2,0,0]:row===2&&e.monsterId==='verdant-dewbeetle'?[0,-1,0]:null;
       const left=cuts?.[frame-1]||0,right=cuts?.[frame]||0,sw=fw+right-left;
       const seam=e.monsterId==='dayless-rootdigger'&&frame<2?-6:e.monsterId==='dayless-echomoth'&&!frame?-2:0;
       const top=row===2?seam:0,sh=fh+(row===1?seam:-top);
@@ -2392,7 +2503,7 @@
         -w/2+left*w/fw,(flying?-h*.52:-h+footOffset)+top*h/fh,w*sw/fw,h*sh/fh);
     }else if(uniqueArt?.complete&&uniqueArt.naturalWidth){
       ctx.scale(-1,1);
-      const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,flying=animation.fly&&e.type!=='elite';let frames,progress;if(e.animState==='hit'){frames=animation.hit;progress=1-e.hit/(e.hitDuration||animation.hitDuration);}else if(e.animState==='attack'){frames=animation.attack;progress=1-e.attackTime/(e.attackDuration||animation.attackDuration);}else if(e.animState==='walk'){frames=animation.walk;progress=e.animStateTime/animation.walkDuration%1;}else if(flying){frames=animation.walk;progress=e.animTime/(animation.walkDuration*1.7)%1;}else{frames=[[0,0,0,0,1,1],[.5,0,0,0,1.012,.988],[1,0,0,0,1,1]];progress=e.animTime*.7%1;}const pose=sampleMonsterPose(frames,progress),maxW=e.type==='elite'?226:flying?108:102,maxH=e.type==='elite'?188:flying?96:92,ratio=uniqueArt.naturalWidth/uniqueArt.naturalHeight,w=Math.min(maxW,maxH*ratio),h=w/ratio;ctx.translate(pose.x,pose.y);ctx.rotate(pose.r);ctx.scale(pose.sy,pose.sy);ctx.drawImage(uniqueArt,-w/2,flying?-h*.52:-h,w,h);
+      const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,flying=animation.fly&&e.type!=='elite';let frames,progress;if(e.animState==='hit'){frames=animation.hit;progress=1-e.hit/(e.hitDuration||animation.hitDuration);}else if(e.animState==='attack'){frames=animation.attack;progress=1-e.attackTime/(e.attackDuration||animation.attackDuration);}else if(e.animState==='walk'){frames=animation.walk;progress=e.animStateTime/animation.walkDuration%1;}else if(flying){frames=animation.walk;progress=e.animTime/(animation.walkDuration*1.7)%1;}else{frames=[[0,0,0,0,1,1],[.5,0,0,0,1.012,.988],[1,0,0,0,1,1]];progress=e.animTime*.7%1;}const pose=sampleMonsterPose(frames,progress),maxW=e.type==='elite'?226:flying?108:102,maxH=e.type==='elite'?188:flying?96:92,ratio=uniqueArt.naturalWidth/uniqueArt.naturalHeight,w=Math.min(maxW,maxH*ratio),h=w/ratio;ctx.translate(pose.x,pose.y);if(row===0)ctx.rotate(pose.r);ctx.scale(pose.sy,pose.sy);ctx.drawImage(uniqueArt,-w/2,flying?-h*.52:-h,w,h);
     }else if(art.enemy.complete&&art.enemy.naturalWidth){
       const fw=art.enemy.naturalWidth/4,fh=art.enemy.naturalHeight/2,row=e.type==='moth'?1:0;
       let frame=e.attackTime>0?3:e.type==='moth'?Math.floor(e.animTime*10)%3:Math.abs(e.vx)>8?1+Math.floor(e.animTime*7)%2:0;
