@@ -5,6 +5,9 @@
   let muted=(localStorage.getItem(SOUND_KEY)??localStorage.getItem(LEGACY_SOUND_KEY))==='1';
   let ctx,master,mix,combat,attacks,noiseBuffer,music,musicTimer,musicZone,foot=0;
   const lastSound=new Map(),contacts=new Map();
+  // Sample rate and audio timing must not advance the game's spawn and loot rolls.
+  let soundSeed=1;
+  const soundRandom=()=>((soundSeed=Math.imul(soundSeed,1664525)+1013904223>>>0)/4294967296);
   const limits={enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
 
   function unlock(){
@@ -28,7 +31,8 @@
       }
       noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
       const samples=noiseBuffer.getChannelData(0);
-      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+      for(let i=0;i<samples.length;i++)samples[i]=soundRandom()*2-1;
+      soundSeed=1;
     }
     if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume();
   }
@@ -97,7 +101,7 @@
       env.gain.exponentialRampToValueAtTime(level*.38,start+attack+(duration-attack)*.28);
       env.gain.exponentialRampToValueAtTime(.0001,end);
       signal.connect(env);env.connect(out);
-      if(source.buffer)source.start(start,Math.random()*1.7);
+      if(source.buffer)source.start(start,soundRandom()*1.7);
       else source.start(start);
       source.stop(end+.01);
     }
@@ -144,7 +148,7 @@
     if(muted||document.hidden)return;
     unlock();if(!ctx)return;
     const {type,critical,weapon,last,blocked}=options,heavy=type==='boss'||type==='elite';
-    const pitch=.95+Math.random()*.1;
+    const pitch=.95+soundRandom()*.1;
     if(name==='enemyHit'||name==='playerHit'){
       const now=ctx.currentTime,hurt=name==='playerHit',gap=now-(lastSound.get(name)??-10);
       // Share one body across simultaneous targets, but keep a late critical cue.
@@ -303,7 +307,7 @@
   });
   document.addEventListener('click',event=>{
     const button=event.target.closest('button');
-    if(event.isTrusted&&button&&!button.matches('[data-action],[data-skill],[data-mobile-action],[data-sound-toggle],#startBtn,#buffBtn,[data-mobile-buff]'))sfx('ui');
+    if(event.isTrusted&&button&&!button.matches('[data-action],[data-skill],[data-mobile-action],[data-sound-toggle],#startBtn,#buffBtn'))sfx('ui');
   },true);
   window.GameAudio={unlock,sfx,attack:sfx,skill,ambient,setMuted,isMuted:()=>muted};
 })();
