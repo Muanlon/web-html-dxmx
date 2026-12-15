@@ -1186,7 +1186,11 @@
   }
 
   function updateRealtimeHud(){
-    if($('#panel').open&&$('#panel').dataset.id==='inventory')syncInventory();
+    if($('#panel').open){
+      const id=$('#panel').dataset.id;
+      if(id==='inventory')syncInventory();
+      if(id==='characterDetails')syncCharacterStats();
+    }
     renderBuffs();nearby='';if(state.zone==='camp'&&nearCampStone())nearby='使用出征石碑';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
     const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.textContent=`${matchMedia('(hover:none) and (pointer:coarse)').matches||innerWidth<=760?'点击互动':'按 E'} · ${nearby}`;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
     const renderLayerBars=(selector,enemy)=>{$$(selector).forEach((row,index)=>{const amount=clamp(enemy.hp/enemy.maxHp*3-index,0,1),breaking=amount<=0&&enemy.layerFade[index]>0,active=index===Math.max(0,enemy.healthLayer-1);row.classList.toggle('active',active&&!breaking);row.classList.toggle('waiting',index<enemy.healthLayer-1);row.classList.toggle('breaking',breaking);row.classList.toggle('gone',amount<=0&&!breaking);row.querySelector('i').style.width=`${100*(amount>0?amount:breaking?1:0)}%`;});};
@@ -2516,6 +2520,9 @@
       }
       grid.dataset.pack=stamp;
     }
+    syncCharacterStats();
+  }
+  function syncCharacterStats(){
     const stats=characterStats();
     $$('#panel [data-stat]').forEach(el=>{const value=String(stats[el.dataset.stat]);if(el.textContent!==value)el.textContent=value;});
   }
@@ -2547,7 +2554,7 @@
   function openInventorySubpanel(id,panel=panels[id]?.()){const overlay=$('[data-inventory-subpanel-overlay]'),dialog=$('[data-inventory-subpanel-dialog]');if(!overlay||!dialog||!panel)return;closeNameEditorOverlay();overlay.dataset.subpanel=id;dialog.dataset.size={characterDetails:'stats',growth:'stats',appearance:'stats',gear:'compare',item:'compare',titleSelector:'medium',codex:'large',talents:'talent'}[id]||'medium';$('[data-inventory-subpanel-kicker]').textContent=panel.k;$('[data-inventory-subpanel-title]').textContent=panel.t;$('[data-inventory-subpanel-body]').innerHTML=panel.h;$('[data-inventory-subpanel-body]').scrollTop=0;overlay.hidden=false;}
   function closeInventorySubpanel(){const overlay=$('[data-inventory-subpanel-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;delete overlay.dataset.subpanel;return true;}
   const currentInventorySubpanel=()=>{const overlay=$('[data-inventory-subpanel-overlay]');return overlay&&!overlay.hidden?overlay.dataset.subpanel||'': '';};
-  function closePanelStep(){if(closeNameEditorOverlay()||closeInventorySubpanel())return;if(['characterDetails','talents','codex','titleSelector'].includes($('#panel').dataset.id))openPanel('inventory');else $('#panel').close();}
+  function closePanelStep(){if(closeNameEditorOverlay()||closeInventorySubpanel())return;if(['talents','codex','titleSelector'].includes($('#panel').dataset.id))openPanel('inventory');else $('#panel').close();}
   function rerenderPanel(){const id=$('#panel').dataset.id;if(id)openPanel(id);}
   $$('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
   $('#closePanel').onclick=()=>{if(!closeNameEditorOverlay()&&!closeInventorySubpanel())$('#panel').close();};
@@ -2556,7 +2563,11 @@
     if(b.dataset.compare!==undefined){const i=+b.dataset.compare;openInventorySubpanel('gear',gearComparison(state.gear[i],i));return;}
     if(b.dataset.worn){openInventorySubpanel('gear',gearComparison(state.equipment[b.dataset.worn]));return;}
     if(b.dataset.inspectItem){openInventorySubpanel('item',inspectItem(b.dataset.inspectItem));return;}
-    if(b.dataset.inventorySubpanel){openInventorySubpanel(b.dataset.inventorySubpanel);return;}
+    if(b.dataset.inventorySubpanel){
+      if($('#panel').dataset.id==='inventory')openInventorySubpanel(b.dataset.inventorySubpanel);
+      else{openPanel(b.dataset.inventorySubpanel);$('#panelBody').scrollTop=0;}
+      return;
+    }
     if(b.hasAttribute('data-close-inventory-subpanel')){closeInventorySubpanel();return;}
     if(b.hasAttribute('data-refund-preview')){b.removeAttribute('data-refund-preview');b.setAttribute('data-talent-reset','');b.textContent=`确认返还 ${talentSpent()} 点`;return;}
     if(b.dataset.talentNode){selectedTalentNode=b.dataset.talentNode;openInventorySubpanel('talents');return;}
@@ -2590,7 +2601,7 @@
     if(b.hasAttribute('data-bounty-accept')){acceptBounty();openPanel('missions');return;}
     if(b.dataset.questAccept){acceptQuest(b.dataset.questAccept);openPanel('missions');return;}
     if(b.dataset.questClaim){claimQuest(b.dataset.questClaim);openPanel('missions');return;}
-    if(b.hasAttribute('data-save-name')){const name=b.parentElement.querySelector('input').value.trim().slice(0,12);if(!name){notify('玩家名字不能为空');return;}state.playerName=name;syncHud();save(false);notify(`玩家名字已更新 · ${name}`);openPanel('inventory');return;}
+    if(b.hasAttribute('data-save-name')){const name=b.parentElement.querySelector('input').value.trim().slice(0,12);if(!name){notify('玩家名字不能为空');return;}state.playerName=name;syncHud();save(false);notify(`玩家名字已更新 · ${name}`);rerenderPanel();return;}
     if(b.dataset.profileTitle&&state.cosmetics.titles.includes(b.dataset.profileTitle)){state.cosmetics.title=b.dataset.profileTitle;notify(`已佩戴称号 · ${titleData[b.dataset.profileTitle].name}`);}
     if(b.dataset.profileIcon&&state.cosmetics.icons.includes(b.dataset.profileIcon)){state.cosmetics.icon=b.dataset.profileIcon;notify(`已佩戴图标 · ${iconData[b.dataset.profileIcon].name}`);}
     if(b.dataset.profileEmote&&state.cosmetics.emotes.includes(b.dataset.profileEmote)){player.emote=b.dataset.profileEmote;player.emoteTime=3;audio.sfx('buff',{volume:.42});notify(`使用表情 · ${emoteData[b.dataset.profileEmote].name}`);save(false);$('#panel').close();return;}
