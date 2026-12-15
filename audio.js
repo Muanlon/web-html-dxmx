@@ -60,7 +60,20 @@
         data[i]+=(fast-slow)*level;level*=decay;
       }
     }
-    if(kind==='sword'){
+    if(kind==='sole'){
+      // Heel, then the softer toe a fraction later.
+      crack(1070,.86,.056);ring(154,119,.33,.105);ring(365,91,.13,.055);
+      crack(680,.65,.063,.035);ring(213,48,.16,.066,.036);
+    }else if(kind==='blade'){
+      crack(2280,.67,.043);ring(1250,32,.145,.125);ring(2120,90,.092,.086);
+      ring(358,157,.24,.09);
+    }else if(kind==='string'){
+      crack(2650,.74,.029);ring(277,97,.29,.155);ring(563,142,.148,.124);
+      ring(1118,203,.106,.071);crack(1230,.53,.035,.012);
+    }else if(kind==='crystal'){
+      crack(1980,.61,.032);ring(659,-46,.205,.178);ring(990,-70,.14,.16);
+      ring(1661,58,.082,.112,.012);
+    }else if(kind==='sword'){
       crack(2910,1.36,.037);ring(136,313,.46,.105);
       ring(1370,180,.19,.062);ring(3390,15,.087,.039);crack(1540,.82,.04,.008);
     }else if(kind==='bow'){
@@ -133,7 +146,23 @@
       source.buffer=contactBuffer(kind);source.playbackRate.value=pitch;gain.gain.value=level;
       source.connect(gain);gain.connect(out);source.start(now+delay);
     }
-    return {tone,rush,chime,thump,contact};
+    // A short windup leads into the same release frame used by the projectile.
+    function release(weapon,pitch,level,delay=.04){
+      if(weapon==='sword'){
+        rush(560,3020*pitch,.092,.48*level,delay-.04,.029);
+        rush(2180*pitch,340,.126,.43*level,delay,.004);
+        contact('blade',pitch,.8*level,delay-.014);
+      }else if(weapon==='bow'){
+        rush(880,2450,.061,.24*level,delay-.04,.014);
+        contact('string',pitch,.87*level,delay);
+        rush(3660*pitch,680,.135,.41*level,delay+.006,.009);
+      }else{
+        rush(560,2830,.122,.34*level,delay-.04,.032);
+        tone(294*pitch,826*pitch,.154,.145*level,delay-.033,'triangle',.011);
+        contact('crystal',pitch,.93*level,delay);
+      }
+    }
+    return {tone,rush,chime,thump,contact,release};
   }
 
   function duck(bus,level,now){
@@ -177,12 +206,16 @@
       lastSound.set(key,ctx.currentTime);
     }
     const attack=name==='sword'||name==='staff'||name==='bow'||name==='enemyAttack';
-    const {tone,rush,chime,thump}=voices(options,attack?attacks:mix);
+    const {tone,rush,chime,thump,contact,release}=voices(options,attack?attacks:mix);
     switch(name){
-      case 'step':
+      case 'step':{
         foot^=1;
-        tone((foot?152:128)*pitch,64,.135,.14,0,'triangle');
-        rush(680*pitch,220,.12,.22);rush(2650*pitch,1250,.09,.1,.036);break;
+        const speed=options.speed??1,rock=options.zone!=='camp',toe=.026+soundRandom()*.024;
+        contact('sole',pitch*(foot?1.05:.96),(.42+.24*speed)*(foot?1:.91));
+        rush(rock?2850:1470,640,.084,(rock?.18:.12)*speed,toe,.003);
+        if(rock)rush(3520*pitch,1420,.041,.105*speed,toe+.017+soundRandom()*.021,.002);
+        break;
+      }
       case 'land':
         thump(156,.35);rush(3200,420,.28,.26,.032);break;
       case 'enemyMove':
@@ -196,14 +229,9 @@
       case 'teleport':
         tone(350,1240,.24,.18);rush(3500,700,.3,.24,.06);chime([988,1480],.09,.04,.135);break;
       case 'sword':
-        rush(3720*pitch,820,.096,.49,0,.005);rush(1350,340,.084,.31,.011,.007);
-        tone(431*pitch,126,.086,.14,0,'triangle',.003);break;
       case 'staff':
-        tone(372*pitch,932,.132,.162,0,'triangle',.003);tone(1270*pitch,1661,.083,.068,0,'sine',.002);
-        rush(2850,810,.106,.33,0,.003);break;
       case 'bow':
-        tone(436*pitch,255,.088,.212,0,'triangle',.001);tone(1330*pitch,853,.052,.095,0,'sine',.001);
-        rush(3870,1760,.059,.41,0,.002);rush(1930,700,.085,.17,.009);break;
+        release(name,pitch,1);break;
       case 'break':
         thump(172,.44);rush(5300,380,.4,.53);chime([1397,1047,784,523],.105,.044);break;
       case 'enemyAttack':
@@ -236,24 +264,25 @@
     if(muted||document.hidden)return;
     unlock();if(!ctx)return;
     const shortCast=rank===0||(weapon==='sword'&&rank<=2)||(weapon==='bow'&&rank===1);
-    const {tone,rush,chime,thump}=voices({},shortCast?attacks:mix);
+    const {tone,rush,chime,thump,release}=voices({},shortCast?attacks:mix);
+    if(rank===0)release(weapon,.9,1.19);
     if(weapon==='sword'){
-      if(rank===0){rush(4400,390,.176,.61,0,.008);tone(610,104,.146,.22,0,'triangle',.002);tone(182,69,.135,.18,.037);}
-      if(rank===1)for(const delay of [0,.13]){rush(850,3200,.124,.41,delay,.015);tone(740,153,.121,.21,delay,'triangle',.003);}
-      if(rank===2)for(const delay of [0,.117,.234]){rush(3300,640,.113,.44,delay,.011);tone(380,105,.12,.155,delay);}
+      if(rank===0)tone(182,69,.15,.2,.037);
+      if(rank===1){release(weapon,1.09,.87);release(weapon,.88,1.09,.17);}
+      if(rank===2)for(const delay of [0,.117,.234])release(weapon,.96+delay,.84,delay+.04);
       if(rank===3){thump(206,.33);rush(450,4600,.36,.49,0,.082);tone(216,730,.34,.17,0,'triangle');chime([988,1480],.1,.05,.19);}
       if(rank===4){rush(470,3850,.47,.53,0,.12);chime([659,988,1319],.15,.047);thump(149,.52,.14);rush(4350,184,.8,.62,.16);tone(750,77,.58,.22,.15,'triangle');if(enhanced)thump(134,.42,.399);}
     }else if(weapon==='staff'){
-      if(rank===0){tone(245,980,.24,.22,0,'sine',.002);rush(480,2250,.15,.25);chime([740,1109],.11,.038,0,.19);}
+      if(rank===0)chime([740,1109],.094,.038,.048,.23);
       if(rank===1)for(const delay of [0,.09,.21]){thump(193+delay*370,.29,delay);rush(980,3020,.2,.24,delay);tone(197,480,.23,.125,delay,'triangle');}
       if(rank===2){chime([587,880,1175,1760],.139,.04,0,.77);rush(4880,660,.65,.4,0,.087);tone(293,146,.52,.19);}
       if(rank===3){tone(1050,94,.84,.19,0,'triangle',.44);rush(2950,270,.86,.51,0,.54);thump(172,.54,.62);rush(2020,182,.75,.56,.626);tone(88,46,.8,.28,.64);}
       if(rank===4){chime([1319,988,659,494,330],.164,.084,0,1.24);rush(4650,164,1.3,.4,0,.23);tone(262,64,1.15,.23,0,'triangle');}
     }else if(weapon==='bow'){
-      if(rank===0){tone(540,126,.14,.26,0,'triangle',.001);rush(5200,790,.136,.55,0,.002);tone(1250,620,.108,.09,.021);}
-      if(rank===1)for(const delay of [0,.09,.18]){tone(450+delay*860,172,.076,.19,delay,'triangle',.001);rush(4600,1560,.062,.35,delay,.001);}
+      if(rank===0)rush(2920,440,.2,.34,.042,.02);
+      if(rank===1)for(const delay of [0,.09,.18])release(weapon,1+delay,.84,delay+.04);
       if(rank===2){rush(510,3600,.32,.33);for(let n=0;n<6;n++)rush(4470-n*270,635,.23,.31,.17+n*.136,.036);}
-      if(rank===3){tone(240,795,.34,.18,0,'triangle',.216);rush(640,2750,.33,.27,0,.21);thump(222,.35,.28);rush(5260,390,.35,.56,.28);tone(1090,287,.38,.16,.29);}
+      if(rank===3){tone(240,795,.34,.18,0,'triangle',.216);rush(640,2750,.33,.27,0,.21);release(weapon,.79,1.25,.28);thump(222,.31,.28);rush(3250,390,.35,.38,.29);}
       if(rank===4){rush(360,3560,.54,.45,0,.09);tone(240,1620,.46,.18,0,'triangle');chime([494,659,988,1319],.15,.077,0,.84);}
     }
     if(rank===4&&enhanced)chime([1760,1976,2637],.065,.062,.43,.92);
