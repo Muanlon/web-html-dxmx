@@ -200,6 +200,19 @@ async function main() {
   // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
+  const openingState=run('JSON.stringify(state)'),openingSeed=seed;
+  for(const t of [.8,1.46,1.68,2.32,2.85]) {
+    run('drawOpening('+t+')');
+    assert(!querySelector('#startScreen').classList.contains('ready'));
+  }
+  assert(querySelector('#startScreen').classList.contains('awake'));
+  run('drawOpening(menuAt)');
+  assert(querySelector('#startScreen').classList.contains('ready'));
+  assert(run('openingArt').every(image=>drawn.has(image)));
+  assert.equal(run('JSON.stringify(state)'),openingState);
+  assert.equal(seed,openingSeed);
+  assert(!run('running'));
+  console.log('Checked opening art, title before menu and untouched game state');
   // Use the quiet part of the elite respawn cycle, without its red screen overlay.
   run("running=true; channelState().eliteReady=false; enterZone('camp')");
   const savedPose=run('({x:player.x,dir:player.dir,leapTime:player.leapTime})');
