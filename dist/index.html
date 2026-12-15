@@ -8,13 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="Dayless">
+  <link rel="manifest" href="game.webmanifest">
+  <link rel="apple-touch-icon" href="assets/hud-player-portrait-ink-v2.png">
   <meta name="description" content="Dayless：深入无昼地下世界，沿失落地脉探索、战斗并让荒芜重新生长。">
   <title>Dayless · Demo</title>
   <script>
     if(new URLSearchParams(location.search).has('play')||matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))document.documentElement.classList.add('game-only');
   </script>
   <link rel="stylesheet" href="base.css?v=49">
-  <link rel="stylesheet" href="style.css?v=114">
+  <link rel="stylesheet" href="style.css?v=115">
 </head>
 <body>
   <main class="shell">
@@ -112,7 +114,7 @@
           <p>从无昼前哨出发，沿失落地脉深入不同地下层域，点亮石碑并挑战沉睡在地心的章节首领。</p>
           <button id="startBtn" class="primary">开始探索</button>
           <button id="resetBtn" class="ghost">清除存档</button>
-          <small>电脑默认用 WASD 移动，按住 J 连续普攻，按键可在设置中更改<br>手机横屏时用左侧摇杆移动，按住普攻可以连击，轻点技能即可施放</small>
+          <small><span id="screenTip">电脑默认用 WASD 移动，按住 J 连续普攻，按键可在设置中更改</span><br>手机横屏时用左侧摇杆移动，按住普攻可以连击，轻点技能即可施放</small>
         </div>
       </div>
 
@@ -178,6 +180,6 @@
     }
   </script>
   <script src="audio.js?v=41"></script>
-  <script src="game.js?v=210"></script>
+  <script src="game.js?v=211"></script>
 </body>
 </html>

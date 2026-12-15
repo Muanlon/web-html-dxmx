@@ -410,5 +410,16 @@ async function main() {
   run('draw()');
   assert.ok(drawn.has(run('occlusionCanvas')),'screen foreground reveals the covered feet');
   console.log('Checked occlusion depth, ties, jumps, overlapping props and screen foreground');
+  document.documentElement.classList.add('game-only');
+  run("enterZone('camp',110,false);controlLeft=200;controlRight=280");
+  for(const [w,h] of [[912,307],[912,420],[1024,768],[600,500],[912,420]]){
+    querySelector('.game-wrap').getBoundingClientRect=()=>({width:w,height:h,left:0,top:0});
+    run("player.x=110;syncViewport();draw()");
+    assert.ok(Math.abs(stage.width/stage.height-w/h)<.001,'match landscape viewport');
+    assert.ok(run('player.x-camera>=controlLeft'),'spawn stays clear of the move stick');
+    run('player.x=890;syncViewport()');
+    assert.ok(run('player.x+player.w-camera<=W-controlRight'),'stay clear of skills at the right edge');
+  }
+  console.log('Checked mobile viewport changes and camera clearance');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

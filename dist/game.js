@@ -6,7 +6,7 @@
   const miniCanvas = document.querySelector('#miniMap');
   const miniCtx = miniCanvas.getContext('2d');
   const DESIGN_W = 1920, DESIGN_H = 1080, RENDER_SCALE = 2, BASE_W = DESIGN_W/RENDER_SCALE, H = DESIGN_H/RENDER_SCALE, GROUND = 452, FIELD_GROUND = 380, GROUND_WALK_OFFSET = 40, GROUND_LANE_MIN = -35, GROUND_LANE_MAX = 35, GROUND_ART_TOP_RISE = 39, PLATFORM_STEP = 100, SAVE_KEY = 'dayless-v02', LEGACY_SAVE_KEY = 'core-adventure-v02';
-  let W = BASE_W;
+  let W = BASE_W, controlLeft = 0, controlRight = 0;
   ctx.setTransform(RENDER_SCALE,0,0,RENDER_SCALE,0,0);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';miniCtx.imageSmoothingEnabled=true;miniCtx.imageSmoothingQuality='high';
   const $ = (s) => document.querySelector(s);
@@ -724,7 +724,7 @@
     resetTalentCombat();
     state.zone=zone;if(zone==='forest'){state.checkpoint=state.activatedSupplyPoints.includes(state.fieldMapId);const map=activeFieldMap(),theme=map.theme||chapterDefs[map.chapter];buildFieldLayout(map);buildForegroundDecor(map);applySavedMapEdit(map);buildAmbientJellies();maps.forest={name:map.name,minLevel:map.minLevel,maxLevel:map.maxLevel,sky:theme.sky,far:theme.far,ground:theme.ground||'#18271f'};if(!state.visitedFieldMaps.includes(map.id))state.visitedFieldMaps.push(map.id);}else{zoneWidth=zone==='camp'?960:1060;zoneHeight=H;foregroundDecor=[];foregroundDetails=[];foregroundLandmarks=[];ambientJellies=[];}
     if(zone==='boss'){const chapter=chapterDefs[state.activeBossChapter];maps.boss={name:`${chapter.name} · 猎魔场`,minLevel:25+state.activeBossChapter*30,maxLevel:40+state.activeBossChapter*30,sky:chapter.sky,far:chapter.far,ground:'#20191e'};}
-    const atFieldSpawn=zone==='forest'&&(x===110||x==='checkpoint');if(atFieldSpawn)x=checkpointX()-player.w/2;player.x=x;player.laneOffset=0;const base=atFieldSpawn?checkpointSurface():basePlatformAt(zone,x);player.y=actorFloorY(base,player.laneOffset)-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null;player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.safeEnteredAt=0;player.safeProtected=false;player.safeExitUntil=0;player.lastCombatAt=0;player.lastOffensiveAt=0;clickMoveTarget=null;camera=Math.min(0,(zoneWidth-W)/2);cameraY=clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H)); attacks=[];effects=[]; drops=[];bounceMushrooms=[];corrosionGaps=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
+    const atFieldSpawn=zone==='forest'&&(x===110||x==='checkpoint');if(atFieldSpawn)x=checkpointX()-player.w/2;player.x=x;player.laneOffset=0;const base=atFieldSpawn?checkpointSurface():basePlatformAt(zone,x);player.y=actorFloorY(base,player.laneOffset)-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null;player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.safeEnteredAt=0;player.safeProtected=false;player.safeExitUntil=0;player.lastCombatAt=0;player.lastOffensiveAt=0;clickMoveTarget=null;camera=controlLeft?targetCameraX():Math.min(0,(zoneWidth-W)/2);cameraY=clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H)); attacks=[];effects=[]; drops=[];bounceMushrooms=[];corrosionGaps=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
     player.attackTime=player.hurtTime=player.leapTime=shake=hitStop=comboTimer=damageFlash=0;impactAge=1;comboCount=0;combatBanner=null;lastDripTime=player.animTime;
     [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));const line=channelState();if(!line.eliteReady&&!line.eliteRespawnAt)line.eliteRespawnAt=Date.now()+7200000;
     if(zone==='forest'){spawnForest();const map=activeFieldMap();combatBanner={text:map.name,sub:`区域目标 · 清剿威胁并完成${map.activity?.name||'探索任务'}`,time:3.2};}else if(zone==='boss'){spawnBoss();combatBanner={text:'高危首领战',sub:`目标 · 击败${chapterDefs[state.activeBossChapter].boss}`,time:3.2};}else enemies=[];
@@ -1193,6 +1193,12 @@
     $$('.skill').forEach(b=>{const i=+b.dataset.skill,cover=b.querySelector('span');cover.style.height=`${100*player.skillCd[i]/skillCooldown(i)}%`;cover.textContent=player.skillCd[i]>0?`${Math.ceil(player.skillCd[i])}s`:'';});$$('#buffBtn span,[data-mobile-buff] span').forEach(cover=>{cover.style.height=`${100*player.buffCd/20}%`;cover.textContent=player.buffCd>0?`${Math.ceil(player.buffCd)}s`:'';});renderEliteTimer();renderChannelSwitch();
   }
 
+  function targetCameraX(){
+    const width=state.zone==='camp'?BASE_W:zoneWidth;
+    const target=width<=W?(width-W)/2:clamp(player.x-W*.42,0,width-W);
+    if(!controlLeft)return target;
+    return clamp(target,player.x+player.w+controlRight-W,player.x-controlLeft);
+  }
   function update(dt){
     uiTick-=dt;miniMapTick-=dt;if(miniMapTick<=0){miniMapTick=1/12;miniMapDue=true;}
     if(!running)return;
@@ -1303,7 +1309,7 @@
     drops.forEach(d=>{d.life+=dt;const px=player.x+player.w/2,py=player.y+player.h/2,dx=px-d.x,dy=py-d.y,dist=Math.hypot(dx,dy);if(d.life<d.collectAt){d.vy+=420*dt;d.vx*=Math.pow(.2,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;const floor=d.floorY??basePlatformAt(state.zone,d.x).y-8;if(d.y>floor){d.y=floor;d.vy=-Math.abs(d.vy)*.24;}}else{d.vx+=dx*dt*18;d.vy+=dy*dt*18;d.vx*=Math.pow(.28,dt);d.vy*=Math.pow(.28,dt);d.x+=d.vx*dt;d.y+=d.vy*dt;}if(d.life>=d.collectAt&&dist<26){d.picked=true;if(state.zone==='forest')advanceMapActivity(activeFieldMap(),'collect');if(d.kind==='supply'){advanceSupplyTask('collect');audio.sfx('coin',{volume:.5});burst(d.x,d.y,'#d8c477',7);}else if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}else if(d.kind==='gear'){state.gear.push(d.gear);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}else if(d.kind==='mushroomCap'){state.inventory.mushroomCap++;audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#d9a76f',7);notify('获得锻造材料 · 蘑菇盖');addChatMessage('system','材料掉落 · 蘑菇盖','xp');}else if(d.kind==='venom'){state.inventory.venom++;audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#8fdb50',8);notify('获得锻造材料 · 毒液');addChatMessage('system','材料掉落 · 毒液','xp');}else{state.gold+=d.value;if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}refreshQuests();save(false);}});drops=drops.filter(d=>!d.picked);
     enemies=enemies.filter(e=>!e.dead||e.deathTime>0);updateAutoProgress(dt);
     [1,2].forEach(id=>refreshChannelElite(state.channels[id],id));if(state.zone==='forest'&&channelState().eliteReady)spawnElite();if(state.zone==='forest'&&((state.checkpoint&&!(state.auto&&state.autoMode==='progress'))||(state.auto&&state.autoMode==='map'))){respawns=respawns.map(v=>v-dt);const ready=respawns.filter(v=>v<=0).length;respawns=respawns.filter(v=>v>0);for(let i=0;i<ready;i++)spawnReinforcement();}else respawns=[];
-    const cameraWorldWidth=state.zone==='camp'?BASE_W:zoneWidth,cameraTarget=cameraWorldWidth<=W?(cameraWorldWidth-W)/2:clamp(player.x-W*.42,0,cameraWorldWidth-W);camera+=(cameraTarget-camera)*Math.min(1,dt*6);cameraY+=(clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H))-cameraY)*Math.min(1,dt*6);
+    camera+=(targetCameraX()-camera)*Math.min(1,dt*6);cameraY+=(clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H))-cameraY)*Math.min(1,dt*6);
     if(state.zone==='forest'&&state.quests.landmarks.status==='active'){const mark=player.x>=3300?3:player.x>=2600?2:player.x>=1100?1:player.x>=180?0:-1,names=['菌菇聚落','荧光菌瀑','补给前哨','巢穴入口'],marks=state.quests.landmarks.marks||(state.quests.landmarks.marks=[]);if(mark>=0&&!marks.includes(mark)){marks.push(mark);notify(`发现探索地标 · ${names[mark]}`);addChatMessage('system',`区域探索 · ${names[mark]}`,'xp');refreshQuests();save(false);}}
     if(uiTick<=0){uiTick=1/12;updateRealtimeHud();}
   }
@@ -1926,14 +1932,14 @@
     if(mapEditor.enabled||!art.ledge.naturalWidth)return;
     // Keep both crystal clusters intact. Mirror only low centre rocks to fill wide screens.
     const image=art.ledge,sw=image.naturalWidth,sh=image.naturalHeight,width=W+8;
-    const targetWidth=(state.zone==='camp'?180:224)*sw/sh,extra=width-targetWidth;
+    const targetWidth=(state.zone==='camp'?180:224)*sw/sh,extra=Math.max(0,width-targetWidth);
     const pairs=Math.max(1,Math.ceil(extra/(targetWidth*.8))),span=Math.round(extra/(pairs*2));
     const scale=(width-span*pairs*2)/sw,h=sh*scale,edge=(width-(2*pairs-1)*span)/2;
     const shift=Math.round(clamp(camera*.0015,0,6)*RENDER_SCALE)/RENDER_SCALE;
     c.save();c.translate(-1-shift,H-h+2);
     c.drawImage(image,0,0,edge/scale,sh,0,0,edge,h);
     c.drawImage(image,sw-edge/scale,0,edge/scale,sh,width-edge,0,edge,h);
-    for(let i=0;i<2*pairs-1;i++){
+    for(let i=0;span>0&&i<2*pairs-1;i++){
       c.save();c.translate(edge+(i%2?i:i+1)*span,0);if(!(i%2))c.scale(-1,1);
       c.drawImage(image,sw-edge/scale,0,span/scale,sh,0,0,span,h);c.restore();
     }
@@ -2002,8 +2008,8 @@
     const gap=corrosionGapBounds(platformId);c.save();if(gap){c.beginPath();c.rect(p.x-200,p.y-500,Math.max(0,gap.left-p.x+200),p.h+700);c.rect(gap.right,p.y-500,Math.max(0,p.x+p.w-gap.right+200),p.h+700);c.clip();}c.shadowBlur=c!==ctx||p.kind==='ground'?0:8;c.shadowColor='rgba(188,231,184,.18)';
     if(p.kind==='ground'&&art.ground.complete&&art.ground.naturalWidth){
       const {w,h,y,step,crop}=groundTile(p),first=Math.floor((camera-64-p.x)/step),last=camera+W+64;
-      // Wide screens can see past the camp and boss arenas. Keep the floor continuous there.
-      if(state.zone==='forest'){c.beginPath();c.rect(p.x,y,p.w,h);c.clip();}
+      // Continue the artwork behind the touch controls beyond the walkable bounds.
+      if(state.zone==='forest'&&!controlLeft){c.beginPath();c.rect(p.x,y,p.w,h);c.clip();}
       for(let index=first,x=p.x+first*step;x<last;index++,x+=step){
         c.save();c.translate(index%2?x+w:x,y);if(index%2)c.scale(-1,1);
         c.drawImage(art.ground,crop.sx,crop.sy,crop.sw,crop.sh,0,0,w,h);c.restore();
@@ -2523,7 +2529,7 @@
     warehouse:()=>({k:'CAMP STORAGE',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>解锁区域、完成对应主线与支线后，才可传送挑战。每张普通地图最多两类怪物，同类最多连续出现三张地图。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
     missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.nextRegionUnlocked?'✓':'◆','#39b986')}<div class="visual-copy"><h3>地心探索任务线</h3><p><strong>悬赏</strong>提供限时精英目标；<strong>主线</strong>推进三个小节；<strong>支线</strong>引导地图探索与成长。</p>${questSteps()}</div></div>${chapterOneOverview()}<div class="quest-columns"><section class="quest-section bounty"><h3>◈ 随机精英悬赏</h3><p>最高优先级 · 每日最多接取3次；接取后显示精英所在地。</p><div class="quest-list">${bountyCard()}</div></section><section class="quest-section main"><h3>◆ 主线任务 · 深入菌光深境</h3><p>${objective('main')}</p><div class="quest-list">${mainQuestOrder.map(questCard).join('')}</div></section><section class="quest-section side"><h3>◇ 支线任务 · 三境探索</h3><p>${objective('side')}</p><div class="quest-list">${sideQuestOrder.map(questCard).join('')}</div></section></div><section class="region-unlock ${state.nextRegionUnlocked?'open':''}">${visualIcon(state.nextRegionUnlocked?'✦':'◇',state.nextRegionUnlocked?'#67b8ff':'#586c72')}<div><small>NEXT REGION</small><h3>${state.nextRegionUnlocked?'下一地区入口已解锁':'下一地区入口封锁中'}</h3><p>${state.nextRegionUnlocked?'已完成菌光深境区域主线；完成成长与转职准备后继续深入。':'探索第一章全部17张地图并完成主线、支线后解锁。'}</p></div></section>`}),
-    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'平台、临时物资点与近景资源均可独立移动、缩放；修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>AUDIO</small><h3>声音设置</h3><p>控制背景环境音、角色动作、攻击、受击与技能音效。</p></div><button class="sound-control ${audio.isMuted()?'muted':''}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
+    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'平台、临时物资点与近景资源均可独立移动、缩放；修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>AUDIO</small><h3>声音设置</h3><p>控制背景环境音、角色动作、攻击、受击与技能音效。</p></div><button class="sound-control ${audio.isMuted()?'muted':''}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:inventoryPanel()}),
     titleSelector:()=>({k:'PLAYER PROFILE',t:'称号列表',h:titleSelectorPanel()}),
     growth:()=>({k:'CHARACTER PROFILE',t:'职业成长',h:characterDetailsPanel('growth')}),
@@ -2575,6 +2581,10 @@
     if(b.dataset.damageMode){state.damageMode=b.dataset.damageMode;damageNumbers=[];save(false);notify(state.damageMode==='cumulative'?'伤害显示 · 累计爆发':'伤害显示 · 逐条堆叠');openPanel('settings');return;}
     if(b.dataset.effectLevel){state.effectLevel=b.dataset.effectLevel==='reduced'?'reduced':'full';if(state.effectLevel==='reduced'){particles.splice(0,Math.max(0,particles.length-42));shake=Math.min(shake,3);}save(false);notify(state.effectLevel==='reduced'?'画面表现 · 精简效果':'画面表现 · 完整效果');openPanel('settings');return;}
     if(b.hasAttribute('data-vibration-toggle')){state.vibration=!state.vibration;if(state.vibration)haptic(25);save(false);notify(state.vibration?'手机震动已开启':'手机震动已关闭');openPanel('settings');return;}
+    if(b.hasAttribute('data-fullscreen')){
+      enterFullscreen().then(()=>{if($('#panel').open&&$('#panel').dataset.id==='settings')openPanel('settings');});
+      return;
+    }
     if(b.hasAttribute('data-debug-toggle')){setMapEditor(!mapEditor.enabled);return;}
     if(b.hasAttribute('data-bounty-accept')){acceptBounty();openPanel('missions');return;}
     if(b.dataset.questAccept){acceptQuest(b.dataset.questAccept);openPanel('missions');return;}
@@ -2630,7 +2640,42 @@
     $('#panel').close();openPanel(id);
   });
 
-$('#startBtn').onclick=async()=>{audio.unlock();const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),root=document.documentElement;if(handheld&&!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'}).catch(()=>{});if(handheld&&screen.orientation?.lock)await screen.orientation.lock('landscape').catch(()=>{});$('#startScreen').classList.add('hidden');running=true;enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?'checkpoint':110);};
+  const root=document.documentElement,handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement||navigator.standalone||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;
+  const canFullscreen=()=>root.requestFullscreen?document.fullscreenEnabled!==false:root.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false;
+  const launchTip=/iPhone|iPad|iPod/.test(navigator.userAgent)
+    ?'用 Safari 打开，点「分享」→「添加到主屏幕」，再从主屏幕启动。'
+    :'用系统浏览器打开，点「开始探索」或从主屏幕启动。';
+  let fullscreenDenied=false;
+  function fullscreenPanel(){
+    if(!handheld||fullscreen())return '';
+    const retry=canFullscreen();
+    return '<section class="settings-panel"><div><h3>横屏全屏</h3><p>'+
+      (retry&&!fullscreenDenied?'隐藏浏览器工具栏，铺满屏幕。':launchTip)+
+      '</p></div>'+(retry?'<button class="sound-control" data-fullscreen>进入全屏</button>':'')+'</section>';
+  }
+  async function enterFullscreen(){
+    if(!fullscreen()&&canFullscreen()){
+      try{
+        if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+        else await root.webkitRequestFullscreen();
+        fullscreenDenied=false;
+      }catch{fullscreenDenied=true;}
+    }
+    if(fullscreen()){
+      try{await window.screen?.orientation?.lock?.('landscape');}catch{/* Rotation is controlled by the device. */}
+    }
+  }
+  if(handheld){
+    const tip=fullscreen()?'横屏模式':canFullscreen()?'点击「开始探索」进入全屏，退出后可在设置中恢复。':launchTip;
+    $('#screenTip').textContent=tip;
+    if(!canFullscreen()&&!fullscreen())$('.rotate-device small').textContent=launchTip;
+  }
+  $('#startBtn').onclick=()=>{
+    if(handheld){enterFullscreen();syncViewport();}
+    audio.unlock();$('#startScreen').classList.add('hidden');running=true;
+    enterZone(state.zone||'camp',state.zone==='forest'&&state.checkpoint?'checkpoint':110);
+  };
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
   $('#autoBtn').onclick=()=>{clickMoveTarget=null;if(!state.auto){state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
   $('#mobileAutoBtn').onclick=()=>$('#autoBtn').click();
@@ -2651,7 +2696,25 @@ $('#startBtn').onclick=async()=>{audio.unlock();const handheld=matchMedia('(hove
   canvas.addEventListener('mousemove',event=>{if(!running){canvas.style.cursor='default';return;}const point=worldPoint(event);canvas.style.cursor=mapEditor.enabled?(editorHit(point.x,point.y)?'grab':'crosshair'):(clickableAt(point.x,point.y)?'pointer':'crosshair');});
   canvas.addEventListener('mouseleave',()=>canvas.style.cursor='default');
   const mobileStick=$('#mobileMoveStick'),mobileKnob=$('#mobileMoveKnob'),gameWrap=canvas.closest('.game-wrap');let mobileStickPointer=null;
-  const syncViewport=()=>{const rect=gameWrap.getBoundingClientRect(),mobile=document.documentElement.classList.contains('game-only')||matchMedia('(max-width:960px),(hover:none) and (pointer:coarse)').matches,aspect=mobile?Math.max(rect.width/Math.max(1,rect.height),16/9):16/9,nextW=Math.round(H*aspect);if(nextW!==W){W=nextW;canvas.width=W*RENDER_SCALE;canvas.height=DESIGN_H;ctx.setTransform(RENDER_SCALE,0,0,RENDER_SCALE,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';sceneGradients.zone='';miniMapDue=true;}const scale=Math.min(rect.width/W,rect.height/H);gameWrap.style.setProperty('--mobile-ui-scale',scale.toFixed(4));
+  const syncViewport=()=>{
+    const gameOnly=root.classList.contains('game-only'),mobile=gameOnly||matchMedia('(max-width:960px),(hover:none) and (pointer:coarse)').matches;
+    if(gameOnly)root.style.setProperty('--play-height',(window.visualViewport?.height||innerHeight)+'px');
+    const rect=gameWrap.getBoundingClientRect();
+    if(!rect.height||!rect.width)return;
+    const nextW=mobile?Math.round(H*rect.width/rect.height):BASE_W;
+    if(nextW!==W){
+      W=nextW;canvas.width=W*RENDER_SCALE;canvas.height=DESIGN_H;
+      ctx.setTransform(RENDER_SCALE,0,0,RENDER_SCALE,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      sceneGradients.zone='';miniMapDue=true;
+    }
+    const scale=Math.min(rect.width/W,rect.height/H);
+    gameWrap.style.setProperty('--mobile-ui-scale',scale.toFixed(4));
+    if(handheld){
+      const left=Math.max(mobileStick.getBoundingClientRect().right,$('.item-dock').getBoundingClientRect().right);
+      controlLeft=Math.min(W*.32,(left-rect.left)/scale+26);
+      controlRight=Math.min(W*.44,(rect.right-$('.mobile-combat').getBoundingClientRect().left)/scale+26);
+    }
+    if(mobile&&running)camera=targetCameraX();
     compactCombatSlot=null;
     if(mobile&&scale>0){
       const left=$('.bars').getBoundingClientRect().right,right=$('.resources').getBoundingClientRect();
@@ -2659,6 +2722,9 @@ $('#startBtn').onclick=async()=>{audio.unlock();const handheld=matchMedia('(hove
     }
   };
   addEventListener('resize',syncViewport);addEventListener('orientationchange',syncViewport);
+  window.visualViewport?.addEventListener('resize',syncViewport);
+  document.addEventListener('fullscreenchange',syncViewport);
+  document.addEventListener('webkitfullscreenchange',syncViewport);
   const resetMobileStick=()=>{mobileStickPointer=null;mobileInput.axis=mobileInput.axisY=0;mobileInput.left=mobileInput.right=false;mobileStick.classList.remove('active');mobileKnob.style.transform='translate(-50%,-50%)';};
   const updateMobileStick=event=>{
     const rect=mobileStick.getBoundingClientRect(),maxRadius=rect.width*.33;
