@@ -358,7 +358,7 @@
   function setMapEditor(enabled){
     if(enabled&&(!running||!['forest','camp'].includes(state.zone))){notify('当前场景不支持调试编辑');return;}
     if(mapEditor.enabled===enabled)return;if(!enabled)(state.zone==='camp'?saveCampEdit:saveMapEdit)('编辑完成并保存');mapEditor.enabled=enabled;mapEditor.selection=mapEditor.drag=null;mapEditor.nudgeDirty=false;$('#debugEditor').classList.toggle('hidden',!enabled);canvas.classList.toggle('editing-map',enabled);state.auto=false;clearControls();
-    if(enabled){if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC、站立平台或出征石碑并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动平台或资源');}
+    if(enabled){syncHud();if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC、站立平台或出征石碑并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动平台或资源');}
     else{const zone=state.zone,x=clamp(player.x,40,zoneWidth-80);enterZone(zone,x,false);notify('场景编辑已保存 · 正式布局已更新');}
   }
   function editorHit(x,y){
@@ -636,6 +636,7 @@
     $('[data-action="attack"] kbd').textContent=keyName(state.keyBindings.attack);$$('[data-action="attack"]').forEach(button=>button.title='长按连续普攻 · 最多命中 1 个敌人');$('[data-action="dash"] kbd').textContent=keyName(state.keyBindings.dodge);$('#buffBtn kbd').textContent=keyName(state.keyBindings.buff);$$('.skill').forEach(b=>{const kbd=b.querySelector('kbd');if(kbd)kbd.textContent=keyName(state.keyBindings[`skill${+b.dataset.skill+1}`]);});
     $$('.item-dock [data-quick-slot]').forEach((button,index)=>{const id=state.quickItems[index],item=quickItemData[id],count=quickItemCount(id);button.dataset.item=id||'';button.classList.toggle('empty',!item||count<=0);button.querySelector('kbd').textContent=keyName(state.keyBindings[`item${index+1}`]);button.querySelector('i').textContent=item?.glyph||'＋';button.querySelector('b').textContent=item?.name||`道具 ${index+1}`;button.querySelector('em').textContent=count;button.title=item?`${item.name} · ${item.desc} · 剩余 ${count}`:`道具格 ${index+1} · 请在背包中绑定`;});
     $('#autoBtn').classList.toggle('active',state.auto);$('#autoBtn small').textContent=state.auto?(state.autoMode==='progress'?'ROUTE':'MAP'):'AUTO';$('#autoBtn b').textContent=state.auto?(state.autoMode==='progress'?'刷图挂机':'当前图挂机'):'自动战斗';$('#autoBtn').title=state.auto?`${state.autoMode==='progress'?'清图后自动前往下一张地图':'当前地图无限刷新'} · 点击切换模式`:'点击开启当前地图挂机';
+    gameWrap.classList.toggle('auto-active',state.auto);
     const mobileAuto=$('#mobileAutoBtn');if(mobileAuto){mobileAuto.classList.toggle('active',state.auto);mobileAuto.textContent=state.auto?(state.autoMode==='progress'?'刷图中':'挂机中'):'挂机';}
     $('#objective').textContent='主线：'+objective('main');
     $('#sideObjective').textContent='支线：'+objective('side');
@@ -2678,7 +2679,10 @@
   };
   $('#resetBtn').onclick=()=>{localStorage.removeItem(SAVE_KEY);state=fresh();syncHud();notify('存档已清除');};
   $('#autoBtn').onclick=()=>{clickMoveTarget=null;if(!state.auto){state.auto=true;state.autoMode='map';notify('当前地图挂机已开启 · 怪物无限刷新');}else if(state.autoMode==='map'){state.autoMode='progress';respawns=[];autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');}else{state.auto=false;autoAdvanceTimer=0;notify('自动战斗已关闭');}player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;syncHud();save(false);};
-  $('#mobileAutoBtn').onclick=()=>$('#autoBtn').click();
+  $('#mobileAutoBtn').onclick=()=>{
+    if(!state.auto){clearControls();player.jumpBuffer=0;}
+    $('#autoBtn').click();
+  };
   $('#channelSwitch').onclick=switchChannel;
   $$('[data-editor-add]').forEach(button=>button.onclick=()=>addEditorResource(button.dataset.editorAdd));
   $('#editorDeleteBtn').onclick=deleteEditorSelection;

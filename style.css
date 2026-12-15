@@ -180,20 +180,23 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 @media (max-width:960px),(hover:none) and (pointer:coarse){
   .game-wrap{
     --mobile-ui-scale:1;
-    --tap:clamp(44px,min(12.25dvh,7.8vw),62px);
-    --tool:clamp(38px,calc(.88 * var(--tap)),50px);
+    --tap:clamp(34px,min(.1 * var(--play-height,100dvh),.058 * (100vw - var(--edge-left) - var(--edge-right))),50px);
+    --tool:clamp(32px,calc(.9 * var(--tap)),42px);
     --space:clamp(4px,min(1.1dvh,.62vw),8px);
     --edge-left:max(2vw,calc(env(safe-area-inset-left) + 6px));
     --edge-right:max(2vw,calc(env(safe-area-inset-right) + 6px));
     --edge-top:max(6px,env(safe-area-inset-top));
-    --floor:max(24px,min(6dvh,3.4vw),calc(env(safe-area-inset-bottom) + 6px));
-    --map-scale:clamp(.66,var(--mobile-ui-scale),1.05);
+    --floor:max(19px,min(5dvh,2.8vw),calc(env(safe-area-inset-bottom) + 4px));
+    --map-scale:clamp(.6,calc(.92 * var(--mobile-ui-scale)),.94);
     --map-width:calc(224px * var(--map-scale));
     --menu-top:calc(var(--edge-top) + 104px * var(--map-scale) + var(--space));
     --menu-key:calc((var(--map-width) - 2 * var(--space)) / 3);
-    --joy:calc(2.5 * var(--tap));
+    --joy:calc(2.34 * var(--tap));
+    --combat-width:calc(4.92 * var(--tap));
   }
   .mobile-controls{display:block;z-index:8}
+  /* Preserve the control bounds used by the camera during auto play and rotation. */
+  .game-wrap.auto-active :is(.mobile-move,.mobile-combat,.item-dock){visibility:hidden}
   .skill-dock{display:none!important}
   .hud{inset:var(--edge-top) var(--edge-right) auto var(--edge-left)}
   .bars{width:190px;transform:scale(clamp(.78,var(--mobile-ui-scale),1.15));transform-origin:left top}
@@ -219,24 +222,23 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
   .item-dock kbd{display:none}
 
   /* Button origins measured inward and upward from the right thumb corner. */
-  .mobile-combat{position:absolute;right:var(--edge-right);bottom:var(--floor);width:calc(5.24 * var(--tap));height:calc(3.65 * var(--tap))}
+  .mobile-combat{position:absolute;right:var(--edge-right);bottom:var(--floor);width:var(--combat-width);height:calc(3.36 * var(--tap))}
   .mobile-combat button{position:absolute;right:calc(var(--x) * var(--tap));bottom:calc(var(--y) * var(--tap));width:calc(var(--d,1) * var(--tap));height:calc(var(--d,1) * var(--tap));overflow:hidden;margin:0}
-  .mobile-combat .attack{--x:1.17;--y:.28;--d:1.58}
-  .mobile-combat [data-action="dash"]{--x:0;--y:0;--d:1.08}
-  .mobile-combat .jump{--x:0;--y:1.27;--d:1.08}
-  .mobile-combat .skill-1{--x:2.98;--y:.06}
-  .mobile-combat .skill-2{--x:3.09;--y:1.33}
-  .mobile-combat .skill-3{--x:2.47;--y:2.45}
-  .mobile-combat .skill-4{--x:1.23;--y:2.65}
-  .mobile-combat .mobile-job-skill{--x:0;--y:2.52;--d:1.08}
-  .mobile-combat [data-mobile-action="interact"]{--x:4.24;--y:.06}
-  .mobile-combat [data-mobile-buff]{--x:4.24;--y:1.33}
+  .mobile-combat .attack{--x:1.15;--y:.24;--d:1.47}
+  .mobile-combat [data-action="dash"]{--x:0;--y:0;--d:1.04}
+  .mobile-combat .jump{--x:0;--y:1.16;--d:1.04}
+  .mobile-combat .skill-1{--x:2.75;--y:.03}
+  .mobile-combat .skill-2{--x:2.86;--y:1.15}
+  .mobile-combat .skill-3{--x:2.31;--y:2.25}
+  .mobile-combat .skill-4{--x:1.16;--y:2.35}
+  .mobile-combat .mobile-job-skill{--x:0;--y:2.32;--d:1.04}
+  .mobile-combat [data-mobile-action="interact"]{--x:3.91;--y:.06;--d:.93}
+  .mobile-combat [data-mobile-buff]{--x:3.99;--y:1.18;--d:.93}
 
-  /* Leave the same clear space for the controls with either chat height. */
+  /* Reserve the larger control area on both sides to keep chat on the screen centre. */
   .chat-window,.chat-window.compact{
-    left:calc(var(--edge-left) + 3 * var(--tool) + 4 * var(--space));
-    right:calc(var(--edge-right) + 5.24 * var(--tap) + 2 * var(--space));
-    bottom:var(--floor);width:auto;max-width:324px;height:132px;margin-inline:auto;
+    left:50%;right:auto;transform:translateX(-50%);bottom:var(--floor);height:132px;
+    width:min(324px,calc(100% - 2 * (max(var(--edge-left),var(--edge-right)) + var(--combat-width) + 2 * var(--space))));
   }
   .chat-window.compact{height:52px}
   .chat-window.compact .chat-tabs{display:none}
@@ -255,8 +257,8 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
   .chat-window .chat-tabs{grid-template-columns:repeat(3,1fr)}
   .chat-window .chat-messages{height:37px}
 }
-@media(orientation:landscape) and (max-width:559px),(orientation:landscape) and (max-height:315px) and (pointer:coarse){
-  .game-wrap{--tap:clamp(32px,min(13.5dvh,7.8vw),40px);--tool:calc(.9 * var(--tap));--space:3px;--map-scale:.58;--edge-top:max(4px,env(safe-area-inset-top));--floor:max(19px,env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-width:599px),(orientation:landscape) and (max-height:315px) and (pointer:coarse){
+  .game-wrap{--tap:clamp(32px,11dvh,36px);--space:3px;--map-scale:.56;--edge-top:max(4px,env(safe-area-inset-top));--floor:max(19px,env(safe-area-inset-bottom))}
   .bars{transform:scale(.66)}
   .bars .xp-rate-badge{position:absolute;left:100%;top:0;margin:0;white-space:nowrap}
 }
@@ -712,6 +714,9 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .cover small{font-size:10px;line-height:1.45;margin-top:8px}
   .cover .primary,.cover .ghost{margin-top:5px;padding:8px 16px}
   .game-wrap .mobile-combat button{--size:calc(.53 * var(--tap));font-size:clamp(8px,calc(.21 * var(--tap)),11px)}
+  .game-wrap .mobile-combat button>span:not(:empty){min-height:calc(.44 * var(--tap));font-size:clamp(10px,calc(.29 * var(--tap)),13px)}
+  .game-wrap .item-dock [data-item]:not([data-item=""]) i{--size:calc(.57 * var(--tool))}
+  .item-dock b{font-size:clamp(8px,calc(.22 * var(--tool)),9px)}
   .game-wrap .mobile-combat .skill{border-radius:42%}
   .game-wrap .mobile-combat .attack{--size:calc(.88 * var(--tap));font-size:clamp(11px,calc(.26 * var(--tap)),14px)}
   .game-wrap .mobile-combat .jump{--size:calc(.58 * var(--tap))}
