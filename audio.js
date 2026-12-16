@@ -246,6 +246,8 @@
         rush(1900,130,heavy?.88:.21,heavy?.36:.26,.055);
         if(heavy){thump(175,.4,.2);chime([440,330,220],.11,.103,.19,.84);}
         break;
+      case 'draft':chime([587,880,1175],.085,.056,0,.34);break;
+      case 'choose':rush(470,2100,.21,.16,0,.046);chime([784,1175,1568],.072,.05,0,.38);break;
       case 'coin':chime([1319,1760],.09,.055,0,.22);break;
       case 'potion':tone(250,610,.13,.12);chime([587,740,988],.11,.074,.055);break;
       case 'buff':rush(260,1800,.43,.21,0,.145);chime([330,494,659,988],.12,.076);break;
@@ -340,7 +342,7 @@
   });
   document.addEventListener('click',event=>{
     const button=event.target.closest('button');
-    if(event.isTrusted&&button&&!button.matches('[data-action],[data-skill],[data-mobile-action],[data-sound-toggle],#startBtn,#buffBtn'))sfx('ui');
+    if(event.isTrusted&&button&&!button.matches('[data-action],[data-skill],[data-mobile-action],[data-sound-toggle],#startBtn,[data-pick]'))sfx('ui');
   },true);
   window.GameAudio={unlock,sfx,attack:sfx,skill,ambient,setMuted,isMuted:()=>muted};
 })();
