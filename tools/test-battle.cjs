@@ -1,6 +1,6 @@
 // Exercise the production input, damage and rendering paths in render-check's isolated VM.
 module.exports=({run,advance,assert})=>{
-  run(`clearControls();$('#panel').open=false;state=fresh();state.unlockedSkills=4;state.maxMp=999;running=true;
+  run(`clearControls();$('#panel').open=false;state=fresh();state.maxMp=999;running=true;
     function setThreat(weapon,lead=.14){
       setupShot(weapon,28);
       player.inv=player.dashCd=0;player.skillCd.fill(3);
@@ -27,16 +27,18 @@ module.exports=({run,advance,assert})=>{
   for(const [weapon,range,first,second,mark] of [
     ['sword',64,0,1,'剑痕'],['bow',110,0,2,'风印'],['staff',170,0,3,'凝霜'],['staff',112,3,2,'灼热']
   ]){
-    run(`setupShot('${weapon}',${range});pressAction(${first})`);
+    run(`setupShot('${weapon}',${range},[${first},${second}]);pressAction(${first})`);
     advance(first===3?42:23);run('draw()');
     assert.equal(run('enemies[0].mark'),mark);
-    if(weapon!=='staff'){
-      run(weapon==='sword'?'pressAction(2)':'pressAction(1)');advance(25);
-      assert.equal(run('enemies[0].mark'),mark);
-      assert.equal(run('comboCount'),weapon==='sword'?2:4);
-    }
     run(`pressAction(${second})`);advance(second===3?42:16);
     assert.ok(run("!enemies[0].mark&&effects.some(f=>f.kind==='battleCue')"),weapon+' consumes a mark');
+  }
+  // The alternative mark follow-ups now occupy a separate two-slot build.
+  for(const [weapon,skill,mark,hits] of [['sword',2,'剑痕',2],['bow',1,'风印',4]]){
+    run(`setupShot('${weapon}',64,[0,${skill}]);pressAction(0)`);advance(23);
+    run(`pressAction(${skill})`);advance(25);
+    assert.equal(run('enemies[0].mark'),mark);
+    assert.equal(run('comboCount'),hits);
   }
   run(`function testContact(e,y=e.y+e.h*.6){
       const hp=e.hp;
@@ -58,16 +60,64 @@ module.exports=({run,advance,assert})=>{
   reach(20);run('player.skillCd[0]=2;update(.1)');
   assert.ok(run('Math.abs(player.skillCd[0]-1.885)<1e-6'));
   reach(30);assert.ok(Math.abs(run('criticalChance()')-crit-.08)<1e-6);
-  reach(50);assert.equal(run('testContact(enemies[0])'),Math.round(normal*1.2));
+  const power=run("attackPower()");
+  reach(50);assert.equal(run("player.buffs.swordFury"),6);
+  assert.equal(run("attackPower()"),Math.round(power*1.25));run('testContact(enemies[0])');
   run('playerHit(15,player.x+100)');
   assert.equal(run('comboCount'),38);
-  run('tickCombo(1.7)');
+  run('tickCombo(3.1)');
   assert.ok(run('comboCount>0&&comboCount<38'));
   for(const weapon of ['sword','bow','staff']){
     run(`setupShot('${weapon}',90);comboCount=99;testContact(enemies[0]);draw()`);
     advance(40);
-    assert.equal(run('comboCount'),weapon==='bow'?105:101,weapon+' 100-hit finisher');
+    assert.equal(run('comboCount'),100,weapon+' finisher cannot feed itself');
   }
+  run(`function flank(weapon,auto,offset=-45,type='mush',lane=0){
+    clearControls();state=fresh();setupShot(weapon,weapon==='sword'?70:180,[]);
+    state.auto=auto;player.inv=player.dashCd=0;player.autoTurnCd=.28;
+    const e=makeEnemy(player.x+offset,type);
+    Object.assign(e,{x:player.x+player.w/2+offset-e.w/2,laneOffset:lane,floorY:player.y+player.h+lane,hp:5000,maxHp:5000});
+    enemies.push(e);const motion=monsterAnimations[e.monsterId]||defaultMonsterAnimation;
+    beginEnemyAttack(e,motion,1);e.attackTime=e.attackDuration*(1-motion.hitAt)+.01;
+  }`);
+  for(const weapon of ['sword','bow','staff']){
+    for(const auto of [true,false]){
+      run(`flank('${weapon}',${auto});player.attackCd=.05`);
+      advance(1);assert.ok(run('state.hp<state.maxHp'));
+      if(!auto)run("heldAttack=1");
+      advance(16);
+      assert.ok(run("enemies[1].hp<5000&&enemies[0].hp===5000&&player.dir===-1"),weapon+' counters a close attacker behind '+auto);
+      if(auto)assert.ok(run('player.autoTarget===enemies[1]'));
+    }
+  }
+  for(const invalid of ['enemies[1].attackHitPending=false','enemies[1].evaded=true','player.inv=.3']){
+    run("flank('bow',true);player.attackCd=.2;"+invalid);advance(3);
+    assert.ok(run('player.autoTarget===enemies[0]&&state.hp===state.maxHp'),invalid);
+  }
+  run("flank('bow',false);enemies[0].x=player.x-15");advance(1);
+  run("pressAction('attack')");advance(5);
+  assert.ok(run('enemies[1].hp<5000&&enemies[0].hp===5000'),'attacker wins overlapping hit boxes');
+  for(const [weapon,skill] of [['bow',2],['staff',1],['staff',3]]){
+    run(`flank('${weapon}',false,-17);state.run.slots=[{id:${skill},level:1,evo:0}]`);
+    advance(1);run(`pressAction(${skill})`);advance(43);
+    assert.ok(run('enemies[1].hp<5000'),'point-blank counter '+weapon+' '+skill);
+  }
+  for(const [dx,dy,priority] of [[-100,0,true],[-101,0,false],[-100,12,false]]){
+    run(`flank('bow',true,${dx},'boss',${dy});player.attackCd=2`);advance(2);
+    assert.ok(run(`state.hp<state.maxHp&&player.autoTarget===enemies[${priority?1:0}]`),'100-unit radius '+dx+','+dy);
+  }
+  for(const change of ['enemies[1].dead=true','enemies[1].x-=130','enemies[1].attackCd=10']){
+    run("flank('bow',true);player.attackCd=2");advance(2);
+    run(change);advance(change.includes('attackCd')?65:1);
+    assert.ok(run('player.autoTarget===enemies[0]'),'resume previous target '+change);
+  }
+  run("flank('bow',false);heldAttack=1;player.attackCd=.1");advance(18);
+  assert.ok(run('player.dir===-1'));
+  run('enemies[1].dead=true');advance(31);
+  assert.ok(run('player.dir===1&&enemies[0].hp<5000'),'held attack resumes its original aim after the attacker falls');
+  run("flank('bow',false)");advance(1);run("keys[state.keyBindings.right]=true;pressAction('attack')");
+  assert.ok(run('player.dir===1'),'manual aim takes precedence');
+  run('clearControls()');
   run("enterZone('camp',110,false)");
   assert.ok(run('!comboCount&&!comboBurst&&!perfectSlow&&!pendingAttacks.length'));
   console.log('Checked manual dodge windows, counters, marks, broken cores and all combo thresholds');

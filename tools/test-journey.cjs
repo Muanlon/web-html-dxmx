@@ -1,7 +1,7 @@
 module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   panel.close();
-  run(`clearControls();running=true;state=fresh();state.unlockedSkills=4;
+  run(`clearControls();running=true;state=fresh();
     function captureRain(time){
       const points=[],paint=fxArt,a=attacks.find(a=>a.kind==='rain');
       ctx.save();ctx.resetTransform();
@@ -10,13 +10,22 @@ module.exports=({run,advance,assert,querySelector})=>{
       return points;
     }`);
   for(const dir of [-1,1])for(const storm of [0,3]){
-    run(`setupShot('bow',120);player.dir=${dir};state.talents.bow.storm=${storm};pressAction(2)`);
-    const life=run("attacks.find(a=>a.kind==='rain').maxLife"),waves=storm?3:1;
+    run(`setupShot('bow',120,[2]);player.dir=${dir};state.effectLevel=player.dir<0?'reduced':'full';state.talents.bow.storm=${storm};pressAction(2)`);
+    const {maxLife:life,arrows,delay}=run("attacks.find(a=>a.kind==='rain')");
+    assert.equal(arrows.length,storm?27:9);
+    assert.equal(arrows[0].land,delay);
+    assert.ok(arrows.at(-1).land>life-.1&&arrows.at(-1).land<=life,'rain lasts through the final damage segment');
+    const step=(life-delay)/(arrows.length-1);
+    const starts=arrows.map(p=>p.land-p.flight);
+    for(let i=1;i<arrows.length;i++){
+      const gap=starts[i]-starts[i-1];
+      assert.ok(gap>=step*.5&&gap<=step*1.5,'individual launches without batches or inter-wave pauses');
+      assert.ok(arrows[i].land>arrows[i-1].land,'distinct landing times');
+    }
+    assert.ok(arrows.some((p,i)=>i&&p.x<arrows[i-1].x)&&arrows.some((p,i)=>i&&p.x>arrows[i-1].x),'shuffled across the field');
     const capture=time=>run('captureRain('+time+')');
-    for(let wave=0;wave<waves;wave++)for(let i=0;i<9;i++){
-      const land=wave*life/waves+.15+(i*.618%1)*(life/waves-.25);
+    for(const {land,x} of arrows){
       const locate=t=>capture(t).find(p=>Math.abs(p.x-x)<.001);
-      const x=run(`(()=>{const a=attacks[0],n=${wave*9+i};return a.x+a.w*(${i}+.5+.33*Math.sin(n*7.9+a.rainSeed*6))/9;})()`);
       const before=locate(land-.09),contact=locate(land),after=locate(land+.499);
       assert.ok(before&&contact&&after,'every arrow survives through impact + 499 ms');
       assert.ok(Math.abs(before.dx)<.0001&&before.dy>.9999&&before.y<contact.y,'vertical downward flight');
@@ -30,7 +39,7 @@ module.exports=({run,advance,assert,querySelector})=>{
     assert.equal(run('enemies[0].hp'),hp,'resting arrows do not hit');
     advance(25);assert(!run("attacks.some(a=>a.kind==='rain')"));
   }
-  console.log('Checked 72 arrow trajectories, per-arrow 500 ms hold, both directions and storm waves');
+  console.log('Checked 72 staggered arrow trajectories, per-arrow 500 ms hold, both directions and continuous storm rain');
 
   run("state=fresh();enterZone('camp',560,false);acceptQuest('scouting');selectFieldMap('c1s1m1');useCheckpoint();$('#panel').close()");
   assert(!run("enemies.some(e=>e.type==='elite')"));
@@ -50,9 +59,18 @@ module.exports=({run,advance,assert,querySelector})=>{
   run("markRecovery('event');enterZone('forest');draw()");
   assert.equal(run('state.core'),core,'restoration reward only granted once');
   assert(run("state.unlockedFieldMaps.includes('c1s2m1')&&!bossRequirements(0).ready"));
-  run("selectFieldMap('c1s2m1');markRecovery('event');markRecovery('secret');state.fieldKills.c1s2m1=8;markRecovery('elite');selectFieldMap('c1s3m1')");
+  run("selectFieldMap('c1s2m1');markRecovery('event');markRecovery('secret');state.fieldKills.c1s2m1=FIELD_KILL_GOAL;markRecovery('elite');selectFieldMap('c1s3m1')");
   assert(run('bossRequirements(0).ready'),'three regions and main quest unlock chapter boss');
-  run("challengeBoss(0);damageEnemy(enemies[0],1e6)");
+  const winBoss=()=>{
+    for(let i=run('runSlots().length');i<2;i++){
+      assert(run('enemies[0].scout'));
+      run("damageEnemy(enemies[0],1e6)");advance(55);
+      assert(run("draftOpen()"));run("chooseCard('0')");advance(1);
+    }
+    assert(run("enemies[0].type==='boss'&&runSlots().length===2"));
+    advance(30);run("damageEnemy(enemies[0],1e6)");
+  };
+  run("challengeBoss(0)");winBoss();
   assert(run("state.liberated&&state.quests.boss.status==='ready'&&state.unlockedFieldMaps.includes('c2s1m1')"));
   run("claimQuest('boss');enterZone('camp',560);state.gold=1e5;state.iron=1e4;state.core=50;state.rescued=true");
   const press=dataset=>run('handleJourneyAction({dataset:'+JSON.stringify(dataset)+',hasAttribute:()=>false})');
@@ -63,8 +81,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   run("draw()");
   const crystals=run('state.core');press({feat:'first'});press({feat:'first'});
   assert.equal(run('state.core'),crystals+1,'single claim');
-  press({hunt:'0',rank:'2'});advance(30);
-  run("damageEnemy(enemies[0],1e6)");
+  press({hunt:'0',rank:'2'});winBoss();
   assert(run("state.records['verdant-2']>0&&state.quests.boss.status==='claimed'&&state.bossCleared.length===1"));
   const potions=run('state.inventory.potion');
   run("selectFieldMap('c2s1m1');enterZone('forest')");
@@ -74,7 +91,8 @@ module.exports=({run,advance,assert,querySelector})=>{
   run(`state.fieldKills[state.fieldMapId]=9;damageEnemy(enemies[0],1e6);
        drops=[{kind:'gold',value:17},{kind:'gear',gear:createGear('armor','epic'),color:'#ffee88'}];
        for(const d of drops)Object.assign(d,{x:player.x+19,y:player.y+30,life:0,collectAt:0,vx:0,vy:0});`);
-  advance(61);auto.onclick();auto.onclick();
+  advance(61);assert(run('!draftOpen()&&autoReport.cards===0'),'ordinary auto play has no cards');
+  auto.onclick();auto.onclick();
   assert(run("state.lastReport.kills===1&&state.lastReport.gold===17&&state.lastReport.rare===1&&state.lastReport.gear===1&&state.lastReport.xp>0&&state.lastReport.seconds>=1&&state.warehouse.iron===3"));
   assert(panel.open&&panel.dataset.id==='journey');panel.close();
   console.log('Checked first gear, retroactive quest credit, recovery, shortcuts, boss rewards, facilities, rematch, idle summary');

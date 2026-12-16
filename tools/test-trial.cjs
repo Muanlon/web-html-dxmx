@@ -10,10 +10,11 @@ module.exports=({run,advance,assert,querySelector})=>{
   };
   panel.open=false;
   run(`state=fresh();running=true;clearControls();enterZone('forest',900,false);enemies=[];
-    state.fieldKills.c1s1m1=8;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');
+    state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');
     player.inv=120;player.vx=player.vy=0;player.dash=0;`);
   assert(!run("explorationSites.some(s=>s.kind==='trial')"));
   open();pick('enter');pick('chest');
+  assert(run('state.exploration.c1s1m1.chestRoll'),'stone chest reserves a refresh for endless mode');
   run('updateExploration(.01)');
   assert(!run("explorationSites.some(s=>s.kind==='trial')"));
   open();pick('bonus');advance(2);
@@ -38,7 +39,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(best>0&&best<60);
   assert.equal(run("state.core"),core+2);
   assert.equal(run("JSON.stringify(channelState())"),channel);
-  assert(run("state.fieldKills.c1s1m1===8&&state.eliteKills===0&&!drops.length"));
+  assert(run("state.fieldKills.c1s1m1===FIELD_KILL_GOAL&&state.eliteKills===0&&!drops.length"));
   assert.equal(run('state.xp'),xp);
   win();assert.equal(run("state.core"),core+2,'replay gives no second first-clear reward');
   assert(run("state.exploration.c1s1m1.guardWins===2&&trialRecordHtml().includes('荧露入口')"));
@@ -67,5 +68,10 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert.equal(run("state.exploration.c1s1m1.guardBest"),fastest);
   run("enterZone('forest',900,false)");
   assert(run("explorationSites.filter(s=>s.kind==='trial').length===1"));
+  assert(!run("endlessUnlocked(activeFieldMap())"),'guard alone is insufficient');
+  run("advanceMapActivity(activeFieldMap(),'hunt',5);markRecovery('elite');enterZone('forest',110,false,state.fieldMapId,true)");
+  assert(run("inEndless()&&state.run.rolls===draftRolls()+1"));
+  run("enterZone('camp');enterZone('forest',110,false,state.fieldMapId,true)");
+  assert(run("state.run.rolls===draftRolls()"),'only the first endless run gets the chest bonus');
   console.log('Checked three-wave defense, replay rewards, exits, breach, timeout and auto cancellation');
 };

@@ -47,7 +47,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   approach(3);run("activateWorldTarget(clickableAt(player.x,330))");
   choose('enter');choose('chest');
   assert(run('state.gold===134&&state.core===1&&state.exploration.c1s1m1.secret'));
-  run("state.fieldKills.c1s1m1=8;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');updateExploration(.1);interact()");
+  run("state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');updateExploration(.1);interact()");
   choose('bonus');
   run("enterZone('forest',860,false);updateExploration(.1)");
   assert(run('state.exploration.c1s1m1.bonus&&explorationSites.at(-1).done'),'restored chest is unique');

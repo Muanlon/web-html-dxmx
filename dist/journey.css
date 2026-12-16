@@ -48,3 +48,10 @@
   .j-grid.buildings{grid-template-columns:repeat(2,minmax(0,1fr))}
   .j-stats{grid-template-columns:repeat(3,1fr)}
 }
+.journal .j-endless{margin:10px 0;border-color:#76bb9566;background:linear-gradient(120deg,#19332f,#29241f)}
+.journal .j-endless .j-row{margin-top:0}
+.journal .j-endless p{margin:7px 0 0;color:#ccb899}
+.journal .j-plan{background:#211a17aa;border:1px solid #896943;border-radius:9px;padding:10px 14px;margin:12px 0}
+.journal .j-plan .j-actions{margin-top:8px}
+#panel .j-plan button[aria-pressed=true]{color:#abffe3;border-color:#7dc7a6;background:linear-gradient(#294e45,#18352f)}
+.journal .j-grid b{color:#ffe3aa}

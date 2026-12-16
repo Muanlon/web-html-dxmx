@@ -1,8 +1,8 @@
 module.exports=({run,advance,assert,querySelector,calls})=>{
   querySelector('#panel').open=false;
-  run("running=true;clearControls();state=fresh();state.unlockedSkills=4");
+  run("running=true;clearControls();state=fresh();");
   for(const dir of [-1,1])for(const mode of ['full','reduced']){
-    run(`setupShot('bow',${dir*125});state.effectLevel='${mode}';player.dir=${dir};
+    run(`setupShot('bow',${dir*125},[2]);state.effectLevel='${mode}';player.dir=${dir};
       player.onGround=false;player.y-=94;player.dashCd=4;
       enemies[0].mark='风印';enemies[0].markUntil=100;pressAction(2)`);
     assert.ok(run('attacks[0].laneY===420&&attacks[0].y+attacks[0].h===420'));
@@ -18,7 +18,7 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
   }
 
   for(const dir of [-1,1]){
-    run(`setupShot('bow',105);player.dir=${dir};player.laneOffset=35*player.dir;
+    run(`setupShot('bow',105,[2]);player.dir=${dir};player.laneOffset=35*player.dir;
       player.x=player.dir===1?zoneWidth-60:22;state.talents.bow.trap=3;pressAction(2);draw()`);
     assert.ok(run('attacks[0].x>=0&&attacks[0].x+attacks[0].w<=zoneWidth'));
     assert.ok(run('attacks[0].arrows.every(p=>p.y>=385&&p.y<=455&&Math.abs(p.y-attacks[0].laneY)<=RAIN_REACH)'));
@@ -31,7 +31,7 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
     selectFieldMap('c1s2m1')`);
   assert.ok(run("state.supplyTasks.c1s1m1.status==='ready'&&!currentSupplyTask()"));
   assert.ok(run("state.gear.some(g=>g.slot==='weapon'&&g.quality==='rare')&&!drops.length"));
-  run("enterZone('boss');spawnGear(enemies[0]);enterZone('camp');enterZone('camp')");
+  run("state.run.slots=[{id:0,level:1,evo:0},{id:1,level:1,evo:0}];enterZone('boss');spawnGear(enemies[0]);enterZone('camp');enterZone('camp')");
   assert.equal(run("state.fieldLoot"),2,'first weapon and boss loot are transferred once');
 
   run(`state=fresh();setupShot('sword',2200);player.autoTarget=null;state.auto=true;

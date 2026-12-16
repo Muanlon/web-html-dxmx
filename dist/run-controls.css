@@ -1,0 +1,17 @@
+/* Slot position stays fixed when a different skill takes over its icon. */
+.combat-keys{flex-direction:row}
+.touch-input .skill-dock{width:calc(3.94 * var(--tap));height:calc(3.06 * var(--tap))}
+.touch-input .skill-dock [data-mobile-action="interact"]{--x:2.83;--y:.03;--d:1}
+.touch-input .skill-dock [data-skill-slot="0"]{--x:2.76;--y:1.17;--d:1.14}
+.touch-input .skill-dock [data-skill-slot="1"]{--x:1.31;--y:1.88;--d:1.14}
+.skill-dock .skill em{
+  position:absolute;top:2px;left:3px;z-index:2;min-width:11px;
+  background:#211813df;color:var(--gem);border-radius:3px;
+  font:800 9px/13px sans-serif;font-variant-numeric:tabular-nums
+}
+.game-wrap .skill-dock .skill.evolved{
+  border-color:#ffdc9d;box-shadow:inset 0 1px 5px #ffe29370,0 0 8px #ffaf4c8a
+}
+.skill-dock .skill.evolved em{background:var(--gilt);color:var(--ui-ink)}
+.game-wrap .skill-dock .skill.no-mana:not(.locked):after{left:50%;top:29%;transform:translateX(-50%)}
+.game-wrap.touch-input .skill-dock .skill.no-mana:not(.locked):after{left:auto;right:3px;top:3px;transform:none}

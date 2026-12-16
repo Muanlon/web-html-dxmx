@@ -36,6 +36,7 @@ function querySelector(selector) {
 function element() {
   const classes = new Set();
   return {
+    showModal(){this.open=true},close(){this.open=false},
     querySelector, querySelectorAll:()=>[], addEventListener:noop, closest:querySelector, append:noop,
     setAttribute:noop, removeAttribute:noop, replaceChildren:noop, hasAttribute:()=>false,
     getBoundingClientRect:()=>({width,height:1080,left:0,top:0}), dataset:{}, style:{setProperty:noop},
@@ -47,7 +48,8 @@ function element() {
   };
 }
 Object.assign(stage,element());
-let panelClick;
+let panelClick,canvasClick;
+stage.addEventListener=(name,handler)=>{if(name==='click')canvasClick=handler;};
 querySelector('#panelBody').addEventListener=(name,handler)=>{if(name==='click')panelClick=handler;};
 const document = {...element(), documentElement:element(), body:element(),
   createElement:name=>name==='canvas'?createCanvas(1,1):element()};
@@ -279,12 +281,13 @@ async function main() {
   run("enterZone('forest');combatBanner=null");
   advance(20);render('forest');
   run(`
-    state.unlockedSkills=4;
     state.maxMp=100;
     state.jobs.sword=state.jobs.staff=state.jobs.bow=true;
-    function setupShot(weapon,range) {
-      enterZone('forest',1080,false);
+    function setupShot(weapon,range,ids=[0,1]) {
+      state.run=null;
       state.weapon=weapon;
+      enterZone('forest',1080,false);
+      state.run.slots=ids.map(id=>({id,level:1,evo:0}));
       state.mp=state.maxMp;
       player.dir=1;player.skillCd.fill(0);player.attackCd=0;player.vy=0;player.dash=0;
       combatBanner=null;camera=player.x-W*.42;cameraY=0;
@@ -300,8 +303,8 @@ async function main() {
     timers.clear();
     const start=calls.length;
     const label=weapon+' '+(rank===-1?'basic':'skill '+rank);
-    run(`setupShot('${weapon}',${preview===rank?range:82})`);
-    run(rank===-1?'doAttack()':`useSkill(${rank})`);
+    run(`setupShot('${weapon}',${preview===rank?range:82},[${rank>=0&&rank<4?rank:0}])`);
+    run(rank===-1?'doAttack()':rank===4?'triggerFinisher(enemies[0])':`useSkill(${rank})`);
     // Exercise airborne projectiles as well as the impact frames.
     advance(6);run('draw()');
     advance((preview===rank?frames:rank===3?35:12)-6);
@@ -591,7 +594,7 @@ async function main() {
   checkDeviceParity();
   checkFootsteps();
   checkCampStart();
-  const harness={run,advance,assert,querySelector,calls};
+  const harness={run,advance,assert,querySelector,calls,canvasClick};
   require('./test-battle.cjs')(harness);
   require('./test-gear.cjs')(harness);
   require('./test-explore.cjs')(harness);
@@ -599,5 +602,7 @@ async function main() {
   require('./test-move.cjs')(harness);
   require('./test-trial.cjs')(harness);
   require('./test-progression.cjs')(harness);
+  require('./test-combat-run.cjs')(harness);
+  require('./test-draft.cjs')(harness);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
