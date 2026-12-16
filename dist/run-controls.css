@@ -1,9 +1,31 @@
 /* Slot position stays fixed when a different skill takes over its icon. */
 .combat-keys{flex-direction:row}
-.touch-input .skill-dock{width:calc(3.94 * var(--tap));height:calc(3.06 * var(--tap))}
-.touch-input .skill-dock [data-mobile-action="interact"]{--x:2.83;--y:.03;--d:1}
-.touch-input .skill-dock [data-skill-slot="0"]{--x:2.76;--y:1.17;--d:1.14}
-.touch-input .skill-dock [data-skill-slot="1"]{--x:1.31;--y:1.88;--d:1.14}
+.touch-input .item-dock{left:auto;right:calc(var(--edge-right) + 1.9 * var(--tap));transform:translateX(50%);bottom:calc(var(--floor) + 3.82 * var(--tap));gap:calc(.2 * var(--tap));pointer-events:none}
+.touch-input .skill-dock{width:calc(5.24 * var(--tap));height:calc(3.56 * var(--tap))}
+.touch-input .skill-dock .attack{--x:.88;--y:.33;--d:1.64;--size:calc(.95 * var(--tap))}
+.touch-input .skill-dock [data-action="dash"]{--x:2.77;--y:.045;--d:1.2;--size:calc(.64 * var(--tap))}
+.touch-input .skill-dock [data-skill-slot="0"]{--x:2.58;--y:1.49;--d:1.22}
+.touch-input .skill-dock [data-skill-slot="1"]{--x:1.29;--y:2.29;--d:1.22}
+.touch-input .skill-dock .jump{--x:.02;--y:2.04;--d:1}
+.touch-input .skill-dock [data-mobile-action="interact"]{--x:4.24;--y:.16;--d:.96}
+.touch-input .skill-dock :is(.skill,[data-mobile-action="interact"]){border-radius:50%}
+.touch-input .skill-dock .skill{--size:calc(.62 * var(--tap))}
+.touch-input .item-dock button{min-width:36px;pointer-events:auto}
+.touch-input .skill-dock .skill em{left:calc(.11 * var(--tap));top:calc(.16 * var(--tap));min-width:calc(.27 * var(--tap));line-height:calc(.29 * var(--tap));border-radius:50%}
+.touch-input .mobile-move{opacity:.44;transition:opacity .14s}
+.touch-input .mobile-move.active,.adjusting-controls .mobile-move{opacity:1}
+.touch-input .quest-tracker[open]{max-height:calc(100% - var(--menu-top) - 2 * var(--tool) - 3 * var(--space) - var(--floor) - 3.82 * var(--tap))}
+@media(max-height:444px){
+  .touch-input .quest-tracker{--tracker-top:calc(var(--edge-top) + var(--tool) + 2 * var(--space))}
+  .touch-input :is(.elite-hud,.boss-hud):not(.hidden)~.quest-tracker{--tracker-top:calc(var(--edge-top) + var(--tool) + 70px)}
+  .touch-input .quest-tracker[open]{
+    right:calc(var(--edge-right) + max(4.2 * var(--tap),var(--map-width)) + var(--space));top:var(--tracker-top);
+    max-height:calc(100% - var(--tracker-top) - var(--floor) - 2.85 * var(--tap))
+  }
+}
+@media(max-height:380px){
+  .touch-input .quest-tracker:not([open]){right:calc(var(--edge-right) + max(4.2 * var(--tap),var(--map-width)) + var(--space));top:var(--tracker-top)}
+}
 .skill-dock .skill em{
   position:absolute;top:2px;left:3px;z-index:2;min-width:11px;
   background:#211813df;color:var(--gem);border-radius:3px;
@@ -14,4 +36,24 @@
 }
 .skill-dock .skill.evolved em{background:var(--gilt);color:var(--ui-ink)}
 .game-wrap .skill-dock .skill.no-mana:not(.locked):after{left:50%;top:29%;transform:translateX(-50%)}
-.game-wrap.touch-input .skill-dock .skill.no-mana:not(.locked):after{left:auto;right:3px;top:3px;transform:none}
+.game-wrap.touch-input .skill-dock .skill.no-mana:not(.locked):after{left:auto;right:12%;top:15%;transform:none}
+.touch-input .skill-dock .skill.hidden{display:flex!important}
+.touch-input:not(.adjusting-controls) .skill-dock .skill.hidden{visibility:hidden;pointer-events:none}
+.game-wrap.adjusting-controls:before{content:"";position:absolute;inset:0;z-index:13;background:#100d18a6;touch-action:none}
+.game-wrap.adjusting-controls :is(.mobile-controls,.item-dock,.skill-dock){z-index:14;visibility:visible}
+.game-wrap.adjusting-controls :is(.mobile-move,.skill-dock button,.item-dock button,.mobile-utility button){
+  visibility:visible;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none;
+  transform:none;transition:none;outline:1px dashed #ffe1a7a8;outline-offset:2px
+}
+.game-wrap.adjusting-controls :is(.mobile-move,button).dragging{z-index:1;cursor:grabbing;filter:brightness(1.35);outline:2px solid #84f9d7}
+.adjusting-controls .skill.hidden>*,
+.game-wrap.adjusting-controls .skill.hidden:before,
+.game-wrap.adjusting-controls .skill.hidden:after{display:none}
+.game-wrap.adjusting-controls .skill.hidden{font-size:10px;color:#ffe1a7;border-color:#cfb274;filter:none}
+.adjusting-controls .skill.hidden b{display:block}
+.adjusting-controls #panel{overflow:hidden;top:var(--edge-top);z-index:15;width:auto;height:auto;box-shadow:0 5px 16px #0e080980}
+.adjusting-controls .panel-head{display:none}
+.adjusting-controls #panelBody{height:auto;display:grid;grid-template-columns:auto auto auto;gap:6px;padding:7px 9px}
+#layoutHint{grid-column:1/-1;text-align:center;color:#ffe4ad;font-size:12px;font-weight:700}
+.adjusting-controls #panelBody button{min-height:34px;min-width:53px;padding:0 10px;border:1px solid var(--rim);background:var(--glass);color:#ffe8c5;border-radius:6px;font-size:12px;font-weight:700}
+.adjusting-controls #panelBody [data-layout="save"]{background:var(--gilt);color:var(--ui-ink)}
