@@ -1976,7 +1976,7 @@
     if(e.poise>0)return;
     e.poiseBroken=true;e.stun=POISE_BREAK_TIME;e.vx=0;e.laneMoving=false;
     e.attackTime=0;e.attackHitPending=false;e.animState='hit';
-    shake=14;audio.sfx('break');
+    shake=14;audio.sfx('break',{skill:true});
     if(elite&&state.weapon==='sword'&&talentRank('domination')){state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.12));player.dashCd=0;}
     effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:1,maxLife:1,color:'#d8fff6'});
     burst(e.x+e.w/2,e.y+e.h/2,'#d8fff6',24);
@@ -2028,7 +2028,7 @@
     }
     if(!comboBonuses[comboCount]&&comboCount%50&&comboCount%75)return;
     const x=player.x+player.w/2,y=player.y+28,color=weaponData[state.weapon].color;
-    audio.sfx(comboCount>=50?'level':'buff',{volume:.55});
+    audio.sfx(comboCount>=50?'level':'buff',{volume:.55,skill:true});
     burst(x,y,color,comboCount>=50?24:10);
     effects.push({kind:'buffAura',x,y,dir:1,color,life:.6,maxLife:.6});
     if(comboCount<=30)battleCue(x,y-106,comboBonuses[comboCount],color);
@@ -2064,7 +2064,7 @@
       if(!a.group.reacted){
         a.group.reacted=true;
         if(mark==='风印'&&a.h<H&&!state.auto){a.wind=true;player.dashCd=0;}
-        battleCue(x+(Math.sign(x-player.x-player.w/2)||player.dir)*96,enemyBarY(e)-22,reaction,color);audio.sfx('break',{volume:.52});
+        battleCue(x+(Math.sign(x-player.x-player.w/2)||player.dir)*96,enemyBarY(e)-22,reaction,color);audio.sfx('break',{volume:.52,skill:true});
       }
       return 1.7;
     }
@@ -2505,7 +2505,7 @@
   function perfectDodge(e){
     e.evaded=true;perfectSlow=.24;if(comboCount)comboTimer=4;shortenSkills(.8);
     const x=player.x+player.w/2,y=player.y+player.h,dir=Math.sign(e.x+e.w/2-x)||player.dir,color='#afffea';
-    battleCue(x-dir*78,y-151,'完美闪避',color);audio.sfx('buff',{volume:.8});haptic(16);
+    battleCue(x-dir*78,y-151,'完美闪避',color);audio.sfx('buff',{volume:.8,skill:true});haptic(16);
     effects.push({kind:'afterimage',x,y,dir:player.dir,color,life:.42,maxLife:.42});
     if(state.weapon==='bow')chaseVolley(e,3);
     else if(state.weapon==='sword'){
@@ -2723,7 +2723,7 @@
     const speed=Math.min(1,Math.hypot(player.x-startX,(player.laneOffset-startLane)/.62)/(240*dt));
     if(wasGrounded&&player.onGround&&!dashing&&player.hurtTime<=0&&player.attackTime<=.055&&speed>.1){
       const stride=player.stride??1.4,next=stride+(3+6*speed)*dt;
-      if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:.5+.3*speed});
+      if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:.25+.15*speed});
       player.stride=next%4;
     }else player.stride=null;
     player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.bowFocus>0?.25:player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));updateSafeProtection();
@@ -4228,6 +4228,17 @@
   function equipmentCodexHtml(){syncGearCodex();return `<div class="equipment-codex-intro"><b>装备成长 · Lv.1–255</b><span>当前职业方向：${{sword:'长剑 · 力量与控制',staff:'法杖 · 术能与回复',bow:'弓箭 · 攻速与暴击'}[state.weapon]}</span><div class="equipment-quality-row">${gearQualityOrder.map(id=>`<i style="--quality:${gearQualities[id].color}">${gearQualities[id].name}</i>`).join('')}</div></div><div class="equipment-codex">${equipmentSets.map(set=>`<section class="equipment-set-card"><header><div><small>推荐等级 Lv.${set.level}</small><h3>${set.name}套装</h3><p>${set.theme} · 穿戴 ${Object.values(state.equipment).filter(g=>g?.setId===set.id).length}/6</p></div><b title="已收集部位">${gearSlotOrder.filter(slot=>state.gearCodex[`${set.id}:${slot}`]).length}/6</b></header><div class="equipment-set-slots">${gearSlotOrder.map(slot=>{const record=state.gearCodex[`${set.id}:${slot}`],found=!!record,qualityId=typeof record==='string'?record:'common',preview={setId:set.id,slot,weapon:slot==='weapon'?state.weapon:null};return `<article class="equipment-codex-item ${found?'found':'unknown'}" style="--quality:${gearQualities[qualityId].color}"><div class="equipment-codex-art">${gearArtHtml(preview)}${found?'':'<span>?</span>'}</div><b>${found?`${set.name}${slot==='weapon'?weaponGearNames[state.weapon]:gearSlots[slot].name}`:'未获取装备'}</b><small>${gearSlots[slot].name} · ${found?`最高${gearQualities[qualityId].name}`:'未收集'}</small></article>`;}).join('')}</div>${gearSetFooter(set)}</section>`).join('')}</div>`;}
   const quickBindPanel=()=>`<section class="quick-bind-panel"><header><h3>快捷道具栏</h3><small>选择道具绑定 · 点击快捷栏解除</small></header><div class="quick-bind-slots">${[0,1,2].map(slot=>{const id=state.quickItems[slot],item=quickItemData[id],count=quickItemCount(id);return `<button data-item="${id||''}" data-clear-quick="${slot}" title="${item?'点击解除绑定':'尚未绑定'}"><i>${item?.glyph||'＋'}</i><b>${item?.name||`道具格 ${slot+1}`}</b><small>${keyName(state.keyBindings[`item${slot+1}`])}</small><em>${count}</em></button>`;}).join('')}</div></section>`;
   const corrosiveRecipe=()=>`<div class="visual-card"><div class="visual-card-head">${visualIcon('♨','#75ad42')}<div><h3>腐蚀药剂</h3><p>消耗 3 份毒液；在前方地面留下减速区，持续 12 秒。</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.inventory.venom}/3</span></div><button data-do="corrosivePotion" ${state.inventory.venom<3?'disabled':''}>调制腐蚀药剂</button></div>`;
+  function soundSettingsPanel(){
+    const slider=(key,label)=>{
+      const value=audio.getVolume(key);
+      return `<label><span>${label}</span><input type="range" min="0" max="100" value="${value}" data-volume="${key}" aria-label="${label}"><b>${value}%</b></label>`;
+    };
+    return `<section class="settings-panel audio-settings">
+      <div><small>AUDIO</small><h3>声音设置</h3></div>
+      <button class="sound-control ${audio.isMuted()?'muted':'active'}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button>
+      ${slider('ambient','背景音（环境）')}${slider('skill','技能音效')}
+    </section>`;
+  }
   const touchLayoutPanel=()=>handheld?`<section class="settings-panel"><div><small>TOUCH CONTROLS</small><h3>自定义按键位置</h3><p>选中按键调整大小和透明度，拖动改变位置。布局保存在本机。</p></div><button class="sound-control" data-layout="edit">调整布局</button></section>`:'';
   const keyBindingPanel=()=>`<section class="settings-panel key-settings"><div><small>KEY BINDINGS</small><h3>自定义按键</h3><p>点击一个操作，再按下新的键位。相同按键不能重复绑定，Esc 取消设置。</p></div><div class="key-binding-grid">${keyBindingDefs.map(([action,label])=>`<button data-bind-action="${action}" class="${pendingBinding===action?'awaiting':''}"><span>${label}</span><kbd>${pendingBinding===action?'请按键…':keyName(state.keyBindings[action])}</kbd></button>`).join('')}</div><button class="sound-control" data-reset-bindings>恢复默认键位</button></section>`;
   const presentationSettingsPanel=()=>`<section class="settings-panel"><div><small>VISUAL EFFECTS</small><h3>画面表现</h3><p>完整效果保留环境氛围与更多粒子；精简效果降低闪光、震屏和粒子密度。</p></div><div class="settings-options"><button class="sound-control ${state.effectLevel==='full'?'active':''}" data-effect-level="full">完整效果</button><button class="sound-control ${state.effectLevel==='reduced'?'active':''}" data-effect-level="reduced">精简效果</button></div></section><section class="settings-panel"><div><small>MOBILE FEEDBACK</small><h3>手机震动反馈</h3><p>在受击、暴击和区域完成时提供短促触觉反馈。</p></div><button class="sound-control ${state.vibration?'active':'muted'}" data-vibration-toggle>${state.vibration?'震动已开启':'震动已关闭'}</button></section>`;
@@ -4748,7 +4759,7 @@
     checkpoint:()=>({k:'TEMPORARY SUPPLY POST',t:state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',h:checkpointPanel()}),
     warehouse:()=>({k:'CAMP STORAGE',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>首章接取终幕主线并踏入三个分区即可挑战。复苏一张地图可直达下一分区，支线与小节奖励可独立领取。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
-    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${touchLayoutPanel()}${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'近景资源可移动与缩放，中央物资点仅可缩放。修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>AUDIO</small><h3>声音设置</h3><p>控制背景环境音、角色动作、攻击、受击与技能音效。</p></div><button class="sound-control ${audio.isMuted()?'muted':''}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
+    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${soundSettingsPanel()}${touchLayoutPanel()}${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'近景资源可移动与缩放，中央物资点仅可缩放。修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:inventoryPanel()}),
     titleSelector:()=>({k:'PLAYER PROFILE',t:'称号列表',h:titleSelectorPanel()}),
     growth:()=>({k:'CHARACTER PROFILE',t:'职业成长',h:characterDetailsPanel('growth')}),
@@ -4771,6 +4782,11 @@
   function rerenderPanel(){const id=$('#panel').dataset.id;if(id)openPanel(id);}
   $$('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
   $('#closePanel').onclick=()=>{if(!closeNameEditorOverlay()&&!closeInventorySubpanel())$('#panel').close();};
+  $('#panelBody').addEventListener('input',({target})=>{
+    if(!target.dataset.volume)return;
+    audio.setVolume(target.dataset.volume,target.valueAsNumber);
+    target.nextElementSibling.textContent=target.value+'%';
+  });
   $('#panelBody').addEventListener('click',(e)=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.track){toggleTaskPin(b);return;}
@@ -4806,7 +4822,13 @@
     if(b.dataset.sectionClaim!==undefined){claimChapterOneSection(+b.dataset.sectionClaim);syncHud();save(false);openPanel('missions');return;}
     if(b.dataset.fieldMap){selectFieldMap(b.dataset.fieldMap);return;}
     if(b.dataset.bossChallenge!==undefined){challengeBoss(+b.dataset.bossChallenge);return;}
-    if(b.hasAttribute('data-sound-toggle')){audio.unlock();const muted=audio.setMuted(!audio.isMuted());if(!muted)audio.ambient(state.zone);notify(muted?'声音已关闭':'声音已开启');openPanel('settings');return;}
+    if(b.hasAttribute('data-sound-toggle')){
+      const muted=audio.setMuted(!audio.isMuted());
+      if(!muted)audio.ambient(state.zone);
+      b.classList.toggle('active',!muted);b.classList.toggle('muted',muted);
+      b.textContent=muted?'声音已关闭':'声音已开启';
+      return;
+    }
     if(b.dataset.damageMode){state.damageMode=b.dataset.damageMode;damageNumbers=[];save(false);notify(state.damageMode==='cumulative'?'伤害显示 · 累计爆发':'伤害显示 · 逐条堆叠');openPanel('settings');return;}
     if(b.dataset.effectLevel){state.effectLevel=b.dataset.effectLevel==='reduced'?'reduced':'full';if(state.effectLevel==='reduced'){particles.splice(0,Math.max(0,particles.length-42));shake=Math.min(shake,3);}save(false);notify(state.effectLevel==='reduced'?'画面表现 · 精简效果':'画面表现 · 完整效果');openPanel('settings');return;}
     if(b.hasAttribute('data-vibration-toggle')){state.vibration=!state.vibration;if(state.vibration)haptic(25);save(false);notify(state.vibration?'手机震动已开启':'手机震动已关闭');openPanel('settings');return;}
@@ -4982,13 +5004,25 @@
   const layoutKey='dayless-touch-layout-v1';
   const touchControls=$$('.mobile-move,.mobile-utility button,#autoBtn,.skill-dock button,.item-dock button');
   const controlId=el=>el.id||el.dataset.panel||el.dataset.action||'item'+el.dataset.quickSlot;
-  let savedLayout={},touchDraft=null,layoutDrag=null,selectedControl=null;
-  try{savedLayout=JSON.parse(localStorage.getItem(layoutKey))||{};}catch(_){}
+  // Normalized centre, scale and opacity from the 912 × 420 phone layout.
+  const defaultTouchLayout={
+    mobileMoveStick:[0.16725774396929824,0.7114768618629093,1.2,0.44],
+    attack:[0.9041769462719298,0.7090178716750372,1.4,1],
+    dash:[0.8196014939692983,0.8638206845238096,1,1],
+    item0:[0.8421223958333334,0.475390625,1,1],
+    item1:[0.9026350054824561,0.475390625,1,1],
+    item2:[0.9653405975877193,0.4706287202380952,1,1]
+  };
+  let savedLayout=defaultTouchLayout,touchDraft=null,layoutDrag=null,selectedControl=null;
+  try{savedLayout={...defaultTouchLayout,...JSON.parse(localStorage.getItem(layoutKey))};}catch(_){}
   // Existing layouts have just the centre coordinates. New ones also store scale and opacity.
   function placeControl(el,position,area,base){
     if(!base){el.style.translate='';base=el.getBoundingClientRect();}
     const [x,y]=position;
-    const left=clamp(x*area.width-base.width/2,6,area.width-base.width-6);
+    // Leave room for the other quick items when the phone is too narrow for their saved spacing.
+    const slot=el.dataset.quickSlot;
+    const reserve=slot!==undefined&&x===defaultTouchLayout['item'+slot][0]?(2-slot)*(base.width+3):0;
+    const left=clamp(x*area.width-base.width/2,6,area.width-base.width-6-reserve);
     const top=clamp(y*area.height-base.height/2,5,area.height-base.height-19);
     el.style.translate=`${left+area.left-base.left}px ${top+area.top-base.top}px`;
   }
@@ -5041,7 +5075,7 @@
       return;
     }
     if(action==='reset'){
-      touchDraft={};applyTouchLayout(gameWrap.getBoundingClientRect());
+      touchDraft={...defaultTouchLayout};applyTouchLayout(gameWrap.getBoundingClientRect());
       selectLayoutKey(selectedControl);$('#layoutHint').textContent='已恢复默认，保存后生效';
       return;
     }

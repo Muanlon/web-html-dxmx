@@ -57,7 +57,7 @@ if (width>1920) document.documentElement.classList.add('game-only');
 const calls = [], timers = new Map(), images = {};
 let clock=0, seed=1337, seq=0;
 const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-const gameAudio={isMuted:()=>false, unlock:noop};
+const gameAudio={isMuted:()=>false,getVolume:()=>100,unlock:noop};
 for (const api of ['sfx','attack','skill','ambient']) gameAudio[api]=(...args)=>calls.push([api,...args]);
 const sandbox=vm.createContext({
   console,document,Path2D,images,innerWidth:width,innerHeight:1080,navigator:{userAgent:''},
@@ -209,6 +209,7 @@ function checkFootsteps() {
   advance(22);
   const atEdge=steps().length;
   assert(atEdge>atWall&&steps().at(-1)[2].zone==='forest');
+  for(const [,,{speed,volume}] of steps())assert.equal(volume,(.5+.3*speed)/2,'quieter footsteps at every speed');
   advance(30);
   assert.equal(steps().length,atEdge,'no steps at the lane limit');
   run("clearControls();player.dashCd=0;doDodge(1)");advance(9);

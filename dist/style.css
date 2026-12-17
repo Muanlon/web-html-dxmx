@@ -709,8 +709,8 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .buff-hud em,.minimap header span{font-size:9px}
 
 .minimap{height:104px}
-.minimap header{position:absolute;inset:4px 7px auto;line-height:1.12;text-shadow:0 1px 3px #000,0 0 4px #00100f}
-.minimap header b{font-size:11px;color:var(--ui-cream)}
+.minimap header{position:absolute;inset:14px 7px 3px;text-align:center;line-height:1.12;text-shadow:0 1px 3px #000,0 0 4px #00100f}
+.minimap header b{position:absolute;inset:auto 0 0;font-size:11px;color:var(--ui-cream)}
 .minimap header span{color:#a1e3d3;line-height:1}
 .minimap canvas{width:100%;height:100%;display:block}
 
@@ -744,6 +744,10 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .boss-bars,.elite-bars{height:10px}
 .enemy-buffs span{border-color:var(--rim)}
 .visual-hero{background:var(--paper-grain),linear-gradient(135deg,#443427,#282525);border-color:var(--rim)}
+.settings-panel.audio-settings{row-gap:6px}
+.audio-settings label{grid-column:1/-1;display:grid;grid-template-columns:8em minmax(0,1fr) 3em;align-items:center;gap:10px;color:var(--ui-cream);font-size:12px;font-weight:700}
+.audio-settings input{width:100%;min-width:0;height:32px;margin:0;accent-color:#f4bf68;cursor:pointer;touch-action:none}
+.audio-settings b{color:#ffd590;font-variant-numeric:tabular-nums;text-align:right}
 .key-binding-grid button{background:#46372b}
 .key-binding-grid kbd{background:#291f1a}
 .settings-panel .sound-control.active{background:#265448;color:#cdf4e0;border-color:#77ccb0;box-shadow:none}
