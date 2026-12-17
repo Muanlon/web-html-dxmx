@@ -41,7 +41,11 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   run("state.fieldKills[state.fieldMapId]=498;damageEnemy(enemies[1],1e6);enterZone('camp');enterZone('forest',110,false,fieldMaps[17].id)");
   run("state.checkpoint=true");
   assert(run("state.fieldKills[state.fieldMapId]===499&&!recoverySteps(activeFieldMap())[0]&&checkpointPanel().includes('499/500')"));
-  assert(querySelector('#activityObjective').textContent.includes('499/500'));
+  run("openPanel('missions')");
+  assert.equal(panel.dataset.id,'journey','quest links open the journal');
+  const journal=querySelector('#panelBody').innerHTML;
+  assert(journal.includes('data-journal="missions" aria-pressed="true"')&&journal.includes('499/500'),'task tab retains map progress');
+  panel.close();
   run("finishMap(fieldMaps[17]);state.fieldKills[state.fieldMapId]=499");
   assert(run("!endlessUnlocked(activeFieldMap())&&endlessPanel(activeFieldMap()).includes('499/500')"));
   run("damageEnemy(enemies[0],1e6)");
@@ -179,15 +183,17 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   run("enterZone('camp');state.run=null");
   for(let i=0;i<run('fieldMaps.length');i++){
     run(`finishMap(fieldMaps[${i}]);enterZone('forest',110,false,fieldMaps[${i}].id,true)`);
+    assert(run("platforms().length===1&&checkpointX()===zoneWidth/2&&checkpointY()===420&&insideTemporarySafeArea()&&clickableAt(checkpointX(),420-70)?.kind==='checkpoint'"),'ground centre '+i);
+    assert(run("explorationSites.every(s=>Math.abs(s.x-checkpointX())>safeRadius)"),'events clear the stone '+i);
     assert(run(`enemies.length>=30&&enemies.length<=60&&enemies.every(e=>e.platformId===0&&
-      (e.x<checkpointSurface().x-90||e.x>checkpointSurface().x+checkpointSurface().w+90))`),'regular spawn bounds '+i);
+      (e.x+e.w<=checkpointX()-safeRadius||e.x>=checkpointX()+safeRadius))`),'regular spawn bounds '+i);
     run('for(const enemy of enemies)onCardKill(enemy)');
     assert.equal(run('state.run.queue.length'),2,'simultaneous kills keep only the two opening cards');
     const initial=run('player.x=zoneWidth/2;enemies.pop();enemies.length');
     run('for(let n=enemies.length;n<=60;n++)spawnReinforcement()');
     assert(run(`enemies.length===60&&enemies.slice(${initial}).every(e=>e.platformId===0&&
       Number.isFinite(e.x)&&Math.abs(e.x-player.x)>=140&&
-      (e.x<checkpointSurface().x-90||e.x>checkpointSurface().x+checkpointSurface().w+90))`),'safe reinforcement positions '+i);
+      (e.x+e.w<=checkpointX()-safeRadius||e.x>=checkpointX()+safeRadius))`),'safe reinforcement positions '+i);
   }
   run("channelState().eliteReady=true;spawnElite()");
   assert.equal(run("enemies.filter(e=>e.type==='elite').length"),1,'elite still spawns at the regular mob cap');

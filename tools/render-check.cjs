@@ -319,12 +319,14 @@ async function main() {
   advance(9);render('boss');
   run("setupShot('sword',400);player.attackTime=0;player.inv=0;keys[state.keyBindings.right]=true");
   advance(20);
-  run("keys[state.keyBindings.right]=false;keys[state.keyBindings.jump]=true");
+  run("keys[state.keyBindings.right]=false;player.dashCd=0;pressAction('dash')");
   advance(96);
+  run("player.y-=16;player.vy=160;player.onGround=false");
+  advance(10);
   run("playerHit(10,player.x+20,'mush');state.mp=0;useSkill(0)");
   const heard=new Set(calls.filter(([api])=>api==='sfx').map(([,name])=>name));
   console.log('Checked 3 basic attacks, 15 skills and events:',[...heard].join(', '));
-  for (const name of ['zone','skyPulse','starPulse','step','jump','land','playerHit','blocked']) assert.ok(heard.has(name),name);
+  for (const name of ['zone','skyPulse','starPulse','step','dash','land','playerHit','blocked']) assert.ok(heard.has(name),name);
   timers.clear();
   run("setupShot('sword',80);player.attackCd=.1;pressAction('attack')");
   advance(10);
@@ -543,10 +545,10 @@ async function main() {
   }
   console.log('Checked mobile viewport changes and camera clearance');
   const auto=querySelector('#autoBtn');
-  run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:1};player.jumpBuffer=.12");
+  run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:1}");
   auto.onclick();
   assert.ok(run("state.auto && state.autoMode==='map' && gameWrap.classList.contains('auto-active')"));
-  assert.ok(run("!mobileInput.axis && mobileStickPointer===null && heldAttack===null && !queuedAction && !player.jumpBuffer"),'auto releases held inputs');
+  assert.ok(run("!mobileInput.axis && mobileStickPointer===null && heldAttack===null && !queuedAction"),'auto releases held inputs');
   auto.onclick();
   assert.ok(run("state.autoMode==='progress' && gameWrap.classList.contains('auto-active')"));
   auto.onclick();

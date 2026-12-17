@@ -1,7 +1,7 @@
 module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   const open=()=>{
-    run("player.x=explorationSites.at(-1).x-player.w/2;camera=targetCameraX();interact()");
+    run("player.x=explorationSites.at(-1).x-player.w/2;camera=targetCameraX();updateExploration(.01);activateWorldTarget(clickableAt(player.x+player.w/2,330))");
     assert(panel.open);
   };
   const pick=action=>{

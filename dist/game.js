@@ -8,7 +8,7 @@
   miniCanvas.width=miniW*miniScale;miniCanvas.height=miniH*miniScale;
   const miniCtx = miniCanvas.getContext('2d');
   miniCtx.scale(miniScale,miniScale);
-  const DESIGN_W = 1920, DESIGN_H = 1080, RENDER_SCALE = 2, BASE_W = DESIGN_W/RENDER_SCALE, H = DESIGN_H/RENDER_SCALE, GROUND = 452, FIELD_GROUND = 380, GROUND_WALK_OFFSET = 40, GROUND_LANE_MIN = -35, GROUND_LANE_MAX = 35, GROUND_ART_TOP_RISE = 39, PLATFORM_STEP = 100, SAVE_KEY = 'dayless-v02', LEGACY_SAVE_KEY = 'core-adventure-v02';
+  const DESIGN_W = 1920, DESIGN_H = 1080, RENDER_SCALE = 2, BASE_W = DESIGN_W/RENDER_SCALE, H = DESIGN_H/RENDER_SCALE, GROUND = 452, FIELD_GROUND = 380, GROUND_WALK_OFFSET = 40, GROUND_LANE_MIN = -35, GROUND_LANE_MAX = 35, GROUND_ART_TOP_RISE = 39, SAVE_KEY = 'dayless-v02', LEGACY_SAVE_KEY = 'core-adventure-v02';
   let W = BASE_W, controlLeft = 0, controlRight = 0;
   ctx.setTransform(RENDER_SCALE,0,0,RENDER_SCALE,0,0);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';miniCtx.imageSmoothingEnabled=true;miniCtx.imageSmoothingQuality='high';
@@ -16,7 +16,7 @@
   const $ = (s) => gameDoc.querySelector(s);
   const $$ = (s) => [...gameDoc.querySelectorAll(s)];
   const phoneScreen=$('#phoneScreen');
-  function onGameKey(type,listener,capture=false){
+  function onGameWindow(type,listener,capture=false){
     addEventListener(type,listener,capture);
     phoneScreen.contentWindow?.addEventListener(type,listener,capture);
   }
@@ -64,24 +64,24 @@
   const chapterOneMapPlans=[
     ['荧孢林径','荧露入口','horizontal',2,'blindcap','echomoth','荧露采集',5,'观察盲触灯菇并收集荧露','开阔地面与低菌台'],
     ['荧孢林径','孢灯回廊','horizontal',3,'echomoth','rockclaw','回声巡护',6,'清除扰乱孢灯节律的穴蛾','连续高低菌伞'],
-    ['荧孢林径','菌伞台地','vertical',4,'blindcap','rockclaw','菌伞共生',6,'稳定灯菇与菌螯的共生区','四层回环菌台'],
-    ['荧孢林径','蓝露裂谷','vertical',5,'rockclaw','echomoth','蓝露潮汐',7,'在潮汐前压制岩壳菌螯','纵向湿壁与落水台'],
-    ['荧孢林径','林径圣坛','horizontal',3,'blindcap','echomoth','林径共鸣',7,'恢复触根与回声的孢光循环','宽阔祭坛与双层侧台'],
+    ['荧孢林径','菌伞台地','vertical',4,'blindcap','rockclaw','菌伞共生',6,'稳定灯菇与菌螯的共生区','环形菌丛'],
+    ['荧孢林径','蓝露裂谷','vertical',5,'rockclaw','echomoth','蓝露潮汐',7,'在潮汐前压制岩壳菌螯','湿壁与瀑布'],
+    ['荧孢林径','林径圣坛','horizontal',3,'blindcap','echomoth','林径共鸣',7,'恢复触根与回声的孢光循环','宽阔祭坛与菌石'],
     ['腐根峡谷','腐根前哨','horizontal',2,'rootdigger','tendrilleech','根潮前哨',6,'阻止寄生根群越过前哨','断裂根桥与防守区'],
     ['腐根峡谷','藤锁回廊','vertical',4,'tendrilleech','redhorn','藤锁解缚',7,'斩断缚须根蛭的寄生锁','狭长攀升通道'],
-    ['腐根峡谷','赤苔断桥','horizontal',3,'rootdigger','redhorn','断桥突围',7,'击退占据断桥的赤脉角兽','窄桥、缺口与侧台'],
-    ['腐根峡谷','根须裂谷','vertical',6,'redhorn','tendrilleech','根须暴动',8,'压制裂谷中的腐根暴动','六层交错根台'],
-    ['腐根峡谷','腐液瀑径','horizontal',3,'rootdigger','tendrilleech','腐液截流',8,'截断掘兽带出的侵染源','瀑径长坡与避险高台'],
-    ['腐根峡谷','枯木下层','vertical',5,'tendrilleech','redhorn','根纤围猎',8,'清理枯木层的寄生根群','下沉井道与厚重木台'],
-    ['腐根峡谷','峡谷根核','horizontal',3,'redhorn','rootdigger','根核封印',9,'重新封印失控的腐根脉核','根核竞技场与环形侧台'],
-    ['菌心深窟','晶孢入口','horizontal',3,'resonancebladder','crystalwarden','晶脉校准',7,'校准浮囊与壳卫的共鸣频率','晶簇坡面与三层平台'],
-    ['菌心深窟','共鸣回廊','vertical',5,'resonancebladder','prismbeast','回声定位',8,'循着回声压制共鸣浮囊','五层共鸣井道'],
-    ['菌心深窟','紫晶菌台','horizontal',3,'crystalwarden','prismbeast','紫晶守护',8,'保护尚未失序的晶脉壳卫','横向晶桥与防守高台'],
-    ['菌心深窟','深窟晶井','vertical',7,'prismbeast','resonancebladder','晶井共振',9,'稳定裂兽扰动的晶井脉冲','七层纵向终局攀升'],
+    ['腐根峡谷','赤苔断桥','horizontal',3,'rootdigger','redhorn','断桥突围',7,'击退占据断桥的赤脉角兽','断桥与苔石'],
+    ['腐根峡谷','根须裂谷','vertical',6,'redhorn','tendrilleech','根须暴动',8,'压制裂谷中的腐根暴动','交错根须'],
+    ['腐根峡谷','腐液瀑径','horizontal',3,'rootdigger','tendrilleech','腐液截流',8,'截断掘兽带出的侵染源','瀑径与岩壁'],
+    ['腐根峡谷','枯木下层','vertical',5,'tendrilleech','redhorn','根纤围猎',8,'清理枯木层的寄生根群','下沉井道与枯木'],
+    ['腐根峡谷','峡谷根核','horizontal',3,'redhorn','rootdigger','根核封印',9,'重新封印失控的腐根脉核','根核竞技场'],
+    ['菌心深窟','晶孢入口','horizontal',3,'resonancebladder','crystalwarden','晶脉校准',7,'校准浮囊与壳卫的共鸣频率','晶簇与矿岩'],
+    ['菌心深窟','共鸣回廊','vertical',5,'resonancebladder','prismbeast','回声定位',8,'循着回声压制共鸣浮囊','共鸣井道'],
+    ['菌心深窟','紫晶菌台','horizontal',3,'crystalwarden','prismbeast','紫晶守护',8,'保护尚未失序的晶脉壳卫','晶桥与矿脉'],
+    ['菌心深窟','深窟晶井','vertical',7,'prismbeast','resonancebladder','晶井共振',9,'稳定裂兽扰动的晶井脉冲','深层晶井'],
     ['菌心深窟','菌心祭坛','horizontal',3,'crystalwarden','resonancebladder','菌心仪式',10,'封闭通往失序母巢的菌脉','终章祭坛与对称战场']
   ];
   const activityTypes=['hunt','skill','collect'];
-  const activityTypeNames={hunt:'讨伐',skill:'技能共鸣',climb:'平台勘探',collect:'战利品回收'};
+  const activityTypeNames={hunt:'讨伐',skill:'技能共鸣',collect:'战利品回收'};
   const chapterOneMaps=chapterOneMapPlans.map((plan,index)=>{const [subName,name,_orientation,_layers,primary,secondary,activityName,goal,activityDesc,design]=plan,sub=chapterDefs[0].subs.indexOf(subName),local=chapterOneMapPlans.slice(0,index).filter(item=>item[0]===subName).length,theme=chapterOneThemes[sub],type=activityTypes[index%activityTypes.length],activityGoal=type==='hunt'?goal:type==='skill'?4+index%3:6+(index%3)*2;return{id:`c1s${sub+1}m${local+1}`,chapter:0,sub,index:local,global:index,name:`${subName} · ${name}`,orientation:'horizontal',layers:1,minLevel:1+sub*8+local,maxLevel:10+sub*8+local,primary:chapterOneMonsters[primary],secondary:chapterOneMonsters[secondary],dominant:.72,seed:1100+index*17,theme,design,activity:{name:activityName,desc:activityDesc,type,goal:activityGoal,reward:index<5?'金币与孢子':index<12?'金币与暗铁':'金币与晶核'}};});
   const chapterOneSectionDefs=[
     {name:'林径点灯',requiredActivities:3,reward:'300金币 · 孢子×10 · 80 EXP'},
@@ -108,7 +108,7 @@
   }));
   const fieldMapById=(id)=>fieldMaps.find(map=>map.id===id)||fieldMaps[0];
 
-  const freshQuests=()=>({scouting:{status:'available',kills:0},armament:{status:'locked',gear:0},elite:{status:'locked',eliteKilled:false},boss:{status:'locked',bossKilled:false},jobTrial:{status:'locked'},gather:{status:'available',startIron:0},ecology:{status:'available',mush:0,moth:0},heights:{status:'available',platforms:[]},loot:{status:'available',gold:0,gear:0,potions:0},landmarks:{status:'available',marks:[]}});
+  const freshQuests=()=>({scouting:{status:'available',kills:0},armament:{status:'locked',gear:0},elite:{status:'locked',eliteKilled:false},boss:{status:'locked',bossKilled:false},jobTrial:{status:'locked'},gather:{status:'available',startIron:0},ecology:{status:'available',mush:0,moth:0},heights:{status:'available'},loot:{status:'available',gold:0,gear:0,potions:0},landmarks:{status:'available',marks:[]}});
   const talentIds={
     sword:'foundation vitality resource mobility discipline awakening damage frenzy bleed bloodRush lifesteal execution control impact breaker guard prison immovable wave resonance piercingQi moonStep bladeStorm swordDomain counter battleFlow domination'.split(' '),
     staff:'foundation vitality resource mobility discipline awakening ice frostSpread iceLance frostArmor frostNova absoluteZero wood regrowth overgrowth seedDrain vinePrison worldTree star orbit gravity comet starEcho astralFall seasons cycleMaster frozenBloom'.split(' '),
@@ -116,8 +116,8 @@
   };
   const freshTalents=()=>Object.fromEntries(Object.entries(talentIds).map(([weapon,ids])=>[weapon,Object.fromEntries(ids.map(id=>[id,0]))]));
   const MAX_LEVEL=299,MAX_TALENT_POINTS=155,TALENT_VERSION=4;
-  const defaultKeyBindings={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',jump:'Space',interact:'KeyE',attack:'KeyJ',dodge:'KeyK',switchWeapon:'KeyQ',skill1:'Digit1',skill2:'Digit2',item1:'Digit6',item2:'Digit7',item3:'Digit8'};
-  const keyBindingDefs=[['left','左方向'],['right','右方向'],['up','上方向'],['down','下方向'],['jump','跳跃'],['interact','互动'],['attack','普攻'],['dodge','闪避'],['switchWeapon','切换武器'],['skill1','技能槽 1'],['skill2','技能槽 2'],['item1','道具格 1'],['item2','道具格 2'],['item3','道具格 3']];
+  const defaultKeyBindings={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',attack:'KeyJ',dodge:'KeyK',switchWeapon:'KeyQ',skill1:'Digit1',skill2:'Digit2',item1:'Digit6',item2:'Digit7',item3:'Digit8'};
+  const keyBindingDefs=[['left','左方向'],['right','右方向'],['up','上方向'],['down','下方向'],['attack','普攻'],['dodge','闪避'],['switchWeapon','切换武器'],['skill1','技能槽 1'],['skill2','技能槽 2'],['item1','道具格 1'],['item2','道具格 2'],['item3','道具格 3']];
   const keyName=code=>({Space:'空格',ShiftLeft:'左 Shift',ShiftRight:'右 Shift',ControlLeft:'左 Ctrl',ControlRight:'右 Ctrl',AltLeft:'左 Alt',AltRight:'右 Alt'}[code]||(code.startsWith('Key')?code.slice(3):code.startsWith('Digit')?code.slice(5):code.replace('Arrow','方向').replace('Left','左').replace('Right','右').replace('Up','上').replace('Down','下')));
   const fresh = () => ({
     level:1,xp:0,maxHp:100,hp:100,maxMp:100,mp:100,attack:14,defense:3,gold:0,iron:4,spore:2,core:0,
@@ -193,7 +193,7 @@
   Object.entries(legacyCosmetics).forEach(([quest,[kind,id]])=>{if(state.quests[quest].status==='claimed'&&!state.cosmetics[kind].includes(id))state.cosmetics[kind].push(id);});
   if(state.quests.landmarks.status==='claimed'&&!state.cosmetics.icons.includes('compass'))state.cosmetics.icons.push('compass');
 
-  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,laneOffset:0,dir:1,onGround:false,platformId:0,autoAirDir:1,autoLandingX:null,autoJumpCd:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,autoMoveDir:0,autoPendingDir:0,autoPendingTime:0,autoTurnCd:0,inv:0,dash:0,dashCd:0,dashX:1,dashY:0,attackCd:0,attackTime:0,releaseAt:0,hurtTime:0,leapTime:0,animTime:0,coyote:0,jumpBuffer:0,stride:null,lastCombatAt:0,lastOffensiveAt:0,safeEnteredAt:0,safeProtected:false,safeExitUntil:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],talentCounters:{},talentRhythm:'',shield:0,shieldTime:0,counterReady:false,buffs:{talentGuard:0,attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
+  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,laneOffset:0,dir:1,onGround:false,platformId:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoSkillDelay:0,autoMoveDir:0,autoPendingDir:0,autoPendingTime:0,autoTurnCd:0,inv:0,dash:0,dashCd:0,dashX:1,dashY:0,attackCd:0,attackTime:0,releaseAt:0,hurtTime:0,leapTime:0,animTime:0,stride:null,lastCombatAt:0,lastOffensiveAt:0,safeEnteredAt:0,safeProtected:false,safeExitUntil:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],talentCounters:{},talentRhythm:'',shield:0,shieldTime:0,counterReady:false,buffs:{talentGuard:0,attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
   const pendingAttacks=[];
   function resetTalentCombat(){
     clearCombatInput();
@@ -231,7 +231,7 @@
   function shortenSkills(seconds){
     for(let i=0;i<4;i++)player.skillCd[i]=Math.max(0,player.skillCd[i]-seconds);
   }
-  let keys = {}, mobileInput={left:false,right:false,axis:0,axisY:0}, camera=0, cameraY=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], bounceMushrooms=[], corrosionGaps=[], respawns=[], damageNumbers=[], foregroundDecor=[], foregroundDetails=[], foregroundLandmarks=[], ambientJellies=[], starfallUltimate=null, clickMoveTarget=null, zoneWidth=3600, zoneHeight=H, last=0, running=false, toastTimer=0, nearby='', shake=0, hitStop=0, comboCount=0,comboTimer=0,damageFlash=0,combatBanner=null,buffSignature='',eliteTimerSignature='',autoAdvanceTimer=0,uiTick=0,miniMapTick=0,miniMapDue=true,idleDrawAt=0;
+  let keys = {}, mobileInput={left:false,right:false,axis:0,axisY:0}, camera=0, cameraY=0, attacks=[], effects=[], enemies=[], particles=[], drops=[], bounceMushrooms=[], corrosionPool=null, respawns=[], damageNumbers=[], foregroundDecor=[], foregroundDetails=[], foregroundLandmarks=[], ambientJellies=[], starfallUltimate=null, clickMoveTarget=null, zoneWidth=3600, zoneHeight=H, last=0, running=false, toastTimer=0, nearby='', shake=0, hitStop=0, comboCount=0,comboTimer=0,damageFlash=0,combatBanner=null,buffSignature='',autoAdvanceTimer=0,uiTick=0,miniMapTick=0,miniMapDue=true,idleDrawAt=0;
   const mapEditor={enabled:false,selection:null,drag:null,nudgeDirty:false};let pendingBinding=null,inventoryFilter='all',codexTab='monsters',selectedTalentNode='';
   const sceneGradients={zone:null,sky:null};
   const occlusionCanvas=document.createElement('canvas'),occlusionCtx=occlusionCanvas.getContext('2d');occlusionCanvas.width=168*RENDER_SCALE;occlusionCanvas.height=144*RENDER_SCALE;occlusionCtx.imageSmoothingQuality=ctx.imageSmoothingQuality;
@@ -316,46 +316,36 @@
       {x:570,y:290,w:140,h:70,sizeClass:'small'},
       {x:730,y:350,w:140,h:70,sizeClass:'small'}
     ],
-    forest:[
-      {x:-40,y:452,w:3700,h:120,kind:'ground'},
-      {x:250,y:360,w:380,h:78},{x:560,y:275,w:420,h:78},{x:980,y:355,w:420,h:78},
-      {x:1370,y:265,w:430,h:78},{x:1790,y:350,w:430,h:78},{x:2200,y:260,w:430,h:78},
-      {x:2600,y:350,w:430,h:78},{x:2990,y:270,w:420,h:78}
-    ],
-    boss:[{x:-100,y:FIELD_GROUND,w:1260,h:180,kind:'ground'},{x:42,y:FIELD_GROUND-86,w:200,h:76,sizeClass:'small',tier:1,spawnPoint:true}]
+    forest:[{x:-40,y:FIELD_GROUND,w:3700,h:180,kind:'ground'}],
+    boss:[{x:-100,y:FIELD_GROUND,w:1260,h:180,kind:'ground'}]
   };
 
   function buildFieldLayout(map){
     zoneWidth=5200+Math.floor(seeded(map.seed+3)*900);zoneHeight=H;
-    const spawnWidth=Math.round(BASE_W*.26),spawnX=72,spawnY=FIELD_GROUND-86;
-    zonePlatforms.forest=[
-      {x:-40,y:FIELD_GROUND,w:zoneWidth+80,h:180,kind:'ground',tier:0},
-      {x:spawnX,y:spawnY,w:spawnWidth,h:76,sizeClass:'small',tier:1,spawnPoint:true,checkpointHost:true}
-    ];
+    zonePlatforms.forest=[{x:-40,y:FIELD_GROUND,w:zoneWidth+80,h:180,kind:'ground'}];
   }
 
   function buildForegroundDecor(map){
-    foregroundDecor=[];foregroundDetails=[];foregroundLandmarks=[];const surfaces=platforms('forest'),groundY=Math.max(...surfaces.filter(p=>p.kind==='ground').map(p=>p.y)),sizes=[34,52,68,38,92,50,82,92],rockSizes=[24,40,28,72],vineSizes=[66,108,122,98],decorRatios=[293/170,261/254,426/298,260/190,324/348,314/195,332/329,406/305],rockRatios=[311/137,371/217,384/147,330/347];
-    surfaces.forEach((p,platformId)=>{const spacing=p.kind==='ground'?230:185,count=Math.max(1,Math.floor(p.w/spacing)),step=p.w/(count+1);for(let i=0;i<count;i++){const seed=map.seed+platformId*137+i*31,frame=Math.floor(seeded(seed+2)*8),scale=.76+seeded(seed+3)*.28,size=sizes[frame]*scale,margin=Math.min(p.w*.28,size*decorRatios[frame]*.5),rawX=p.x+step*(i+1)+(seeded(seed+1)-.5)*Math.min(78,step*.48),x=clamp(rawX,p.x+margin,p.x+p.w-margin);if(x<150||x>zoneWidth-150||Math.abs(x-checkpointX())<190)continue;const front=p.kind==='ground'&&seeded(seed+4)>.62,y=p.kind==='ground'?(front?p.y+20+seeded(seed+6)*8:p.y+8):p.y+8;foregroundDecor.push({x,y,frame,size,front,flip:seeded(seed+5)>.5?-1:1});}});
-    surfaces.forEach((p,platformId)=>{const rockCount=p.kind==='ground'?Math.max(2,Math.floor(p.w/620)):seeded(map.seed+platformId*53)>.42?1:0;for(let i=0;i<rockCount;i++){const seed=map.seed+platformId*211+i*47,frame=Math.floor(seeded(seed+2)*4),scale=.74+seeded(seed+3)*.3,size=rockSizes[frame]*scale,margin=Math.min(p.w*.28,size*rockRatios[frame]*.5),rawX=p.x+p.w*(i+1)/(rockCount+1)+(seeded(seed+1)-.5)*Math.min(95,p.w/(rockCount+1)*.46),x=clamp(rawX,p.x+margin,p.x+p.w-margin);if(x<150||x>zoneWidth-150||Math.abs(x-checkpointX())<190)continue;foregroundDetails.push({kind:'rock',x,y:p.y+8,frame,size,front:frame===3&&seeded(seed+4)>.48,flip:seeded(seed+5)>.5?-1:1});}if(p.kind==='ground')return;const elevationLevels=(groundY-p.y)/95,vineChance=elevationLevels<1.5?.18:elevationLevels<3?.4:.62,vineSeed=map.seed+platformId*269;if(seeded(vineSeed+7)>vineChance)return;const vineCount=elevationLevels>=3&&p.w>350&&seeded(vineSeed+8)>.65?2:1;for(let i=0;i<vineCount;i++){const seed=vineSeed+i*61,frame=4+Math.floor(seeded(seed+2)*4),rawX=p.x+p.w*(i+1)/(vineCount+1)+(seeded(seed+1)-.5)*42,x=clamp(rawX,p.x+22,p.x+p.w-22),scale=.76+seeded(seed+3)*.26;foregroundDetails.push({kind:'vine',x,y:p.y+22,frame,size:vineSizes[frame-4]*scale,front:seeded(seed+4)>.55,flip:seeded(seed+5)>.5?-1:1});}});
-    const supplyX=checkpointX(),supplyGround=checkpointY(),edge=checkpointSurface().w/2-26;
+    foregroundDecor=[];foregroundDetails=[];foregroundLandmarks=[];const ground=platforms('forest')[0],sizes=[34,52,68,38,92,50,82,92],rockSizes=[24,40,28,72],decorRatios=[293/170,261/254,426/298,260/190,324/348,314/195,332/329,406/305],rockRatios=[311/137,371/217,384/147,330/347];
+    const spacing=230,count=Math.max(1,Math.floor(ground.w/spacing)),step=ground.w/(count+1);for(let i=0;i<count;i++){const seed=map.seed+i*31,frame=Math.floor(seeded(seed+2)*8),scale=.76+seeded(seed+3)*.28,size=sizes[frame]*scale,margin=Math.min(ground.w*.28,size*decorRatios[frame]*.5),rawX=ground.x+step*(i+1)+(seeded(seed+1)-.5)*Math.min(78,step*.48),x=clamp(rawX,ground.x+margin,ground.x+ground.w-margin);if(x<150||x>zoneWidth-150||Math.abs(x-checkpointX())<190)continue;const front=seeded(seed+4)>.62,y=front?ground.y+20+seeded(seed+6)*8:ground.y+8;foregroundDecor.push({x,y,frame,size,front,flip:seeded(seed+5)>.5?-1:1});}
+    const rockCount=Math.max(2,Math.floor(ground.w/620));for(let i=0;i<rockCount;i++){const seed=map.seed+i*47,frame=Math.floor(seeded(seed+2)*4),scale=.74+seeded(seed+3)*.3,size=rockSizes[frame]*scale,margin=Math.min(ground.w*.28,size*rockRatios[frame]*.5),rawX=ground.x+ground.w*(i+1)/(rockCount+1)+(seeded(seed+1)-.5)*Math.min(95,ground.w/(rockCount+1)*.46),x=clamp(rawX,ground.x+margin,ground.x+ground.w-margin);if(x<150||x>zoneWidth-150||Math.abs(x-checkpointX())<190)continue;foregroundDetails.push({kind:'rock',x,y:ground.y+8,frame,size,front:frame===3&&seeded(seed+4)>.48,flip:seeded(seed+5)>.5?-1:1});}
+    const supplyX=checkpointX(),supplyGround=checkpointY(),edge=143;
     [[-edge,1,30,1],[edge,0,25,-1]].forEach(([offset,frame,size,flip])=>foregroundDecor.push({x:supplyX+offset,y:supplyGround+6,frame,size,front:false,flip}));
     [[-edge+21,0,13,1],[edge-20,2,12,-1]].forEach(([offset,frame,size,flip])=>foregroundDetails.push({kind:'rock',x:supplyX+offset,y:supplyGround+7,frame,size,front:false,flip}));
-    const ground=surfaces.find(p=>p.kind==='ground'),landmarkSizes=[126,134,130,142,232,250,260,250],landmarkRatios=[370/217,390/222,390/216,330/227,370/406,410/419,415/420,410/425],landmarkCount=Math.max(4,Math.floor(ground.w/820)),landmarkStep=ground.w/(landmarkCount+1);
+    const landmarkSizes=[126,134,130,142,232,250,260,250],landmarkRatios=[370/217,390/222,390/216,330/227,370/406,410/419,415/420,410/425],landmarkCount=Math.max(4,Math.floor(ground.w/820)),landmarkStep=ground.w/(landmarkCount+1);
     for(let i=0;i<landmarkCount;i++){const seed=map.seed+701+i*83,frame=i%2?4+Math.floor(seeded(seed+2)*4):Math.floor(seeded(seed+2)*4),size=landmarkSizes[frame]*(.9+seeded(seed+3)*.18),margin=size*landmarkRatios[frame]/2,rawX=ground.x+landmarkStep*(i+1)+(seeded(seed+1)-.5)*Math.min(170,landmarkStep*.42),x=clamp(rawX,ground.x+margin,ground.x+ground.w-margin);if(x<620||x>zoneWidth-180||Math.abs(x-checkpointX())<270)continue;foregroundLandmarks.push({x,y:ground.y+8,frame,size,flip:seeded(seed+5)>.5?-1:1});}
     ensureEditorZOrder();
   }
 
   function applySavedMapEdit(map){
     const edit=state.mapEdits[map.id];if(!edit)return;
-    const savedSpawn=Array.isArray(edit.platforms)?edit.platforms.find(p=>p?.spawnPoint&&p.kind!=='ground'):null;
-    if(!savedSpawn)return;
-    const ground=zonePlatforms.forest[0],savedGround=edit.platforms.find(p=>p?.kind==='ground'),spawn=zonePlatforms.forest[1],w=clamp(Number(savedSpawn.w)||spawn.w,160,480);
+    const savedGround=edit.platforms?.find(p=>p.kind==='ground'),ground=zonePlatforms.forest[0];
     if(savedGround){ground.front=!!savedGround.front;if(Number.isFinite(savedGround.z))ground.z=savedGround.z;}
-    Object.assign(spawn,{...savedSpawn,x:clamp(Number(savedSpawn.x)||spawn.x,40,zoneWidth-w-40),y:clamp(Number(savedSpawn.y)||spawn.y,70,ground.y-20),w,h:76,sizeClass:'small',tier:1,spawnPoint:true,checkpointHost:true});
-    if(Array.isArray(edit.decor))foregroundDecor=edit.decor.map(item=>({...item}));
-    if(Array.isArray(edit.details))foregroundDetails=edit.details.map(item=>({...item}));
-    if(edit.checkpoint)Object.assign(edit.checkpoint,{x:platformCenter(spawn),y:spawn.y});
+    // Preserve hand-placed decor, omitting objects anchored to the retired floating ledge.
+    const grounded=item=>item.platformId===-1||!item.platformId;
+    if(Array.isArray(edit.decor))foregroundDecor=edit.decor.filter(grounded).map(item=>({...item}));
+    if(Array.isArray(edit.details))foregroundDetails=edit.details.filter(grounded).map(item=>({...item}));
+    if(edit.checkpoint)Object.assign(edit.checkpoint,{x:checkpointX(),y:checkpointY()});
     ensureEditorZOrder();
   }
   const editorItems=()=>[...foregroundDecor.map((item,index)=>({kind:'decor',index,item})),...foregroundDetails.map((item,index)=>({kind:'detail',index,item}))];
@@ -371,7 +361,6 @@
     return {x:item.x-w/2,y:item.kind==='vine'?item.y:item.y-item.size,w,h:item.size};
   }
   const editorPlatformGroupBounds=platform=>({x:platform.x,y:platform.y-86,w:platform.w,h:110});
-  const editorPlatformGroupMembers=platform=>{const group=editorPlatformGroupBounds(platform),members=editorItems().filter(entry=>{const bounds=editorResourceBounds(entry);return bounds.x<group.x+group.w&&bounds.x+bounds.w>group.x&&bounds.y<group.y+group.h&&bounds.y+bounds.h>group.y;}),stone={kind:'fieldStone',index:-1,item:checkpointEditorItem()},stoneBounds=editorLayerBounds(stone);if(stoneBounds.x<group.x+group.w&&stoneBounds.x+stoneBounds.w>group.x&&stoneBounds.y<group.y+group.h&&stoneBounds.y+stoneBounds.h>group.y)members.push(stone);return members;};
   const editorLayerBounds=entry=>entry.kind==='platform'?editorPlatformGroupBounds(entry.item):entry.kind==='fieldStone'?{x:checkpointX()-62*checkpointScale(),y:checkpointY()-190*checkpointScale(),w:124*checkpointScale(),h:198*checkpointScale()}:editorResourceBounds(entry);
   const editorBoundsOverlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   const editorLayerPeers=selected=>{const selectedBounds=editorLayerBounds(selected);return editorLayerItems().filter(entry=>entry.item===selected.item||editorBoundsOverlap(selectedBounds,editorLayerBounds(entry))).sort((a,b)=>a.item.z-b.item.z);};
@@ -408,15 +397,14 @@
   function editorStoneOpaque(x,y,centerX,ground,scale,image){const h=176*scale,w=image?.naturalWidth?h*image.naturalWidth/image.naturalHeight:90*scale,crop={sx:0,sy:0,sw:image?.naturalWidth||1,sh:image?.naturalHeight||1},dest={x:centerX-w/2,y:ground-h+h*.057+14*scale,w,h};return editorImageOpaque(image,crop,dest,x,y);}
   function editorResourceBase(entry){const item=entry.item,addedBase={flower:34,grass:48,rock:30,vine:76}[item.editorType];return item.editorBaseSize||addedBase||(item.kind==='vine'?[66,108,122,98][item.frame-4]:item.kind==='rock'?[24,40,28,72][item.frame]:[34,52,68,38,92,50,82,92][item.frame])||item.size;}
   function editorResourceScale(entry){return Math.round(entry.item.size/editorResourceBase(entry)*100);}
-  const nearestEditorSurface=(x,y,allowGround=true)=>platforms('forest').map((p,index)=>({p,index,d:Math.abs(y-p.y)*1.4+(x< p.x?p.x-x:x>p.x+p.w?x-p.x-p.w:0)})).filter(entry=>allowGround||entry.p.kind!=='ground').sort((a,b)=>a.d-b.d)[0];
-  function ensureEditorAnchors(){editorItems().forEach(entry=>{if(entry.item.platformId===-1)return;if(!Number.isInteger(entry.item.platformId)||!platforms('forest')[entry.item.platformId])entry.item.platformId=nearestEditorSurface(entry.item.x,entry.item.y,entry.item.kind!=='vine').index;});}
+  function ensureEditorAnchors(){editorItems().forEach(({item})=>{if(item.platformId!==-1)item.platformId=0;});}
   function saveMapEdit(message='地图修改已自动保存'){
     if(state.zone!=='forest')return;ensureEditorAnchors();ensureEditorZOrder();const checkpoint=checkpointEditorItem();state.mapEdits[state.fieldMapId]={platforms:platforms('forest').map(p=>({...p})),decor:foregroundDecor.map(d=>({...d})),details:foregroundDetails.map(d=>({...d})),checkpoint:{x:checkpointX(),y:checkpointY(),scale:checkpointScale(),z:checkpoint.z,front:!!checkpoint.front}};save(false);miniMapDue=true;const status=$('#debugStatus');if(status)status.textContent=`${message} · ${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
   }
   function setMapEditor(enabled){
     if(enabled&&(!running||!['forest','camp'].includes(state.zone))){notify('当前场景不支持调试编辑');return;}
     if(mapEditor.enabled===enabled)return;if(enabled)collectPendingDrops();if(!enabled)(state.zone==='camp'?saveCampEdit:saveMapEdit)('编辑完成并保存');mapEditor.enabled=enabled;mapEditor.selection=mapEditor.drag=null;mapEditor.nudgeDirty=false;$('#debugEditor').classList.toggle('hidden',!enabled);canvas.classList.toggle('editing-map',enabled);state.auto=false;clearControls();
-    if(enabled){syncHud();if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC、站立平台或出征石碑并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动平台或资源');}
+    if(enabled){syncHud();if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC、站立平台或出征石碑并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动地面资源');}
     else{const zone=state.zone,x=clamp(player.x,40,zoneWidth-80);enterZone(zone,x,false);notify('场景编辑已保存 · 正式布局已更新');}
   }
   function editorHit(x,y){
@@ -431,28 +419,27 @@
   function updateEditorButtons(){const selected=mapEditor.selection,resource=state.zone==='forest'&&selected&&['decor','detail'].includes(selected.kind),layered=state.zone==='forest'&&selected&&['decor','detail','platform','fieldStone'].includes(selected.kind),scalable=selected&&['decor','detail','platform','campPlatform','campNpc','campStone','fieldStone'].includes(selected.kind)&&!(selected.kind==='platform'&&selected.item.kind==='ground'),scale=editorSelectionScale(selected),maxScale=selected&&['decor','detail','fieldStone','campStone'].includes(selected.kind)?3:1.5,peers=layered?editorLayerPeers(selected):[],zIndex=layered?peers.findIndex(entry=>entry.item===selected.item):-1;$('#editorDeleteBtn').disabled=!resource;$('#editorLayerBtn').disabled=!layered;$('#editorLayerBtn').textContent=layered&&selected.item.front?'取消遮挡':'可遮挡';$('#editorLayerBtn').classList.toggle('active',!!layered&&!!selected.item.front);$('#editorZBackBtn').disabled=!layered||zIndex<=0;$('#editorZFrontBtn').disabled=!layered||zIndex<0||zIndex>=peers.length-1;$('#editorScaleDownBtn').disabled=!scalable||scale<=.5;$('#editorScaleUpBtn').disabled=!scalable||scale>=maxScale;$$('[data-editor-add]').forEach(button=>button.disabled=state.zone!=='forest');}
   function changeEditorZ(direction){const selected=mapEditor.selection;if(!selected||!['decor','detail','platform','fieldStone'].includes(selected.kind))return;ensureEditorZOrder();const peers=editorLayerPeers(selected),index=peers.findIndex(entry=>entry.item===selected.item),target=peers[index+direction];if(!target)return;const z=selected.item.z;selected.item.z=target.item.z;target.item.z=z;updateEditorButtons();saveMapEdit(`已在当前重叠组${direction>0?'向前':'向后'}移动一层`);}
   function addEditorResource(type){
-    if(!mapEditor.enabled)return;const x=camera+W/2,y=cameraY+H/2,vine=type==='vine',surface=nearestEditorSurface(x,y,!vine),p=surface.p,item=vine?{editorType:type,kind:'vine',x:clamp(x,p.x+22,p.x+p.w-22),y:p.y+22,frame:4,size:76,front:false,flip:1,platformId:surface.index}:type==='rock'?{editorType:type,kind:'rock',x:clamp(x,p.x+18,p.x+p.w-18),y:p.y+8,frame:0,size:30,front:false,flip:1,platformId:surface.index}:{editorType:type,x:clamp(x,p.x+18,p.x+p.w-18),y:p.y+8,frame:type==='flower'?0:1,size:type==='flower'?34:48,front:false,flip:1,platformId:surface.index};
+    if(!mapEditor.enabled)return;const x=camera+W/2,y=cameraY+H/2,vine=type==='vine',p=platforms('forest')[0],item=vine?{editorType:type,kind:'vine',x:clamp(x,p.x+22,p.x+p.w-22),y:p.y+22,frame:4,size:76,front:false,flip:1,platformId:0}:type==='rock'?{editorType:type,kind:'rock',x:clamp(x,p.x+18,p.x+p.w-18),y:p.y+8,frame:0,size:30,front:false,flip:1,platformId:0}:{editorType:type,x:clamp(x,p.x+18,p.x+p.w-18),y:p.y+8,frame:type==='flower'?0:1,size:type==='flower'?34:48,front:false,flip:1,platformId:0};
     ensureEditorZOrder();item.z=Math.max(-1,...editorLayerItems().map(entry=>entry.item.z))+1;const list=vine||type==='rock'?foregroundDetails:foregroundDecor;list.push(item);mapEditor.selection={kind:vine||type==='rock'?'detail':'decor',index:list.length-1,item};updateEditorButtons();saveMapEdit(`已新增${type==='flower'?'花草':type==='grass'?'草丛':type==='rock'?'石头':'藤蔓'}`);
   }
   function deleteEditorSelection(){const selected=mapEditor.selection;if(!selected||!['decor','detail'].includes(selected.kind))return;(selected.kind==='decor'?foregroundDecor:foregroundDetails).splice(selected.index,1);mapEditor.selection=null;updateEditorButtons();saveMapEdit('已删除选中资源');}
   function scaleEditorSelection(factor){
     const selected=mapEditor.selection;if(!selected)return;
     const delta=factor<1?-.1:.1;
-    if(selected.kind==='fieldStone'){const scale=clamp(Math.round((checkpointScale()+delta)*10)/10,.5,3),x=clamp(checkpointX(),68*scale,zoneWidth-68*scale),y=clamp(checkpointY(),30,zoneHeight-6);setCheckpointEdit(x,y,scale);updateEditorButtons();saveMapEdit(`临时物资点尺寸 ${Math.round(scale*100)}%`);return;}
+    if(selected.kind==='fieldStone'){const scale=clamp(Math.round((checkpointScale()+delta)*10)/10,.5,3);checkpointEditorItem().scale=scale;updateEditorButtons();saveMapEdit(`临时物资点尺寸 ${Math.round(scale*100)}%`);return;}
     if(selected.kind==='campNpc'){selected.item.scale=clamp(Math.round(((selected.item.scale||1)+delta)*10)/10,.5,1.5);selected.item.x=clamp(selected.item.x,52*selected.item.scale,BASE_W-52*selected.item.scale);selected.item.y=clamp(selected.item.y,145*selected.item.scale,H-12*selected.item.scale);updateEditorButtons();saveCampEdit(`${selected.item.name}尺寸 ${Math.round(selected.item.scale*100)}%`);return;}
     if(selected.kind==='campStone'){CAMP_STONE_SCALE=clamp(Math.round((CAMP_STONE_SCALE+delta)*10)/10,.5,3);CAMP_STONE_X=clamp(CAMP_STONE_X,68*CAMP_STONE_SCALE,BASE_W-68*CAMP_STONE_SCALE);CAMP_STONE_Y=clamp(CAMP_STONE_Y,30,H-6);updateEditorButtons();saveCampEdit(`出征石碑尺寸 ${Math.round(CAMP_STONE_SCALE*100)}%`);return;}
-    if(['platform','campPlatform'].includes(selected.kind)){
-      const p=selected.item,oldX=p.x,oldW=p.w,baseW=p.editorBaseW||oldW,currentScale=oldW/baseW,nextScale=clamp(Math.round((currentScale+delta)*10)/10,.5,1.5),center=oldX+oldW/2,nextW=Math.round(baseW*nextScale),worldWidth=selected.kind==='campPlatform'?BASE_W:zoneWidth,nextX=clamp(center-nextW/2,20,worldWidth-nextW-20),ratio=nextW/oldW;
+    if(selected.kind==='campPlatform'){
+      const p=selected.item,oldX=p.x,oldW=p.w,baseW=p.editorBaseW||oldW,currentScale=oldW/baseW,nextScale=clamp(Math.round((currentScale+delta)*10)/10,.5,1.5),center=oldX+oldW/2,nextW=Math.round(baseW*nextScale),nextX=clamp(center-nextW/2,20,BASE_W-nextW-20),ratio=nextW/oldW;
       p.editorBaseW=baseW;
       p.x=nextX;p.w=nextW;
-      if(selected.kind==='campPlatform')campNpcs.filter(npc=>Math.abs(npc.y-p.y)<2&&npc.x>=oldX&&npc.x<=oldX+oldW).forEach(npc=>npc.x=clamp(nextX+(npc.x-oldX)*ratio,nextX+24,nextX+nextW-24));
-      else editorPlatformGroupMembers({...p,x:oldX,w:oldW}).forEach(entry=>{entry.item.x=nextX+(entry.item.x-oldX)*ratio;entry.item.y=p.y+(entry.item.y-p.y)*ratio;if(entry.kind==='fieldStone')entry.item.scale=clamp(checkpointScale()*ratio,.5,3);else{const base=editorResourceBase(entry),resourceScale=clamp(entry.item.size/base*ratio,.5,3);entry.item.editorBaseSize=base;entry.item.size=Math.round(base*resourceScale);}});
-      updateEditorButtons();(state.zone==='camp'?saveCampEdit:saveMapEdit)(`平台长度 ${Math.round(nextScale*100)}% · 可调范围 50%–150%`);return;
+      campNpcs.filter(npc=>Math.abs(npc.y-p.y)<2&&npc.x>=oldX&&npc.x<=oldX+oldW).forEach(npc=>npc.x=clamp(nextX+(npc.x-oldX)*ratio,nextX+24,nextX+nextW-24));
+      updateEditorButtons();saveCampEdit(`平台长度 ${Math.round(nextScale*100)}% · 可调范围 50%–150%`);return;
     }
     if(!['decor','detail'].includes(selected.kind))return;const base=editorResourceBase(selected),nextScale=clamp(Math.round((selected.item.size/base+delta)*10)/10,.5,3);selected.item.editorBaseSize=base;selected.item.size=Math.round(base*nextScale);const bounds=editorResourceBounds(selected),half=bounds.w/2;selected.item.x=clamp(selected.item.x,half,zoneWidth-half);selected.item.y=selected.item.kind==='vine'?clamp(selected.item.y,0,zoneHeight-selected.item.size):clamp(selected.item.y,selected.item.size,zoneHeight);updateEditorButtons();saveMapEdit(`${editorResourceName(selected)}尺寸 ${Math.round(nextScale*100)}%`);
   }
   function drawMapEditor(){
-    if(!mapEditor.enabled)return;ctx.save();const selected=mapEditor.selection;if(state.zone==='camp'){ctx.setLineDash([7,5]);platforms('camp').forEach((p,index)=>{if(!index)return;ctx.strokeStyle=selected?.kind==='campPlatform'&&selected.index===index?'#fff1a2':'rgba(255,208,92,.65)';ctx.lineWidth=selected?.kind==='campPlatform'&&selected.index===index?4:2;ctx.strokeRect(p.x,p.y-42,p.w,48);});campNpcs.forEach(npc=>{const active=selected?.kind==='campNpc'&&selected.item===npc,scale=npc.scale||1;ctx.strokeStyle=active?'#76e9ff':'rgba(118,233,255,.62)';ctx.lineWidth=active?4:2;ctx.strokeRect(npc.x-48*scale,npc.y-145*scale,96*scale,152*scale);});ctx.strokeStyle=selected?.kind==='campStone'?'#fff1a2':'rgba(255,208,92,.65)';ctx.lineWidth=selected?.kind==='campStone'?4:2;ctx.strokeRect(CAMP_STONE_X-62*CAMP_STONE_SCALE,CAMP_STONE_Y-190*CAMP_STONE_SCALE,124*CAMP_STONE_SCALE,198*CAMP_STONE_SCALE);ctx.setLineDash([]);ctx.restore();return;}const groundY=Math.max(...platforms('forest').filter(p=>p.kind==='ground').map(p=>p.y));ctx.setLineDash([8,5]);platforms('forest').forEach((p,index)=>{if(p.kind==='ground')return;const active=selected?.kind==='platform'&&selected.index===index,group=editorPlatformGroupBounds(p);ctx.strokeStyle=active?'#fff1a2':'rgba(255,208,92,.58)';ctx.lineWidth=active?4:2;ctx.strokeRect(group.x,group.y,group.w,group.h);if(!active)return;const guideX=p.x+p.w/2,height=Math.round(groundY-p.y);ctx.strokeStyle='#76e9ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(guideX,p.y);ctx.lineTo(guideX,groundY);ctx.moveTo(guideX-13,p.y);ctx.lineTo(guideX+13,p.y);ctx.moveTo(guideX-13,groundY);ctx.lineTo(guideX+13,groundY);ctx.stroke();ctx.setLineDash([]);const text=`行走面离地 ${height} · ${(height/PLATFORM_STEP).toFixed(1)} 次跳跃 · 长度 ${Math.round(p.w/(p.editorBaseW||p.w)*100)}% · 组内 ${editorPlatformGroupMembers(p).length} 项`;ctx.font='bold 11px sans-serif';const tw=ctx.measureText(text).width,labelX=clamp(guideX+10,camera+8,camera+W-tw-20),labelY=clamp((p.y+groundY)/2-12,cameraY+72,cameraY+H-32);ctx.fillStyle='rgba(17,31,32,.9)';ctx.strokeStyle='#76e9ff';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(labelX,labelY,tw+14,24,5);ctx.fill();ctx.stroke();ctx.fillStyle='#dffcff';ctx.fillText(text,labelX+7,labelY+16);ctx.setLineDash([8,5]);});ctx.setLineDash([]);editorItems().forEach(entry=>{const active=selected?.kind===entry.kind&&selected.index===entry.index,b=editorResourceBounds(entry);ctx.fillStyle=active?'#fff2a0':'rgba(255,206,84,.7)';ctx.strokeStyle='#3c2b11';ctx.lineWidth=2;ctx.beginPath();ctx.arc(entry.item.x,b.y+b.h/2,active?7:4,0,Math.PI*2);ctx.fill();ctx.stroke();if(!active)return;const text=`已选中：${editorResourceName(entry)} · ${editorResourceScale(entry)}% · ${entry.item.front?'角色前景':'角色后景'}`;ctx.font='bold 10px sans-serif';const tw=ctx.measureText(text).width,labelX=clamp(b.x,camera+8,camera+W-tw-20),labelY=Math.max(cameraY+70,b.y-34);ctx.fillStyle='rgba(53,43,26,.94)';ctx.strokeStyle='#ffe181';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(labelX,labelY,tw+14,23,5);ctx.fill();ctx.stroke();ctx.fillStyle='#fff2bd';ctx.fillText(text,labelX+7,labelY+15);});ctx.restore();
+    if(!mapEditor.enabled)return;ctx.save();const selected=mapEditor.selection;if(state.zone==='camp'){ctx.setLineDash([7,5]);platforms('camp').forEach((p,index)=>{if(!index)return;ctx.strokeStyle=selected?.kind==='campPlatform'&&selected.index===index?'#fff1a2':'rgba(255,208,92,.65)';ctx.lineWidth=selected?.kind==='campPlatform'&&selected.index===index?4:2;ctx.strokeRect(p.x,p.y-42,p.w,48);});campNpcs.forEach(npc=>{const active=selected?.kind==='campNpc'&&selected.item===npc,scale=npc.scale||1;ctx.strokeStyle=active?'#76e9ff':'rgba(118,233,255,.62)';ctx.lineWidth=active?4:2;ctx.strokeRect(npc.x-48*scale,npc.y-145*scale,96*scale,152*scale);});ctx.strokeStyle=selected?.kind==='campStone'?'#fff1a2':'rgba(255,208,92,.65)';ctx.lineWidth=selected?.kind==='campStone'?4:2;ctx.strokeRect(CAMP_STONE_X-62*CAMP_STONE_SCALE,CAMP_STONE_Y-190*CAMP_STONE_SCALE,124*CAMP_STONE_SCALE,198*CAMP_STONE_SCALE);ctx.setLineDash([]);ctx.restore();return;}editorItems().forEach(entry=>{const active=selected?.kind===entry.kind&&selected.index===entry.index,b=editorResourceBounds(entry);ctx.fillStyle=active?'#fff2a0':'rgba(255,206,84,.7)';ctx.strokeStyle='#3c2b11';ctx.lineWidth=2;ctx.beginPath();ctx.arc(entry.item.x,b.y+b.h/2,active?7:4,0,Math.PI*2);ctx.fill();ctx.stroke();if(!active)return;const text=`已选中：${editorResourceName(entry)} · ${editorResourceScale(entry)}% · ${entry.item.front?'角色前景':'角色后景'}`;ctx.font='bold 10px sans-serif';const tw=ctx.measureText(text).width,labelX=clamp(b.x,camera+8,camera+W-tw-20),labelY=Math.max(cameraY+70,b.y-34);ctx.fillStyle='rgba(53,43,26,.94)';ctx.strokeStyle='#ffe181';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(labelX,labelY,tw+14,23,5);ctx.fill();ctx.stroke();ctx.fillStyle='#fff2bd';ctx.fillText(text,labelX+7,labelY+15);});ctx.restore();
   }
   function drawFieldStoneEditorOutline(){if(!mapEditor.enabled||state.zone!=='forest')return;const scale=checkpointScale();ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle=mapEditor.selection?.kind==='fieldStone'?'#fff1a2':'rgba(255,208,92,.65)';ctx.lineWidth=mapEditor.selection?.kind==='fieldStone'?4:2;ctx.strokeRect(checkpointX()-62*scale,checkpointY()-190*scale,124*scale,198*scale);ctx.setLineDash([]);ctx.restore();}
   function drawGroundEditorOutline(){const selected=mapEditor.selection;if(!mapEditor.enabled||state.zone!=='forest'||selected?.kind!=='platform'||selected.item.kind!=='ground')return;const p=selected.item;ctx.save();ctx.setLineDash([8,5]);ctx.strokeStyle='#fff1a2';ctx.lineWidth=4;ctx.strokeRect(p.x,p.y-4,p.w,p.h+4);ctx.setLineDash([]);ctx.restore();}
@@ -466,22 +453,13 @@
   function platformAt(zone,x,y){
     return platforms(zone).find(p=>x>=p.x&&x<=p.x+p.w&&Math.abs(p.y-y)<3)||basePlatformAt(zone,x);
   }
-  function corrosionGapBounds(platformId){const gap=corrosionGaps.find(item=>item.platformId===platformId);if(!gap)return null;const width=gap.w*(gap.life<1?gap.life:1);return{left:gap.x-width/2,right:gap.x+width/2,gap};}
-  function platformSurfaceSolid(platformId,x){const bounds=corrosionGapBounds(platformId);return !bounds||x<=bounds.left||x>=bounds.right;}
-  function horizontalGap(a,b){return Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w));}
-  function platformCenter(p){return p.x+p.w/2;}
-  function takeoffPoint(from,to){const overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);if(overlapLeft<overlapRight)return clamp(platformCenter(to),overlapLeft+24,overlapRight-24);return platformCenter(to)>platformCenter(from)?from.x+from.w-28:from.x+28;}
-  function platformRoute(start,goal,startX=player.x+player.w/2,goalX=startX,range=0){
-    if(start===goal)return{path:[start],cost:Math.max(0,Math.abs(goalX-startX)-range)};const ps=platforms(),cost=ps.map(()=>Infinity),position=ps.map(platformCenter),previous=ps.map(()=>-1),open=new Set(ps.map((_,i)=>i));cost[start]=0;position[start]=startX;
-    while(open.size){let from=-1;open.forEach(i=>{if(from<0||cost[i]<cost[from])from=i;});if(from<0||!Number.isFinite(cost[from]))break;open.delete(from);if(from===goal)break;const a=ps[from];for(const to of open){const b=ps[to],rise=a.y-b.y,fall=b.y-a.y,gap=horizontalGap(a,b),tierStep=(b.tier??0)<=(a.tier??0)+1,reachable=rise>0?tierStep&&rise<=135&&gap<=145:fall>0?fall<=210&&gap<=80:gap<=140;if(!reachable)continue;const transition=takeoffPoint(a,b),landing=clamp(transition,b.x+35,b.x+b.w-35),next=cost[from]+Math.abs(position[from]-transition)+Math.abs(a.y-b.y)*1.15+48;if(next>=cost[to])continue;cost[to]=next;position[to]=landing;previous[to]=from;}}
-    if(!Number.isFinite(cost[goal]))return{path:[],cost:Infinity};const path=[];for(let node=goal;node>=0;node=previous[node])path.unshift(node);return{path,cost:cost[goal]+Math.max(0,Math.abs(goalX-position[goal])-range)};
-  }
   function setClickMoveTarget(point){
-    const ps=platforms(),worldLimit=state.zone==='camp'?900:zoneWidth-player.w-15,x=clamp(point.x,20+player.w/2,worldLimit+player.w/2),candidates=ps.map((p,index)=>({p,index,distance:Math.abs(p.y-point.y)})).filter(item=>x>=item.p.x&&x<=item.p.x+item.p.w).sort((a,b)=>a.distance-b.distance),goal=candidates[0]?.index;
-    if(goal===undefined)return;const platform=ps[goal],targetX=clamp(x,platform.x+player.w/2+8,platform.x+platform.w-player.w/2-8),start=clamp(player.platformId,0,ps.length-1);
-    if(!platformRoute(start,goal,player.x+player.w/2,targetX).path.length){notify('当前位置无法到达点击位置');return;}
-    const laneOffset=platform.kind==='ground'&&state.zone!=='camp'?clamp(point.y-actorFloorY(platform),GROUND_LANE_MIN,GROUND_LANE_MAX):null;
-    state.auto=false;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.autoLandingX=null;clickMoveTarget={zone:state.zone,platformId:goal,x:targetX,laneOffset};syncHud();
+    const worldLimit=state.zone==='camp'?900:zoneWidth-player.w-15;
+    const x=clamp(point.x,20+player.w/2,worldLimit+player.w/2);
+    const laneOffset=state.zone==='camp'?null:clamp(point.y-actorFloorY(platforms()[0]),GROUND_LANE_MIN,GROUND_LANE_MAX);
+    state.auto=false;player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();
+    player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;
+    clickMoveTarget={zone:state.zone,x,laneOffset};syncHud();
   }
 
   const maps = {
@@ -601,7 +579,7 @@
   const xpNeeded=(level)=>Math.round(level<100?500*Math.pow(1.045,level-1):500*Math.pow(1.045,98)*2*Math.pow(1.07,level-100));
   const mapXpMultiplier=()=>{if(state.zone==='camp')return 1;const over=state.level-(maps[state.zone]?.maxLevel||state.level);return (over>20?.05:over>=10?.5:over>=5?.8:1)*(state.zone==='forest'&&recoveryPercent()===100?1.1:1);};
   const potionData={hp:{color:'#ff6682',glyph:'♥',name:'生命药水'},mp:{color:'#5aa9ff',glyph:'◆',name:'魔力药水'},attack:{color:'#ff9b52',glyph:'⚔',name:'猛攻药水'},defense:{color:'#65dfae',glyph:'⬟',name:'守护药水'},exp:{color:'#d681ff',glyph:'✦',name:'经验药水'},xp:{color:'#ffe36e',glyph:'×2',name:'双倍经验药水'}};
-  const quickItemData={potion:{glyph:'✚',name:'生命药剂',desc:'恢复 35% 生命'},bounceMushroom:{glyph:'♠',name:'弹力菇',desc:'弹升 300'},advancedBounceMushroom:{glyph:'✦',name:'高级弹力菇',desc:'弹升 500'},corrosivePotion:{glyph:'♨',name:'腐蚀药剂',desc:'腐蚀平台 12秒'}};
+  const quickItemData={potion:{glyph:'✚',name:'生命药剂',desc:'恢复 35% 生命'},bounceMushroom:{glyph:'♠',name:'弹力菇',desc:'踩上后恢复闪避'},advancedBounceMushroom:{glyph:'✦',name:'高级弹力菇',desc:'恢复闪避并获得短暂无敌'},corrosivePotion:{glyph:'♨',name:'腐蚀药剂',desc:'在地面生成减速区 12 秒'}};
   const quickItemCount=id=>quickItemData[id]?Math.max(0,Number(state.inventory[id])||0):0;
   const gearQualities={common:{name:'普通',color:'#a9beb5',mult:1,value:22,salvage:1},uncommon:{name:'精良',color:'#67dc91',mult:1.35,value:45,salvage:2},rare:{name:'稀有',color:'#66a9ff',mult:1.8,value:90,salvage:4},epic:{name:'史诗',color:'#d787ff',mult:2.5,value:180,salvage:7},legendary:{name:'传说',color:'#e7ad4f',mult:3.35,value:360,salvage:12}};
   const equipmentSets=[
@@ -916,7 +894,7 @@
     e.preventDefault();e.stopPropagation();
     chooseCard(button.dataset.pick);
   });
-  onGameKey('keydown',e=>{
+  onGameWindow('keydown',e=>{
     if(!draftOpen())return;
     e.stopImmediatePropagation();
     if(e.repeat){e.preventDefault();return;}
@@ -1029,7 +1007,7 @@
     jobTrial:{type:'主线',name:'百级转职试炼',desc:'完成区域主线并达到 100 级，取得转职资格',reward:'转职资格 · 300 金币'},
     gather:{type:'支线',name:'腐根峡谷 · 前哨补给',desc:'在第一章探索地图收集 20 个暗铁',reward:'晶核 ×1 · 药剂 ×2 · 150 金币 · 表情「晶光喝彩」'},
     ecology:{type:'支线',name:'荧孢林径 · 生态调查',desc:'击败 3 只地栖怪物与 3 只飞行怪物',reward:'稀有护符 · 晶核 ×1 · 120 EXP · 表情「菌菇庆祝」'},
-    heights:{type:'支线',name:'菌光深境 · 安全区巡查',desc:'激活 3 张地图的出生安全平台',reward:'生命上限 +20 · 150 EXP · 称号「安全区守望者」'},
+    heights:{type:'支线',name:'菌光深境 · 安全区巡查',desc:'激活 3 张地图的临时物资点',reward:'生命上限 +20 · 150 EXP · 称号「安全区守望者」'},
     loot:{type:'支线',name:'三境战利品研究',desc:'拾取 50 金币、1 件装备与 2 瓶药水',reward:'稀有武器 · 晶核 ×1 · 250 金币 · 图标「晶核徽记」'},
     landmarks:{type:'支线',name:'菌光深境巡礼',desc:'发现菌菇聚落、荧光菌瀑、补给前哨和巢穴入口',reward:'稀有防具 · 魔力上限 +15 · 称号「林地巡礼者」· 图标「巡礼罗盘」'}
   };
@@ -1114,7 +1092,7 @@
     gameDoc.documentElement.dataset.zone=state.zone;
     $('#hpBar').style.width=`${100*state.hp/state.maxHp}%`; $('#hpText').textContent=`${Math.ceil(state.hp)} / ${state.maxHp}`;
     $('#mpBar').style.width=`${100*state.mp/state.maxMp}%`; $('#mpText').textContent=`${Math.floor(state.mp)} / ${state.maxMp}`;
-    const need=xpNeeded(state.level);$('#xpBar').style.width=state.level>=MAX_LEVEL?'100%':`${clamp(100*state.xp/need,0,100)}%`;$('#xpText').textContent=state.level>=MAX_LEVEL?'MAX · 299':`${Math.floor(state.xp).toLocaleString()} / ${need.toLocaleString()}`;$('#levelText').textContent=state.level;$('#hudPlayerName').textContent=state.playerName;
+    const need=xpNeeded(state.level);$('#xpBar').style.width=state.level>=MAX_LEVEL?'100%':`${clamp(100*state.xp/need,0,100)}%`;$('#xpText').textContent=state.level>=MAX_LEVEL?'MAX · 299':`${Math.floor(state.xp).toLocaleString()} / ${need.toLocaleString()}`;
     const map=maps[state.zone],xpRate=mapXpMultiplier(),xpPercent=Math.round(xpRate*100);$('#zoneText').textContent=map.name;$('#miniMapZone').textContent=map.name;$('#mapLevel').textContent=state.zone==='forest'?`Lv.${map.minLevel}–${map.maxLevel} · ${inEndless()?'无限模式':'复苏 '+recoveryPercent()+'%'}`:`推荐 Lv.${map.minLevel}–${map.maxLevel}`;const xpBadge=$('#xpRateBadge');xpBadge.textContent=`地图经验 ${xpPercent}%`;xpBadge.className=`xp-rate-badge rate-${xpPercent}`;$('#zoneGrade').textContent=state.zone==='camp'?'安全区 · 菌光生态':state.zone==='boss'?'独立猎魔场 · 高危':`探索区 · ${chapterDefs[activeFieldMap().chapter].style}`;
     $('#mapRouteControls').classList.add('hidden');
     renderBuffs();
@@ -1142,11 +1120,6 @@
     autoBtn.textContent=!state.auto?'挂机':endless?'无限中':state.autoMode==='progress'?'刷图中':'挂机中';
     autoBtn.title=endless?(state.auto?'停止挂机，保留无限模式战技':'继续无限挂机 · 收集材料与装备'):state.auto?(state.autoMode==='progress'?'清图后自动推进 · 点击停止':'当前图清怪 · 点击切换自动推进'):'点击自动清怪 · 行记中查看无限模式';
     gameWrap.classList.toggle('auto-active',state.auto);
-    $('#objective').textContent='主线：'+objective('main');
-    $('#sideObjective').textContent='支线：'+objective('side');
-    const activityMap=state.zone==='forest'?activeFieldMap():null,activity=activityMap?.activity,activityState=activity?mapActivityState(activityMap):null;$('#activityObjective').textContent=activity?`区域活动：${activityTypeNames[activity.type]} · ${activity.name}${activity.type==='skill'?' · 施放战技':''} · ${activityState.completed?'已完成':`${activityState.progress}/${activity.goal}`}`:activityMap?`区域活动：清除威胁 · ${fieldKillProgress(activityMap)}`:'区域活动：进入战斗地图后开启';
-    const bountyState=channelState().bounty,bounty=bountyDefs.find(def=>def.id===bountyState?.id),bountyStatus={available:'可接取',active:'进行中',claimed:'已完成',expired:'已过期'}[bountyState?.status];$('#bountyObjective').textContent=bounty?`悬赏：${bounty.name} · ${bountyStatus}`:'悬赏：当前无委托';
-    renderEliteTimer();
   }
   function renderBuffs(){
     const duration=id=>Math.ceil(id==='defense'?Math.max(player.buffs.defense,player.buffs.talentGuard):player.buffs[id]);
@@ -1155,13 +1128,13 @@
     const signature=shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
     $('#buffHud').innerHTML=(shield?`<span data-buff="shield" title="世界树护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒"><i>${glyph}</i><em>${duration(id)}</em></span>`).join('');
   }
-  function renderEliteTimer(){
+  function eliteTimerText(){
     const line=channelState(),bounty=line.bounty;let text=bounty?.status==='available'?'精英线索：接取悬赏后显示地点':'精英线索：当前无悬赏';if(bounty?.status==='active'){const left=Math.max(0,line.eliteExpiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);text=`目标：${bounty.location||'位置确认中'} · ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
-    if(text===eliteTimerSignature)return;eliteTimerSignature=text;$('#eliteTimer').textContent=text;
+    return text;
   }
   function objective(type='main'){
     const order=type==='main'?mainQuestOrder:sideQuestOrder,tracked=order.find(id=>['active','ready'].includes(state.quests[id].status));
-    if(tracked==='elite'&&state.quests.elite.status==='active')return state.eliteKills||state.quests.elite.eliteKilled?'在出生平台激活物资点':'寻找小地图上的橙色精英';
+    if(tracked==='elite'&&state.quests.elite.status==='active')return state.eliteKills||state.quests.elite.eliteKilled?'在地图中央激活物资点':'寻找小地图上的橙色精英';
     if(tracked==='boss'&&state.quests.boss.status==='active')return bossRequirements(0).ready?'前往行记挑战母巢':'复苏地脉，踏入三个分区';
     if(tracked){const q=state.quests[tracked];return q.status==='ready'?`提交「${questDefs[tracked].name}」`:`${questDefs[tracked].name} · ${questMetric(tracked)}`;}
     if(order.some(id=>state.quests[id].status==='available'))return type==='main'?'打开行记接取任务':'与任务向导交谈并接取';
@@ -1263,17 +1236,19 @@
   const supplyTaskText=task=>task.type==='kill'?`清除威胁 · 击杀敌人 ${task.progress}/${task.target}`:`物资回收 · 收集补给物资 ${task.progress}/${task.target}`;
   function acceptSupplyTask(){const map=activeFieldMap(),collect=seeded(map.seed+901)>.5,target=map.global===0?(collect?3:5):collect?6+Math.floor(seeded(map.seed+902)*3):10+Math.floor(seeded(map.seed+903)*4),task={type:collect?'collect':'kill',target,progress:0,status:'active'};state.supplyTasks[map.id]=task;notify(`已接取补给任务 · ${supplyTaskText(task)}`);addChatMessage('system',`临时物资点任务 · ${map.name} · ${supplyTaskText(task)}`,'xp');save(false);return task;}
   function advanceSupplyTask(type){const task=currentSupplyTask();if(state.zone!=='forest'||state.checkpoint||!task||task.status!=='active'||task.type!==type)return;task.progress=Math.min(task.target,task.progress+1);if(task.progress>=task.target){task.status='ready';notify('补给任务完成 · 返回临时物资点激活');addChatMessage('system',`补给任务完成 · ${activeFieldMap().name} · 返回石碑激活`,'xp');}save(false);}
-  function mapActivityState(map){const saved=state.mapActivities[map.id]||{};return{progress:Math.min(map.activity?.goal||0,Math.max(0,Number(saved.progress)||0)),completed:!!saved.completed,markers:Array.isArray(saved.markers)?saved.markers:[]};}
-  function advanceMapActivity(map,event,amount=1,marker=null){if(!map.activity||map.activity.type!==event)return;const current=mapActivityState(map);if(current.completed)return;if(event==='climb'){if(marker===null||current.markers.includes(marker))return;current.markers.push(marker);}current.progress=Math.min(map.activity.goal,current.progress+amount);state.mapActivities[map.id]=current;if(current.progress>=map.activity.goal){current.completed=true;markRecovery('activity');const gold=45+map.global*7;state.gold+=gold;trackYield('gold',gold);trackYield(['spore','iron','core'][map.sub],[3,5,1][map.sub]);if(map.sub===0)state.spore+=3;else if(map.sub===1)state.iron+=5;else state.core+=1;gainXp(30+map.global*5);audio.sfx('level');notify(`区域活动完成 · ${map.activity.name}`);addChatMessage('system',`区域活动完成 · ${map.activity.name} · ${map.activity.reward}`,'xp');save(false);}}
-  const checkpointSurface=()=>platforms('forest').find(p=>p.checkpointHost)||platforms('forest')[0];
+  function mapActivityState(map){const saved=state.mapActivities[map.id]||{};return{progress:Math.min(map.activity?.goal||0,Math.max(0,Number(saved.progress)||0)),completed:!!saved.completed};}
+  function advanceMapActivity(map,event,amount=1){if(!map.activity||map.activity.type!==event)return;const current=mapActivityState(map);if(current.completed)return;current.progress=Math.min(map.activity.goal,current.progress+amount);state.mapActivities[map.id]=current;if(current.progress>=map.activity.goal){current.completed=true;markRecovery('activity');const gold=45+map.global*7;state.gold+=gold;trackYield('gold',gold);trackYield(['spore','iron','core'][map.sub],[3,5,1][map.sub]);if(map.sub===0)state.spore+=3;else if(map.sub===1)state.iron+=5;else state.core+=1;gainXp(30+map.global*5);audio.sfx('level');notify(`区域活动完成 · ${map.activity.name}`);addChatMessage('system',`区域活动完成 · ${map.activity.name} · ${map.activity.reward}`,'xp');save(false);}}
+  const checkpointSurface=()=>platforms('forest')[0];
+  const checkpointX=()=>zoneWidth/2;
+  const checkpointY=()=>checkpointSurface().y+GROUND_WALK_OFFSET;
   const checkpointEdit=()=>state.mapEdits[state.fieldMapId]?.checkpoint;
-  function checkpointEditorItem(){const edit=state.mapEdits[state.fieldMapId]||(state.mapEdits[state.fieldMapId]={});return edit.checkpoint||(edit.checkpoint={x:platformCenter(checkpointSurface()),y:checkpointSurface().y,scale:1,front:false});}
-  const checkpointX=()=>platformCenter(checkpointSurface());
-  const checkpointY=()=>checkpointSurface().y;
+  function checkpointEditorItem(){const edit=state.mapEdits[state.fieldMapId]||(state.mapEdits[state.fieldMapId]={});return edit.checkpoint||(edit.checkpoint={x:checkpointX(),y:checkpointY(),scale:1,front:false});}
   const checkpointScale=()=>clamp(Number(checkpointEdit()?.scale)||1,.5,3);
-  function setCheckpointEdit(x,y,scale=checkpointScale()){Object.assign(checkpointEditorItem(),{x,y,scale});}
-  function temporarySafeBounds(y){if(state.zone!=='forest')return null;const ground=checkpointY(),centerY=ground+46,radiusY=251;if(y>ground+24)return null;const normalized=(y-centerY)/radiusY;if(Math.abs(normalized)>=1)return null;const half=255*Math.sqrt(1-normalized*normalized);return{left:checkpointX()-half,right:checkpointX()+half};}
-  const insideTemporarySafeArea=()=>{const support=platforms()[player.platformId],bounds=temporarySafeBounds(player.onGround&&support?support.y:player.y+player.h),centerX=player.x+player.w/2;return !!bounds&&centerX>=bounds.left&&centerX<=bounds.right;};
+  // Leave the stone itself visible and tappable on arrival.
+  const supplySpawnX=()=>checkpointX()-Math.min(190,54+56*checkpointScale())-player.w/2;
+  const safeRadius=255;
+  const temporarySafeBounds=()=>state.zone==='forest'?{left:checkpointX()-safeRadius,right:checkpointX()+safeRadius}:null;
+  const insideTemporarySafeArea=()=>state.zone==='forest'&&Math.abs(player.x+player.w/2-checkpointX())<=safeRadius;
   const inTemporarySafeZone=()=>insideTemporarySafeArea()&&player.safeProtected;
   const hasSafeExitProtection=()=>Date.now()<player.safeExitUntil;
   function markPlayerOffense(){const now=Date.now();player.lastCombatAt=player.lastOffensiveAt=now;if(insideTemporarySafeArea()){player.safeProtected=false;player.safeEnteredAt=now;}}
@@ -1333,7 +1308,7 @@
     huntTime=0;
     state.zone=zone;if(zone==='forest'){state.checkpoint=state.activatedSupplyPoints.includes(state.fieldMapId);const map=activeFieldMap(),theme=map.theme||chapterDefs[map.chapter];buildFieldLayout(map);buildForegroundDecor(map);applySavedMapEdit(map);buildAmbientJellies();maps.forest={name:map.name,minLevel:map.minLevel,maxLevel:map.maxLevel,sky:theme.sky,far:theme.far,ground:theme.ground||'#18271f'};if(!state.visitedFieldMaps.includes(map.id)){state.visitedFieldMaps.push(map.id);if(campLevel('supply')){state.inventory.potion+=campLevel('supply');addChatMessage('system','前哨补给 · 生命药剂 +'+campLevel('supply'),'xp');}}}else{zoneWidth=zone==='camp'?960:1060;zoneHeight=H;foregroundDecor=[];foregroundDetails=[];foregroundLandmarks=[];ambientJellies=[];}
     if(zone==='boss'){const chapter=chapterDefs[state.activeBossChapter];maps.boss={name:`${chapter.name} · 猎魔场`,minLevel:25+state.activeBossChapter*30,maxLevel:40+state.activeBossChapter*30,sky:chapter.sky,far:chapter.far,ground:'#20191e'};}
-    const atFieldSpawn=zone==='forest'&&(x===110||x==='checkpoint');if(atFieldSpawn)x=checkpointX()-player.w/2;player.x=x;player.laneOffset=0;const base=atFieldSpawn?checkpointSurface():basePlatformAt(zone,x);player.y=actorFloorY(base,player.laneOffset)-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoLandingX=null;player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.safeEnteredAt=0;player.safeProtected=false;player.safeExitUntil=0;player.lastCombatAt=0;player.lastOffensiveAt=0;clickMoveTarget=null;camera=targetCameraX();cameraY=clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H)); attacks=[];effects=[]; drops=[];bounceMushrooms=[];corrosionGaps=[];respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
+    const atFieldSpawn=zone==='forest'&&(x===110||x==='checkpoint');if(atFieldSpawn)x=supplySpawnX();player.x=x;player.laneOffset=0;const base=atFieldSpawn?checkpointSurface():basePlatformAt(zone,x);player.y=actorFloorY(base,player.laneOffset)-player.h; player.vx=player.vy=0; player.onGround=true;player.platformId=platforms(zone).indexOf(base);player.autoTarget=null;player.autoTargetTime=0;player.autoFailed.clear();player.autoMoveDir=player.autoPendingDir=0;player.autoPendingTime=player.autoTurnCd=0;player.safeEnteredAt=0;player.safeProtected=false;player.safeExitUntil=0;player.lastCombatAt=0;player.lastOffensiveAt=0;clickMoveTarget=null;camera=targetCameraX();cameraY=clamp(player.y-H*.55,0,Math.max(0,zoneHeight-H)); attacks=[];effects=[]; drops=[];bounceMushrooms=[];corrosionPool=null;respawns=[];damageNumbers=[];starfallUltimate=null;autoAdvanceTimer=0;
     player.stride=null;player.attackTime=player.hurtTime=player.leapTime=shake=hitStop=damageFlash=0;impactAge=1;combatBanner=null;lastDripTime=player.animTime;
     refreshChannelElite();const line=channelState();if(!line.eliteReady&&!line.eliteRespawnAt)line.eliteRespawnAt=Date.now()+7200000;
     if(zone==='forest'){
@@ -1403,7 +1378,7 @@
     else{guardTrial.wait=1.5;guardTrial.breached=false;}
   }
   function erodingCrystal(e,site){
-    return !e.dead&&e.expedition===site&&e.stun<=0&&e.hit<=0&&!e.falling&&Math.abs(e.x+e.w/2-site.x)<=80;
+    return !e.dead&&e.expedition===site&&e.stun<=0&&e.hit<=0&&Math.abs(e.x+e.w/2-site.x)<=80;
   }
   function updateGuardTrial(dt){
     const trial=guardTrial,{site,wave}=trial;
@@ -1450,6 +1425,7 @@
       const start=Math.round(zoneWidth*(fraction+.06*(seeded(seed)-.5)));
       let best=start,score=-Infinity;
       for(let x=start-160;x<=start+160;x+=16){
+        if(Math.abs(x-checkpointX())<safeRadius+65)continue;
         let room=115;
         for(const e of enemies)room=Math.min(room,Math.abs(e.x+e.w/2-x)-e.w/2);
         for(const item of scenery)room=Math.min(room,Math.abs(item.x-x)-item.size*.5);
@@ -1516,10 +1492,10 @@
     effects.push({x:s.x,y:platforms()[0].y+22,kind:['potionUse','rootBurst','eliteRespawn'][sub],color:s.color,dir:1,life:.75,maxLife:.75});
     notify(s.name+' · '+s.tip);syncHud();
   }
-  function interactExploration(s=explorationSites.find(site=>!site.done&&Math.abs(site.x-player.x-player.w/2)<96)){
+  function interactExploration(s){
     if(!s||s.done||mapEditor.enabled||!explorationSites.includes(s))return false;
     if(state.auto){notify('关闭挂机后可互动');return true;}
-    if(Math.abs(s.x-player.x-player.w/2)>=96){setClickMoveTarget({x:s.x,y:platforms()[0].y});return true;}
+    if(Math.abs(s.x-player.x-player.w/2)>=96){setClickMoveTarget({x:s.x,y:actorFloorY(platforms()[0])});clickMoveTarget.site=s;return true;}
     if(!player.onGround||player.platformId!==0){notify('请落地后互动');return true;}
     if(s.remaining){notify('击败守卫 · 剩余 '+s.remaining);return true;}
     if(s.cooldown){notify(s.name+' · '+Math.ceil(s.cooldown)+' 秒后恢复');return true;}
@@ -1673,7 +1649,7 @@
         if(image.naturalWidth)ctx.drawImage(image,sx,sy,sw,sh,-w/2,-h,w,h);
       }
       if(!hidden&&guardTrial?.site!==s){
-        const text=s.remaining?'剩余 '+s.remaining:s.cooldown?Math.ceil(s.cooldown)+' 秒':near&&!state.auto?(handheld?'互动':keyName(state.keyBindings.interact))+' · '+s.name:s.name;
+        const text=s.remaining?'剩余 '+s.remaining:s.cooldown?Math.ceil(s.cooldown)+' 秒':near&&!state.auto?'点击 · '+s.name:s.name;
         const top=-163,base=terrain?-55:-92;
         if(!s.cooldown){
           ctx.strokeStyle=color+'70';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,top+6);ctx.lineTo(0,base);ctx.stroke();
@@ -1696,7 +1672,13 @@
     ensureQuestElite();
     if(channelState().eliteReady)spawnElite(false);
   }
-  function enemySpawnPositions(p,count,seed){const margin=65,start=p.x+margin,end=p.x+p.w-margin,safe=checkpointSurface(),safeMargin=90,ranges=p.kind==='ground'?[[start,safe.x-safeMargin],[safe.x+safe.w+safeMargin,end]].filter(([a,b])=>b-a>80):[[start,end]],total=ranges.reduce((sum,[a,b])=>sum+b-a,0);let remaining=count;return ranges.flatMap(([a,b],rangeIndex)=>{const amount=rangeIndex===ranges.length-1?remaining:Math.min(remaining,Math.round(count*(b-a)/total));remaining-=amount;const step=(b-a)/(amount+1);return Array.from({length:amount},(_,i)=>a+step*(i+1)+(seeded(seed+rangeIndex*97+i*19)-.5)*step*.08);});}
+  function enemySpawnPositions(p,count,seed){
+    const safe=temporarySafeBounds(),ranges=[[p.x+65,safe.left-96],[safe.right,p.x+p.w-65]];
+    return ranges.flatMap(([a,b],i)=>{
+      const amount=i?Math.ceil(count/2):Math.floor(count/2),step=(b-a)/(amount+1);
+      return Array.from({length:amount},(_,n)=>a+step*(n+1)+(seeded(seed+i*97+n*19)-.5)*step*.08);
+    });
+  }
   const platformEnemyRange=p=>p.kind==='ground'?[30,60]:p.sizeClass==='large'?[4,8]:p.sizeClass==='medium'?[2,5]:[1,3];
   const regularMob=e=>!e.expedition&&(e.type==='mush'||e.type==='moth');
   function spawnReinforcement(){
@@ -1751,7 +1733,7 @@
     const maxPoise=type==='elite'||type==='boss'?Math.round(90+(level-1)*3):0,laneOffset=(state.zone==='forest'||state.zone==='boss')&&foothold.kind==='ground'?GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN):0,floorY=actorFloorY(foothold,laneOffset);
     return {x,y:type==='moth'?floorY-92:floorY-stats[3],floorY,laneOffset,platformId,minX,maxX,homeX:x,patrolTargetX:minX+Math.random()*Math.max(1,maxX-minX),patrolTargetLane:GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN),patrolPause:Math.random()*.8,widePatrol:wideGround,w:stats[2],h:stats[3],level,xpReward,hp,maxHp:hp,damage,type,vx:0,dir:-1,hit:0,hitDuration:.32,stun:0,slow:0,hpLosses:[],healthLayer:maxPoise?3:1,poiseBroken:false,maxPoise,poise:maxPoise,dead:false,phase:Math.random()*6,soundStep:Math.random(),attackCd:.4+Math.random(),debuffCd:type==='boss'?4:0,debuffIndex:0,attackTime:0,attackDuration:.48,attackHitPending:false,animState:'idle',animStateTime:0,animTime:Math.random()};
   }
-  function enemyPatrolBounds(enemy){const platform=checkpointSurface(),safe={left:platform.x-90,right:platform.x+platform.w+90};let min=enemy.minX,max=enemy.maxX;const center=enemy.x+enemy.w/2;if(center<checkpointX())max=Math.min(max,safe.left-enemy.w);else min=Math.max(min,safe.right);if(max<min){const edge=clamp(center<checkpointX()?safe.left-enemy.w:safe.right,enemy.minX,enemy.maxX);min=max=edge;}return{min,max};}
+  function enemyPatrolBounds(enemy){const safe=temporarySafeBounds();if(!safe)return {min:enemy.minX,max:enemy.maxX};let min=enemy.minX,max=enemy.maxX;const center=enemy.x+enemy.w/2;if(center<checkpointX())max=Math.min(max,safe.left-enemy.w);else min=Math.max(min,safe.right);if(max<min){const edge=clamp(center<checkpointX()?safe.left-enemy.w:safe.right,enemy.minX,enemy.maxX);min=max=edge;}return{min,max};}
   function chooseEnemyPatrolTarget(enemy){const {min,max}=enemyPatrolBounds(enemy);enemy.patrolTargetX=min+Math.random()*Math.max(0,max-min);enemy.patrolTargetLane=GROUND_LANE_MIN+Math.random()*(GROUND_LANE_MAX-GROUND_LANE_MIN);enemy.patrolPause=.25+Math.random()*1.1;}
   function setMonsterMotion(enemy,profile){
     enemy.monsterId=profile.motionId||profile.id;
@@ -1878,7 +1860,7 @@
     }
     audio.sfx('playerHit',{type:sourceType,critical,weight,blocked});
     effects.push({x:player.x+player.w/2-dir*13,y:player.y+player.h*.38,kind:'playerHit',dir,blocked,critical,weight,life:.34,maxLife:.34,color:'#ff795e'});
-    if(state.hp<=0){audio.sfx('enemyDeath',{type:'boss',volume:.7});state.hp=state.maxHp;if(handleAutoDeath()){syncHud();return;}enterZone(state.zone,state.zone==='boss'?110:state.zone==='forest'?'checkpoint':110); notify(state.zone==='forest'?'探险者倒下，已在出生安全平台复苏':'探险者倒下，已在最近落脚点复苏');}
+    if(state.hp<=0){audio.sfx('enemyDeath',{type:'boss',volume:.7});state.hp=state.maxHp;if(handleAutoDeath()){syncHud();return;}enterZone(state.zone,state.zone==='boss'?110:state.zone==='forest'?'checkpoint':110); notify(state.zone==='forest'?'探险者倒下，已在地图中央物资点复苏':'探险者倒下，已在最近落脚点复苏');}
     syncHud();
   }
   function burst(x,y,color,count){count=Math.max(1,Math.ceil(count*(state.effectLevel==='reduced'?.32:.6)));for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.8)*180,life:.55+Math.random()*.3,color});const limit=state.effectLevel==='reduced'?42:90;if(particles.length>limit)particles.splice(0,particles.length-limit);}
@@ -1914,11 +1896,17 @@
   function spawnVenom(e){if(!e.poisonous||Math.random()>.2)return;drops.push({kind:'venom',color:'#8fdb50',x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*120,vy:-220-Math.random()*45,floorY:e.floorY-10,life:0,collectAt:1.5+Math.random()*.8,spin:Math.random()*6});}
   function useBounceMushroom(advanced=false){
     const key=advanced?'advancedBounceMushroom':'bounceMushroom';if(state.inventory[key]<=0)return;if(state.zone!=='forest'){notify('弹力菇只能在探索地图中放置');return;}if(!player.onGround){notify('落地后才能放置弹力菇');return;}
-    const support=platforms()[clamp(player.platformId,0,platforms().length-1)];if(!support){notify('当前没有可放置的地面');return;}const half=advanced?39:34,target=player.x+player.w/2+player.dir*72,x=clamp(target,support.x+half+8,support.x+support.w-half-8);
-    state.inventory[key]--;bounceMushrooms.push({x,baseY:support.y,advanced,height:advanced?500:300,w:half*2,life:0,triggered:false,triggerLife:0});audio.sfx('buff',{volume:.48});effects.push({x,y:support.y-28,dir:player.dir,kind:'rootBurst',life:.5,maxLife:.5,color:advanced?'#f2c65c':'#83bf72'});notify(`已放置${advanced?'高级':''}弹力菇 · 弹升 ${advanced?500:300}`);save(false);syncHud();$('#panel').close();
+    const half=advanced?39:34,x=clamp(player.x+player.w/2+player.dir*72,half,zoneWidth-half),baseY=player.y+player.h;
+    state.inventory[key]--;bounceMushrooms.push({x,baseY,advanced,w:half*2,life:0,triggered:false,triggerLife:0});
+    audio.sfx('buff',{volume:.48});effects.push({x,y:baseY-28,dir:player.dir,kind:'rootBurst',life:.5,maxLife:.5,color:advanced?'#f2c65c':'#83bf72'});
+    notify(quickItemData[key].name+' · '+quickItemData[key].desc);save(false);syncHud();$('#panel').close();
   }
   function useCorrosivePotion(){
-    if(state.inventory.corrosivePotion<=0)return;if(state.zone!=='forest'){notify('腐蚀药剂只能在探索地图中使用');return;}if(!player.onGround){notify('落地后才能腐蚀平台');return;}const platformId=clamp(player.platformId,0,platforms().length-1),support=platforms()[platformId];if(!support||support.kind==='ground'||platformId===0){notify('地面无法腐蚀 · 请站在悬空平台上使用');return;}const width=Math.min(96,support.w-52);if(width<54){notify('当前平台过窄，无法形成安全缺口');return;}const x=clamp(player.x+player.w/2+player.dir*64,support.x+width/2+22,support.x+support.w-width/2-22),existing=corrosionGaps.find(g=>g.platformId===platformId);if(existing){existing.x=x;existing.w=width;existing.life=12;}else corrosionGaps.push({platformId,x,w:width,life:12,maxLife:12});state.inventory.corrosivePotion--;effects.push({x,y:support.y-8,dir:player.dir,kind:'rootBurst',life:.8,maxLife:.8,color:'#8fdb50'});burst(x,support.y-5,'#8fdb50',18);audio.sfx('potion');notify('平台已腐蚀 · 缺口将在 12 秒后恢复');save(false);syncHud();$('#panel').close();
+    if(state.inventory.corrosivePotion<=0)return;
+    if(state.zone!=='forest'){notify('腐蚀药剂只能在探索地图中使用');return;}
+    const x=clamp(player.x+player.w/2+player.dir*96,96,zoneWidth-96),y=actorFloorY(platforms()[0]);
+    corrosionPool={x,y,life:12};state.inventory.corrosivePotion--;
+    burst(x,y,'#8fdb50',18);audio.sfx('potion');notify('腐蚀药剂 · 地面减速区持续 12 秒');save(false);syncHud();$('#panel').close();
   }
   function usePotion(type){const data=potionData[type];if(type==='hp')state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.35));if(type==='mp')state.mp=Math.min(state.maxMp,state.mp+Math.ceil(state.maxMp*.4));if(type==='attack')player.buffs.attack=15;if(type==='defense')player.buffs.defense=15;if(type==='exp')gainXp(20+state.level*5);if(type==='xp')player.buffs.xp=20;effects.push({x:player.x+player.w/2,y:player.y+22,dir:1,kind:'potionUse',life:.75,maxLife:.75,color:data.color});burst(player.x+player.w/2,player.y+28,data.color,12);audio.sfx('potion');notify(`拾取 ${data.name} · 已自动使用`);syncHud();}
   function useInventoryItem(id){const item=quickItemData[id];if(!item||quickItemCount(id)<=0){notify(item?`${item.name} 数量不足`:'无法使用该道具');return;}if(id==='potion'){if(state.hp>=state.maxHp){notify('生命值已满');return;}state.inventory.potion--;state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*.35));effects.push({x:player.x+player.w/2,y:player.y+22,dir:1,kind:'potionUse',life:.75,maxLife:.75,color:potionData.hp.color});burst(player.x+player.w/2,player.y+28,potionData.hp.color,12);audio.sfx('potion');notify('使用生命药剂 · 恢复 35% 生命');save(false);syncHud();return;}if(id==='corrosivePotion')useCorrosivePotion();else useBounceMushroom(id==='advancedBounceMushroom');}
@@ -2394,14 +2382,6 @@
     if(!state.checkpoint){let task=currentSupplyTask();if(!task)task=acceptSupplyTask();else if(task.status!=='ready')notify(`补给任务进行中 · ${supplyTaskText(task)}`);else{task.status='completed';if(!state.activatedSupplyPoints.includes(state.fieldMapId))state.activatedSupplyPoints.push(state.fieldMapId);state.checkpoint=true;state.questStage=Math.max(state.questStage,2);markRecovery('supply');refreshQuests();notify('补给任务已提交 · 临时物资点激活');addChatMessage('system',`临时物资点激活 · ${activeFieldMap().name} · 安全气泡已展开`,'xp');save(false);}}
     openPanel('checkpoint');audio.sfx('zone',{volume:.45});syncHud();
   }
-  function interact(){
-    clickMoveTarget=null;
-    if(state.zone==='forest'&&interactExploration())return;
-    if(state.zone==='camp'&&state.rescued&&Math.abs(player.x+player.w/2-surveyorX())<40){journeyTab='records';openPanel('journey');return;}
-    if(state.zone==='camp'){const npc=nearbyNpc();if(npc){openPanel(npc.panel);audio.sfx('zone',{volume:.45});return;}if(nearCampStone()){openPanel('campTravel');audio.sfx('zone',{volume:.45});return;}}
-    if(state.zone==='forest'&&Math.abs(player.x-checkpointX())<130*checkpointScale()&&Math.abs(player.y+player.h-checkpointY())<150*checkpointScale()){useCheckpoint();return;}
-    if(state.zone==='boss'&&player.x<170){enterZone('camp',110);return;}
-  }
   function worldPoint(event){const rect=canvas.getBoundingClientRect();return{x:(event.clientX-rect.left)*W/rect.width+camera,y:(event.clientY-rect.top)*H/rect.height+cameraY};}
   function clickableAt(x,y){
     if(state.zone==='camp'){
@@ -2409,19 +2389,27 @@
       const npc=campNpcs.find(n=>{const scale=n.scale||1;return Math.abs(x-n.x)<58*scale&&y>n.y-150*scale&&y<n.y+18*scale;});if(npc)return{kind:'npc',npc};
       if(Math.abs(x-CAMP_STONE_X)<72*CAMP_STONE_SCALE&&y>CAMP_STONE_Y-185*CAMP_STONE_SCALE&&y<CAMP_STONE_Y+12*CAMP_STONE_SCALE)return{kind:'campStone'};
     }
-    if(state.zone==='forest'&&Math.abs(x-checkpointX())<75*checkpointScale()&&Math.abs(y-checkpointY())<150*checkpointScale())return{kind:'checkpoint'};
+    if(state.zone==='forest'&&Math.abs(x-checkpointX())<75*checkpointScale()&&y>checkpointY()-198*checkpointScale()&&y<checkpointY()+20*checkpointScale())return{kind:'checkpoint'};
     if(state.zone==='boss'&&x<110&&y>320&&y<470)return{kind:'bossExit'};
     return state.zone==='forest'?explorationAt(x,y):null;
   }
   function activateWorldTarget(target){
-    if(target.kind==='explore'){interactExploration(target.site);return;}
     audio.unlock();clickMoveTarget=null;
+    if(target.kind==='explore'){interactExploration(target.site);return;}
     if(target.kind==='npc'){openPanel(target.npc.panel);audio.sfx('zone',{volume:.45});return;}
     if(target.kind==='surveyor'){journeyTab='records';openPanel('journey');return;}
     if(target.kind==='campStone'){openPanel('campTravel');audio.sfx('zone',{volume:.45});return;}
     if(target.kind==='checkpoint'){useCheckpoint();return;}
     if(target.kind==='bossExit')enterZone('camp',110);
   }
+
+  // Allow tapping the nearby label when the exit lies behind the movement stick.
+  $('#prompt').onclick=()=>{
+    if(!running||mapEditor.enabled||draftOpen()||$('#panel').open)return;
+    if(state.zone==='boss'&&player.x<170)activateWorldTarget({kind:'bossExit'});
+    else if(state.zone==='camp'&&state.rescued&&Math.abs(player.x+player.w/2-surveyorX())<40)activateWorldTarget({kind:'surveyor'});
+    else if(nearCampStone())activateWorldTarget({kind:'campStone'});
+  };
 
   function inRetaliationRange(e){
     return e.platformId===player.platformId&&Math.hypot(e.x+e.w/2-player.x-player.w/2,e.floorY-player.y-player.h)<=100;
@@ -2438,17 +2426,18 @@
     return null;
   }
   function selectAutoTarget(){
-    const start=clamp(player.platformId,0,platforms().length-1),startX=player.x+player.w/2;
+    const startX=player.x+player.w/2;
     player.autoDistance=Infinity;player.autoTargetTime=0;
     if(player.autoFailed.size&&!enemies.some(e=>!e.dead&&!player.autoFailed.has(e)))player.autoFailed.clear();
-    return enemies.filter(e=>{if(e.dead||player.autoFailed.has(e))return false;const route=platformRoute(start,e.platformId,startX,e.x+e.w/2,activeRange()*.9);e.autoRouteCost=route.cost;return route.path.length&&(e.type==='elite'||e.type==='boss'||route.path.length<=4);}).sort((a,b)=>a.autoRouteCost-b.autoRouteCost)[0]||null;
+    const range=activeRange()*.9,distance=e=>Math.max(0,Math.abs(e.x+e.w/2-startX)-range);
+    return enemies.filter(e=>!e.dead&&!player.autoFailed.has(e)).sort((a,b)=>distance(a)-distance(b))[0]||null;
   }
   function strikeInRange(e,y=e.y){
     return Math.abs(player.x+player.w/2-e.x-e.w/2)<=enemyTellRange(e)&&
       Math.abs(player.y+player.h/2-y-e.h/2)<=e.h+45&&Math.abs(e.floorY-player.y-player.h)<=24;
   }
   function imminentStrike(e){
-    if(e.dead||e.stun>0||e.poiseBroken||e.falling||e.evaded||!e.attackHitPending||!(e.attackDamage>0))return false;
+    if(e.dead||e.stun>0||e.poiseBroken||e.evaded||!e.attackHitPending||!(e.attackDamage>0))return false;
     const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation;
     const remaining=e.attackTime-e.attackDuration*(1-animation.hitAt);
     return remaining>1e-8&&remaining<=.16+1e-8&&strikeInRange(e,e.type==='moth'?e.floorY-52:e.y);
@@ -2482,7 +2471,7 @@
   function doDodge(forcedDirection=null){
     clickMoveTarget=null;
     if(player.dash>0||player.dashCd>0)return false;
-    let dx,dy;if(typeof forcedDirection==='number'){dx=forcedDirection;dy=0;}else{dx=(keys[state.keyBindings.right]?1:0)-(keys[state.keyBindings.left]?1:0)||mobileInput.axis;dy=(keys[state.keyBindings.down]?1:0)-(keys[state.keyBindings.up]?1:0)||mobileInput.axisY;if(!dx&&!dy)dx=player.dir;const length=Math.hypot(dx,dy)||1;dx/=length;dy/=length;}const support=platforms()[player.platformId],laneGround=player.onGround&&(state.zone==='forest'||state.zone==='boss')&&support?.kind==='ground';
+    let dx,dy;if(typeof forcedDirection==='number'){dx=forcedDirection;dy=0;}else{dx=(keys[state.keyBindings.right]?1:0)-(keys[state.keyBindings.left]?1:0)||mobileInput.axis;dy=state.zone==='camp'?0:(keys[state.keyBindings.down]?1:0)-(keys[state.keyBindings.up]?1:0)||mobileInput.axisY;if(!dx&&!dy)dx=player.dir;const length=Math.hypot(dx,dy)||1;dx/=length;dy/=length;}const support=platforms()[player.platformId],laneGround=player.onGround&&(state.zone==='forest'||state.zone==='boss')&&support?.kind==='ground';
     if(forcedDirection===null&&!state.auto&&player.inv<=0&&!inTemporarySafeZone()&&!hasSafeExitProtection()){
       const threat=enemies.find(imminentStrike);
       if(threat)perfectDodge(threat);
@@ -2492,7 +2481,7 @@
       const oldX=player.x,oldY=player.y;player.x=clamp(player.x+dx*138,20,(state.zone==='camp'?900:zoneWidth)-player.w-15);
       if(laneGround&&dy){player.laneOffset=clamp(player.laneOffset+dy*52,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(support,player.laneOffset)-player.h;player.vy=0;}
       else{
-        const limit=dy>0&&platformSurfaceSolid(0,player.x+player.w/2)?actorFloorY(platforms()[0],player.laneOffset):zoneHeight+70;
+        const limit=dy>0?actorFloorY(platforms()[0],player.laneOffset):zoneHeight+70;
         player.y=clamp(player.y+dy*138,20,limit-player.h);player.vy=dy*80;if(dy)player.onGround=false;
       }
       player.vx=0;player.inv=.38;player.dashCd=.7;if(dx)player.dir=Math.sign(dx);
@@ -2500,18 +2489,6 @@
     }
     player.dash=.2;player.dashCd=.65;if(state.weapon==='bow')player.dashCd*=1-.06*talentRank('rapidStep');if(state.weapon==='sword')player.dashCd*=1-.06*talentRank('moonStep');player.dashX=dx;player.dashY=dy;if(dy&&!laneGround)player.onGround=false;if(dx)player.dir=Math.sign(dx);if(state.weapon==='sword'&&talentRank('counter'))player.counterReady=true;if(state.weapon==='bow'&&talentRank('mobileHunter'))shortenSkills(.08*talentRank('mobileHunter'));player.inv=Math.max(player.inv,.24);effects.push({x:player.x+player.w/2,y:player.y+34,dir:dx||player.dir,kind:state.weapon==='bow'?'bowLift':'evade',life:.34,maxLife:.34,color:weaponData[state.weapon].color});audio.sfx('dash');return true;
   }
-  function performJump(){
-    audio.sfx(state.weapon==='staff'?'teleport':'jump');
-    if(state.weapon==='staff'){
-      const oldY=player.y;effects.push({x:player.x+player.w/2,y:oldY+34,dir:player.dir,kind:'teleport',life:.45,maxLife:.45,color:'#8ae8ff'});player.y=Math.max(28,player.y-110);player.vy=-280;player.inv=Math.max(player.inv,.28);effects.push({x:player.x+player.w/2,y:player.y+34,dir:player.dir,kind:'teleport',life:.45,maxLife:.45,color:'#8ae8ff'});
-    }else if(state.weapon==='bow'){
-      player.vy=-570;player.vx+=player.dir*70;effects.push({x:player.x+player.w/2,y:player.y+player.h,dir:player.dir,kind:'bowLift',life:.55,maxLife:.55,color:'#f3d879'});
-    }else{
-      player.vy=-535;effects.push({x:player.x+player.w/2,y:player.y+player.h,dir:player.dir,kind:'swordLeap',life:.42,maxLife:.42,color:'#bce9da'});
-    }
-    player.onGround=false;player.coyote=0;player.jumpBuffer=0;
-  }
-
   function tryAutoEvade(target){
     const contactGap=Math.max(0,Math.max(player.x,target.x)-Math.min(player.x+player.w,target.x+target.w)),pc=player.x+player.w/2,tc=target.x+target.w/2,evadeDistance=state.weapon==='sword'?3:weaponData[state.weapon].min;
     if((state.weapon==='sword'?contactGap:Math.abs(tc-pc))>evadeDistance||!player.onGround||player.dash>0||player.dashCd>0)return false;const start=clamp(player.platformId,0,platforms().length-1),p=platforms()[start],toward=Math.sign(tc-pc)||player.dir,retreat=-toward,travel=132,room=retreat<0?player.x-p.x:p.x+p.w-(player.x+player.w);
@@ -2521,55 +2498,30 @@
   function faceAuto(dir){if(!dir||dir===player.dir||player.autoTurnCd>0)return;player.dir=dir;player.autoTurnCd=.28;}
   function autoDirection(target){
     const playerCenter=player.x+player.w/2,targetCenter=target.x+target.w/2;
-    if(player.dash>0)return 0;
-    if(!player.onGround){if(player.autoLandingX!==null){const airDelta=player.autoLandingX-playerCenter;return Math.abs(airDelta)>10?Math.sign(airDelta):0;}return player.autoAirDir;}
-    const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformRoute(start,goal,playerCenter,targetCenter).path;
-    if(start===goal){
-      const d=targetCenter-playerCenter,abs=Math.abs(d),toward=Math.sign(d)||player.dir,laneReady=Math.abs((target.laneOffset||0)-player.laneOffset)<=16;
-      if(queuedAction||player.animTime<manualUntil)return abs<=activeRange()*.92?0:toward;
-      const retaliating=target===player.retaliation?.attacker;
-      if(laneReady&&!retaliating&&tryAutoEvade(target))return 0;
-      if(abs<=activeRange()*.92){
-        player.vx=0;
-        if(retaliating)player.dir=toward;
-        else if(abs>28)faceAuto(toward);
-        if(laneReady)autoCombatAttack();
-        return 0;
-      }
-      return toward;
+    if(player.dash>0||!player.onGround)return 0;
+    const d=targetCenter-playerCenter,abs=Math.abs(d),toward=Math.sign(d)||player.dir,laneReady=Math.abs((target.laneOffset||0)-player.laneOffset)<=16;
+    if(queuedAction||player.animTime<manualUntil)return abs<=activeRange()*.92?0:toward;
+    const retaliating=target===player.retaliation?.attacker;
+    if(laneReady&&!retaliating&&tryAutoEvade(target))return 0;
+    if(abs<=activeRange()*.92){
+      player.vx=0;
+      if(retaliating)player.dir=toward;
+      else if(abs>28)faceAuto(toward);
+      if(laneReady)autoCombatAttack();
+      return 0;
     }
-    if(path.length<2)return 0;
-    const from=platforms()[start],to=platforms()[path[1]];
-    if(to.y<from.y){
-      const takeoff=takeoffPoint(from,to),d=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
-      if(Math.abs(d)>24)return Math.sign(d);
-      if(player.autoJumpCd>0){player.vx=0;return 0;}player.autoLandingX=landingX;player.autoAirDir=airDir;faceAuto(airDir);player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
-    }
-    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
-    if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),d=dropX-playerCenter;if(Math.abs(d)>24)return Math.sign(d);player.vx=0;player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
-    const edgeDir=platformCenter(to)>platformCenter(from)?1:-1;player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
+    return toward;
   }
   function clickMoveDirection(){
-    const target=clickMoveTarget;if(!target||target.zone!==state.zone){clickMoveTarget=null;return 0;}const playerCenter=player.x+player.w/2,targetCenter=target.x;
-    if(player.dash>0)return 0;if(!player.onGround){if(player.autoLandingX!==null){const delta=player.autoLandingX-playerCenter;return Math.abs(delta)>10?Math.sign(delta):0;}return player.autoAirDir;}
-    const start=clamp(player.platformId,0,platforms().length-1),goal=target.platformId,path=platformRoute(start,goal,playerCenter,targetCenter).path;
-    if(start===goal){
-      const delta=targetCenter-playerCenter;
-      if(Math.abs(delta)>9)return Math.sign(delta);
-      if(target.laneOffset===null||Math.abs(target.laneOffset-player.laneOffset)<.01)clickMoveTarget=null;
-      player.autoLandingX=null;player.vx=0;return 0;
+    const target=clickMoveTarget;if(!target||target.zone!==state.zone){clickMoveTarget=null;return 0;}
+    if(player.dash>0||!player.onGround)return 0;
+    const delta=target.x-player.x-player.w/2;
+    if(Math.abs(delta)>9)return Math.sign(delta);
+    if(target.laneOffset===null||Math.abs(target.laneOffset-player.laneOffset)<.01){
+      clickMoveTarget=null;
+      if(target.site)interactExploration(target.site);
     }
-    if(path.length<2){clickMoveTarget=null;player.autoLandingX=null;notify('路线已发生变化，请重新选择位置');return 0;}
-    const from=platforms()[start],to=platforms()[path[1]];
-    if(to.y<from.y){
-      const takeoff=takeoffPoint(from,to),delta=takeoff-playerCenter,landingX=clamp(takeoff,to.x+player.w/2+18,to.x+to.w-player.w/2-18),airDir=Math.sign(landingX-playerCenter)||player.dir;
-      if(Math.abs(delta)>24)return Math.sign(delta);
-      if(player.autoJumpCd>0||(to.spawnPoint&&player.laneOffset>.01)){player.vx=0;return 0;}
-      player.autoLandingX=landingX;player.autoAirDir=airDir;player.dir=airDir;player.jumpBuffer=.12;player.autoJumpCd=.35;return airDir;
-    }
-    const landingX=clamp(targetCenter,to.x+35,to.x+to.w-35),overlapLeft=Math.max(from.x,to.x),overlapRight=Math.min(from.x+from.w,to.x+to.w);
-    if(overlapRight-overlapLeft>player.w+24){const dropX=clamp(targetCenter,overlapLeft+player.w/2+12,overlapRight-player.w/2-12),delta=dropX-playerCenter;if(Math.abs(delta)>24)return Math.sign(delta);player.vx=0;player.autoLandingX=landingX;player.autoAirDir=Math.sign(landingX-playerCenter)||player.dir;player.y+=8;player.vy=80;player.onGround=false;return player.autoAirDir;}
-    const edgeDir=platformCenter(to)>platformCenter(from)?1:-1;player.autoLandingX=landingX;player.autoAirDir=edgeDir;return edgeDir;
+    player.vx=0;return 0;
   }
   function autoCombatAttack(){
     if(player.buffs.lost>0||player.attackTime>0&&player.attackTime>player.releaseAt-.065)return;
@@ -2602,11 +2554,11 @@
       if(id==='characterDetails')syncCharacterStats();
     }
     renderBuffs();nearby='';if(state.zone==='camp'&&nearCampStone())nearby='使用出征石碑';if(state.zone==='camp'&&state.rescued&&Math.abs(player.x+player.w/2-surveyorX())<40)nearby='勘探员 · 查看成就';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
-    const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.textContent=`${handheld?'点击互动':'按 '+keyName(state.keyBindings.interact)} · ${nearby}`;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
+    const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.textContent=`点击目标 · ${nearby}`;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
     const boss=enemies.find(e=>e.type==='boss'&&(!e.dead||e.hpLosses.length));
     const elite=enemies.filter(e=>e.type==='elite'&&(!e.dead||e.hpLosses.length)).sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x))[0];
     $('#bossHud').classList.toggle('hidden',!boss);
-    $('#eliteHud').classList.toggle('hidden',!elite);
+    $('#eliteHud').classList.toggle('hidden',!elite||!!boss);
     if(boss){
       $('#bossName').textContent=boss.poiseBroken?`核心显露 · 伤害 +50% · ${boss.stun.toFixed(1)} 秒`:`Lv.${boss.level} · ${boss.displayName} · ${Math.ceil(boss.hp)} / ${boss.maxHp}`;
       renderEnemyBars(boss);
@@ -2618,8 +2570,13 @@
       $('#eliteWeakIcon').classList.toggle('hidden',!elite.poiseBroken);
       $('#eliteStatus').textContent=elite.poiseBroken?`硬直击破 · 受到伤害 +50% · ${elite.stun.toFixed(1)} 秒`:elite.expedition?.kind==='trial'?'侵蚀者 · 减伤 58%':elite.expedition?'密室守藏者 · 减伤 58%':'菌脉侵染 · 小怪伤害 +35% · 减伤 58%';
     }
+    const activeHud=boss?$('#bossHud'):elite?$('#eliteHud'):null;
+    if(activeHud!==enemyHud){enemyHud=activeHud;syncCombatSlot();}
     $$('[data-skill-slot][data-skill]').forEach(syncSkillCooldown);
-    renderEliteTimer();
+    if($('#panel').open&&$('#panel').dataset.id==='journey'&&journeyTab==='missions'){
+      const timer=$('#eliteTimer'),text=eliteTimerText();
+      if(timer.textContent!==text)timer.textContent=text;
+    }
   }
 
   function targetCameraX(){
@@ -2664,14 +2621,12 @@
     }
     impactAge+=dt;player.hurtTime=Math.max(0,player.hurtTime-dt);player.leapTime=Math.max(0,player.leapTime-dt);
     tickCombo(dt);damageFlash=Math.max(0,damageFlash-dt);if(combatBanner){combatBanner.time-=dt;if(combatBanner.time<=0)combatBanner=null;}
-    corrosionGaps.forEach(g=>g.life-=dt);corrosionGaps=corrosionGaps.filter(g=>g.life>0);
+    if(corrosionPool&&(corrosionPool.life-=dt)<=0)corrosionPool=null;
     const oldMp=Math.floor(state.mp);state.mp=Math.min(state.maxMp,state.mp+3.5*dt);if(Math.floor(state.mp)!==oldMp)syncHud();
     const keyboardLane=(keys[state.keyBindings.down]?1:0)-(keys[state.keyBindings.up]?1:0),manualMove=horizontalInput(),manualLane=keyboardLane||mobileInput.axisY,manualInput=manualMove||manualLane;
     const magnitude=Math.max(1,Math.hypot(manualMove,manualLane));
     let desiredMove=manualMove/magnitude,desiredLane=manualLane/magnitude;
-    if(manualInput){clickMoveTarget=null;player.autoLandingX=null;}
-    if(keys[state.keyBindings.jump]){clickMoveTarget=null;player.jumpBuffer=.12;keys[state.keyBindings.jump]=false;}
-    player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);player.coyote=player.onGround ? .11 : Math.max(0,player.coyote-dt);
+    if(manualInput)clickMoveTarget=null;
     if(state.auto&&state.zone!=='camp'&&!manualInput){
       const target=player.autoTarget;
       if(attacker){player.autoTarget=attacker;player.autoTargetTime=0;player.autoDistance=Infinity;}
@@ -2692,26 +2647,30 @@
     else{
       const speed=(player.attackTime>0?185*(1+.04*talentRank('rapidStep')):240)*(player.buffs.slow>0?.62:1)*(1+.03*talentRank('mobility'))*(player.buffs.bowFocus>0?1.1:1);
       if(onLaneGround&&clickMoveTarget){
-        // Approach raised spawn platforms from the centre lane so every class can reach them.
         const dx=desiredMove?clickMoveTarget.x-player.x-player.w/2:0,dy=((clickMoveTarget.laneOffset??0)-player.laneOffset)/.62;
         const distance=Math.max(speed*dt,Math.hypot(dx,dy));
         desiredMove=dx/distance;desiredLane=dy/distance;
       }
       player.vx+=(desiredMove*speed-player.vx)*Math.min(1,dt*(desiredMove?14:18));if(onLaneGround&&desiredLane){player.laneOffset=clamp(player.laneOffset+desiredLane*speed*.62*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(playerSupport,player.laneOffset)-player.h;}if(desiredMove&&player.animTime>=manualUntil){if(!state.auto||manualMove)player.dir=Math.sign(desiredMove);else faceAuto(desiredMove);}
     }
-    if(player.jumpBuffer>0&&player.coyote>0)performJump();
-    const wasGrounded=player.onGround,fallSpeed=player.vy,previousBottom=player.y+player.h;
-    if(player.dash<=0)player.vy+=900*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=clamp(player.x,20,state.zone==='camp'?900:zoneWidth-player.w-15);
-    player.onGround=false;
-    if(player.vy>=0){
-      const dropThrough=dashing&&player.dashY>0&&!onLaneGround;
-      const spring=!dropThrough&&bounceMushrooms.find(b=>!b.triggered&&player.x+player.w*.72>b.x-b.w/2&&player.x+player.w*.28<b.x+b.w/2&&previousBottom<=b.baseY-(b.advanced?72:58)+4&&player.y+player.h>=b.baseY-(b.advanced?72:58));
-      if(spring){spring.triggered=true;spring.triggerLife=0;player.y=spring.baseY-(spring.advanced?72:58)-player.h;player.vy=-Math.sqrt(2*900*spring.height);player.onGround=false;player.autoLandingX=null;effects.push({x:spring.x,y:spring.baseY-35,dir:player.dir,kind:'bowLift',life:.55,maxLife:.55,color:spring.advanced?'#f5cf61':'#87c97a'});burst(spring.x,spring.baseY-40,spring.advanced?'#f5cf61':'#87c97a',14);audio.sfx('jump',{volume:.9});}
-      else{const landing=platforms().map((p,id)=>({p,id,floorY:actorFloorY(p,player.laneOffset)})).filter(({p,id,floorY})=>(!dropThrough||p.kind==='ground')&&player.x+player.w*.72>p.x&&player.x+player.w*.28<p.x+p.w&&platformSurfaceSolid(id,player.x+player.w/2)&&previousBottom<=floorY+3&&player.y+player.h>=floorY).sort((a,b)=>a.floorY-b.floorY)[0];
-      if(landing&&dropThrough)player.dashY=0;
-      if(landing){player.y=landing.floorY-player.h;player.vy=0;player.onGround=true;player.platformId=landing.id;player.autoLandingX=null;if(state.zone==='forest'&&player.platformId>0){advanceMapActivity(activeFieldMap(),'climb',1,player.platformId);if(state.quests.heights.status==='active'){const visited=state.quests.heights.platforms||(state.quests.heights.platforms=[]);if(!visited.includes(player.platformId)){visited.push(player.platformId);refreshQuests();save(false);}}}if(!wasGrounded&&fallSpeed>130)audio.sfx('land',{volume:clamp(fallSpeed/520,.35,1)});}}
+    const wasGrounded=player.onGround,fallSpeed=player.vy;
+    if(player.dash<=0)player.vy+=900*dt;
+    player.x=clamp(player.x+player.vx*dt,20,state.zone==='camp'?900:zoneWidth-player.w-15);
+    player.y+=player.vy*dt;
+    const floorY=actorFloorY(platforms()[0],player.laneOffset);
+    player.onGround=player.y+player.h>=floorY&&player.vy>=0;
+    if(player.onGround){
+      player.y=floorY-player.h;player.vy=0;player.platformId=0;
+      if(!wasGrounded&&fallSpeed>130)audio.sfx('land',{volume:clamp(fallSpeed/520,.35,1)});
+      const spring=bounceMushrooms.find(b=>!b.triggered&&Math.abs(player.x+player.w/2-b.x)<b.w/2&&Math.abs(floorY-b.baseY)<20);
+      if(spring){
+        spring.triggered=true;spring.triggerLife=0;player.dashCd=0;
+        if(spring.advanced)player.inv=Math.max(player.inv,.6);
+        burst(spring.x,spring.baseY-20,spring.advanced?'#f5cf61':'#87c97a',14);audio.sfx('buff');
+        notify(spring.advanced?'闪避恢复 · 短暂无敌':'闪避恢复');
+      }
     }
-    if(player.y>zoneHeight+80){const atFieldSpawn=state.zone==='forest',respawnX=atFieldSpawn?checkpointX()-player.w/2:110,base=atFieldSpawn?checkpointSurface():basePlatformAt(state.zone,respawnX);player.x=respawnX;player.laneOffset=0;player.y=actorFloorY(base,player.laneOffset)-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify(atFieldSpawn?'跌落后回到出生安全平台':'跌落后回到最近落脚点');syncHud();}
+    if(player.y>zoneHeight+80){const atFieldSpawn=state.zone==='forest',respawnX=atFieldSpawn?supplySpawnX():110,base=atFieldSpawn?checkpointSurface():basePlatformAt(state.zone,respawnX);player.x=respawnX;player.laneOffset=0;player.y=actorFloorY(base,player.laneOffset)-player.h;player.platformId=platforms().indexOf(base);player.vx=player.vy=0;player.onGround=true;state.hp=Math.max(1,state.hp-10);notify(atFieldSpawn?'跌落后回到地图中央物资点':'跌落后回到最近落脚点');syncHud();}
     if(player.shield>0&&(player.shieldTime-=dt)<=0)player.shield=player.shieldTime=0;
     if(state.weapon==='bow'&&(desiredMove||desiredLane)&&talentRank('mobileHunter'))shortenSkills(.03*talentRank('mobileHunter')*dt);
     player.animTime+=dt;
@@ -2722,14 +2681,13 @@
       if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:.5+.3*speed});
       player.stride=next%4;
     }else player.stride=null;
-    player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoJumpCd=Math.max(0,player.autoJumpCd-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.bowFocus>0?.25:player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));updateSafeProtection();
+    player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoSkillDelay=Math.max(0,player.autoSkillDelay-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.bowFocus>0?.25:player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));updateSafeProtection();
     const eliteActive=enemies.some(e=>e.type==='elite'&&!e.expedition&&!e.dead),playerInsideSafe=insideTemporarySafeArea(),playerSafe=inTemporarySafeZone()||hasSafeExitProtection();
     enemies.forEach(e=>{
       if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
-      if(e.falling){const previousEnemyBottom=e.y+e.h;e.vy=(e.vy||0)+900*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.45,dt);const landing=platforms().map((p,id)=>({p,id,floorY:actorFloorY(p,e.laneOffset||0)})).filter(({p,id,floorY})=>e.x+e.w*.72>p.x&&e.x+e.w*.28<p.x+p.w&&platformSurfaceSolid(id,e.x+e.w/2)&&previousEnemyBottom<=floorY+3&&e.y+e.h>=floorY).sort((a,b)=>a.floorY-b.floorY)[0];if(landing){e.platformId=landing.id;e.floorY=landing.floorY;e.y=e.floorY-e.h;e.vy=0;e.falling=false;e.minX=landing.p.x+12;e.maxX=landing.p.x+landing.p.w-e.w-12;chooseEnemyPatrolTarget(e);}else if(e.y>zoneHeight+80){const ground=platforms()[0];e.platformId=0;e.floorY=actorFloorY(ground,e.laneOffset||0);e.x=clamp(e.x,ground.x+18,ground.x+ground.w-e.w-18);e.y=e.floorY-e.h;e.vx=e.vy=0;e.falling=false;}return;}
-      if(e.type!=='moth'&&!platformSurfaceSolid(e.platformId,e.x+e.w/2)){e.falling=true;e.vy=70;e.attackTime=0;e.attackHitPending=false;e.animState='hit';return;}
+      if(corrosionPool&&Math.abs(e.x+e.w/2-corrosionPool.x)<=96)e.slow=Math.max(e.slow,.1);
       if(e.poiseBroken){e.animState='hit';return;}
-      const safe=temporarySafeBounds(support?.y??e.floorY),wasLeft=!!safe&&e.x+e.w<=safe.left,wasRight=!!safe&&e.x>=safe.right,insideSafe=!!safe&&!wasLeft&&!wasRight,allowSafePursuit=playerInsideSafe&&!playerSafe&&Date.now()-player.lastCombatAt<5000,repelSafe=insideSafe&&!allowSafePursuit,safeEscapeDir=insideSafe?(e.x+e.w/2<checkpointX()?-1:1):0;if(playerSafe||repelSafe){e.attackTime=0;e.attackHitPending=false;}const d=player.x+player.w/2-(e.x+e.w/2),playerSupport=platforms()[player.platformId],playerFloor=playerSupport?actorFloorY(playerSupport,player.laneOffset):player.y+player.h,laneDelta=playerFloor-e.floorY,sameLayer=Math.abs(laneDelta)<=18,engaged=!playerSafe&&!repelSafe&&e.platformId===player.platformId&&Math.abs(d)<=140,near=engaged&&sameLayer&&Math.abs(d)<=100,speedScale=(e.slow>0?.45:1)*(e.enraged?1.15:1)*(e.speedMult||1);
+      const safe=temporarySafeBounds(),wasLeft=!!safe&&e.x+e.w<=safe.left,wasRight=!!safe&&e.x>=safe.right,insideSafe=!!safe&&!wasLeft&&!wasRight,allowSafePursuit=playerInsideSafe&&!playerSafe&&Date.now()-player.lastCombatAt<5000,repelSafe=insideSafe&&!allowSafePursuit,safeEscapeDir=insideSafe?(e.x+e.w/2<checkpointX()?-1:1):0;if(playerSafe||repelSafe){e.attackTime=0;e.attackHitPending=false;}const d=player.x+player.w/2-(e.x+e.w/2),playerSupport=platforms()[player.platformId],playerFloor=playerSupport?actorFloorY(playerSupport,player.laneOffset):player.y+player.h,laneDelta=playerFloor-e.floorY,sameLayer=Math.abs(laneDelta)<=18,engaged=!playerSafe&&!repelSafe&&e.platformId===player.platformId&&Math.abs(d)<=140,near=engaged&&sameLayer&&Math.abs(d)<=100,speedScale=(e.slow>0?.45:1)*(e.enraged?1.15:1)*(e.speedMult||1);
       e.patrolPause=Math.max(0,(e.patrolPause||0)-dt);const patrolBounds=enemyPatrolBounds(e);if(e.patrolTargetX===undefined||e.patrolTargetX<patrolBounds.min||e.patrolTargetX>patrolBounds.max||Math.abs(e.patrolTargetX-e.x)<18){if(e.patrolPause<=0)chooseEnemyPatrolTarget(e);}const patrolDir=e.patrolPause>0?0:Math.sign(e.patrolTargetX-e.x),patrolLaneDir=Math.abs((e.patrolTargetLane||0)-e.laneOffset)>3?Math.sign((e.patrolTargetLane||0)-e.laneOffset):0,laneDir=engaged?Math.sign(laneDelta):patrolLaneDir;if(support?.kind==='ground'&&e.attackTime<=0&&!knockedBack&&e.stun<=0){const laneSpeed=(e.type==='boss'?38:e.type==='elite'?46:e.type==='moth'?64:54)*speedScale;e.laneOffset=clamp(e.laneOffset+laneDir*laneSpeed*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);e.floorY=actorFloorY(support,e.laneOffset);}
       if(!knockedBack&&e.attackTime<=0)e.dir=(repelSafe?safeEscapeDir:engaged?Math.sign(d):patrolDir)||e.dir;
       const flying=e.type==='moth',reach=flying?65:Math.min(94,enemyTellRange(e)-8);
@@ -2830,7 +2788,17 @@
     ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,146,77,.46)';
     for(let i=0;i<14;i++){const x=(i*157+Math.sin(t+i)*26)%W,y=H-(i*71+t*(12+i))%H;ctx.beginPath();ctx.arc(x,y,.7+i%3*.38,0,Math.PI*2);ctx.fill();}
   }
-  let compactCombatSlot=null;
+  let enemyHud=null,compactCombatSlot=null;
+  // Measure the DOM bars only when they appear or the viewport changes.
+  function syncCombatSlot(){
+    compactCombatSlot=null;
+    if(!enemyHud)return;
+    const game=canvas.getBoundingClientRect(),hud=enemyHud.getBoundingClientRect();
+    const unit=game.height/H,scale=Math.min(unit,hud.width/292);
+    const bottom=hud.top+hud.height-game.top;
+    compactCombatSlot={y:bottom/unit,scale:scale/unit};
+    $('#toast').style.setProperty('--after-combat',`${bottom+76*scale}px`);
+  }
   function drawCombatOverlay(){
     const hpRatio=state.hp/state.maxHp,reduced=state.effectLevel==='reduced';
     ctx.save();
@@ -2854,12 +2822,9 @@
       }
       ctx.restore();
     }
-    // Reserve the space beside the portrait for announcements during a boss fight.
-    if((combatBanner||comboCount>=3)&&enemies.some(e=>!e.dead&&(e.type==='elite'||e.type==='boss'))){
-      if(compactCombatSlot){
-        const {x,y,scale}=compactCombatSlot;
-        ctx.translate(x,y);ctx.scale(scale,scale);ctx.translate(-W/2,-91);
-      }else ctx.translate(0,36);
+    if(compactCombatSlot&&(combatBanner||comboCount>=3)){
+      const {y,scale}=compactCombatSlot;
+      ctx.translate(W/2,y);ctx.scale(scale,scale);ctx.translate(-W/2,-60);
     }
     if(combatBanner&&comboCount<3){const alpha=clamp(combatBanner.time<.5?combatBanner.time*2:combatBanner.time>2.7?(3.2-combatBanner.time)*2:1,0,1);ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.fillStyle='rgba(22,18,14,.78)';ctx.strokeStyle='rgba(238,204,118,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(W*.5-146,70,292,41,8);ctx.fill();ctx.stroke();ctx.font='900 15px sans-serif';ctx.fillStyle='#fff0bc';ctx.fillText(combatBanner.text,W*.5,88);ctx.font='700 8px sans-serif';ctx.fillStyle='#d7cda9';ctx.fillText(combatBanner.sub,W*.5,103);ctx.globalAlpha=1;}
     if(comboCount>=3){
@@ -2901,6 +2866,14 @@
       else drawEffect(f);
     }
     for(const card of state.run?.queue||[])if(card.age<.82)drawCardDrop(card);
+    if(corrosionPool){
+      const {x,y,life}=corrosionPool;
+      ctx.save();ctx.globalAlpha=Math.min(1,life);
+      ctx.fillStyle='rgba(104,156,35,.45)';ctx.strokeStyle='#b8e486';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(x,y,96,35,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      for(let i=0;i<8;i++)fxSpark(x+Math.sin(i*7)*82,y+Math.cos(i*3)*16-((12-life+i*.27)%1)*18,4,'#d9f8a3',.7);
+      ctx.restore();
+    }
     drops.forEach(d=>{if(isWorldVisible(d.x,d.y,0,0,d.gear?118:32))drawDrop(d);});bounceMushrooms.forEach(b=>{if(isWorldVisible(b.x-b.w/2,b.baseY-90,b.w,90,40))drawBounceMushroom(b);});
     const visibleEnemies=enemies.filter(e=>isWorldVisible(e.x,e.y,e.w,e.h,96));
     drawActors(visibleEnemies,front);
@@ -3684,7 +3657,7 @@
   }
   function drawPlatform(p,platformId,c=ctx){
     if(!isWorldVisible(p.x,p.y,p.w,p.h,64))return;
-    const gap=corrosionGapBounds(platformId);c.save();if(gap){c.beginPath();c.rect(p.x-200,p.y-500,Math.max(0,gap.left-p.x+200),p.h+700);c.rect(gap.right,p.y-500,Math.max(0,p.x+p.w-gap.right+200),p.h+700);c.clip();}c.shadowBlur=c!==ctx||p.kind==='ground'?0:8;c.shadowColor='rgba(188,231,184,.18)';
+    c.save();c.shadowBlur=c!==ctx||p.kind==='ground'?0:8;c.shadowColor='rgba(188,231,184,.18)';
     if(p.kind==='ground'&&art.ground.complete&&art.ground.naturalWidth){
       const {w,h,y,step,crop}=groundTile(p),first=Math.floor((camera-64-p.x)/step),last=camera+W+64;
       for(let index=first,x=p.x+first*step;x<last;index++,x+=step){
@@ -3697,7 +3670,7 @@
       if(p.kind!=='ground'&&image.complete&&image.naturalWidth)c.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh,bounds.x,bounds.y,bounds.w,bounds.h);
       else{c.fillStyle='#294d35';c.fillRect(p.x,p.y,p.w,p.h);c.fillStyle='#86d957';c.fillRect(p.x,p.y,p.w,8);}
     }
-    c.shadowBlur=0;c.restore();if(gap&&c===ctx){const pulse=.72+Math.sin(player.animTime*7)*.18;c.save();c.strokeStyle=`rgba(126,205,66,${pulse})`;c.fillStyle='rgba(76,128,45,.45)';c.shadowColor='#8fdb50';c.shadowBlur=12;c.lineWidth=4;for(const x of [gap.left,gap.right]){c.beginPath();c.moveTo(x,p.y-4);c.quadraticCurveTo(x+(x===gap.left?-8:8),p.y+14,x+(x===gap.left?3:-3),p.y+31);c.stroke();c.beginPath();c.arc(x+(x===gap.left?-5:5),p.y+9,4,0,Math.PI*2);c.fill();}c.shadowBlur=0;c.strokeStyle='rgba(37,45,27,.75)';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(gap.left,p.y+1);c.lineTo(gap.right,p.y+1);c.stroke();c.setLineDash([]);c.restore();}
+    c.shadowBlur=0;c.restore();
   }
   function drawPlatforms(entries=platforms().map((item,index)=>({item,index}))){entries.forEach(entry=>drawPlatform(entry.item,entry.index));}
   function drawForegroundLandmarks(){
@@ -3733,7 +3706,7 @@
   function drawActors(visibleEnemies,front){
     const support=platforms()[player.platformId];
     if(state.zone==='camp'){visibleEnemies.forEach(drawEnemy);drawPlayer();return;}
-    // Jump height changes the visible pose, never the lane occupied on the ground.
+    // Vertical animation offsets do not change the actor's depth on the ground.
     const foot=player.onGround||!support?player.y+player.h:actorFloorY(support,player.laneOffset);
     const actors=visibleEnemies.map(enemy=>({foot:enemy.floorY,enemy}));
     actors.push({foot});
@@ -3828,7 +3801,7 @@
   function drawForestProps(){
     const x=checkpointX(),ground=checkpointY(),t=player.animTime;ctx.save();ctx.textAlign='center';
     {
-      const radius=255,pulse=1+Math.sin(t*2.2)*.012,centerY=ground+46,arcY=251*pulse,topY=centerY-arcY,bottomY=centerY+18;
+      const radius=safeRadius,pulse=1+Math.sin(t*2.2)*.012,centerY=ground+46,arcY=251*pulse,topY=centerY-arcY,bottomY=centerY+18;
       const bubble=ctx.createLinearGradient(0,topY,0,bottomY);bubble.addColorStop(0,'rgba(104,203,181,.025)');bubble.addColorStop(.2,'rgba(255,232,153,.035)');bubble.addColorStop(.62,'rgba(132,220,194,.07)');bubble.addColorStop(.84,'rgba(104,203,181,.035)');bubble.addColorStop(1,'rgba(104,203,181,0)');ctx.fillStyle=bubble;
       ctx.beginPath();ctx.ellipse(x,centerY,radius*pulse,arcY,0,Math.PI,Math.PI*2);ctx.lineTo(x+radius*pulse,bottomY);ctx.lineTo(x-radius*pulse,bottomY);ctx.closePath();ctx.fill();
       const outline=ctx.createLinearGradient(0,topY,0,ground+58);outline.addColorStop(0,'rgba(184,255,226,.72)');outline.addColorStop(.58,'rgba(157,241,211,.48)');outline.addColorStop(.82,'rgba(131,222,195,.2)');outline.addColorStop(1,'rgba(104,203,181,0)');ctx.strokeStyle=outline;ctx.lineWidth=1.5;ctx.shadowColor='rgba(102,232,192,.48)';ctx.shadowBlur=9;ctx.beginPath();ctx.ellipse(x,centerY,radius*pulse,arcY,0,Math.PI,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
@@ -4173,6 +4146,11 @@
   function frame(t){
     requestAnimationFrame(frame);
     if(document.hidden){last=t;return;}
+    if(menuOpenedAt!==null&&!touchDraft){
+      const combat=Date.now()-player.lastCombatAt<5000;
+      if(t-menuOpenedAt>=10000||state.zone!==menuZone||combat&&!menuInCombat)setUtilityMenu(false);
+      menuInCombat=combat;
+    }
     const elapsed=(t-last)/1000;last=t;
     if(!running){
       if(title.classList.contains('exited')||(handheld&&W<H))return;
@@ -4204,8 +4182,8 @@
   }
   function equipmentCodexHtml(){syncGearCodex();return `<div class="equipment-codex-intro"><b>装备成长 · Lv.1–255</b><span>当前职业方向：${{sword:'长剑 · 力量与控制',staff:'法杖 · 术能与回复',bow:'弓箭 · 攻速与暴击'}[state.weapon]}</span><div class="equipment-quality-row">${gearQualityOrder.map(id=>`<i style="--quality:${gearQualities[id].color}">${gearQualities[id].name}</i>`).join('')}</div></div><div class="equipment-codex">${equipmentSets.map(set=>`<section class="equipment-set-card"><header><div><small>推荐等级 Lv.${set.level}</small><h3>${set.name}套装</h3><p>${set.theme} · 穿戴 ${Object.values(state.equipment).filter(g=>g?.setId===set.id).length}/6</p></div><b title="已收集部位">${gearSlotOrder.filter(slot=>state.gearCodex[`${set.id}:${slot}`]).length}/6</b></header><div class="equipment-set-slots">${gearSlotOrder.map(slot=>{const record=state.gearCodex[`${set.id}:${slot}`],found=!!record,qualityId=typeof record==='string'?record:'common',preview={setId:set.id,slot,weapon:slot==='weapon'?state.weapon:null};return `<article class="equipment-codex-item ${found?'found':'unknown'}" style="--quality:${gearQualities[qualityId].color}"><div class="equipment-codex-art">${gearArtHtml(preview)}${found?'':'<span>?</span>'}</div><b>${found?`${set.name}${slot==='weapon'?weaponGearNames[state.weapon]:gearSlots[slot].name}`:'未获取装备'}</b><small>${gearSlots[slot].name} · ${found?`最高${gearQualities[qualityId].name}`:'未收集'}</small></article>`;}).join('')}</div>${gearSetFooter(set)}</section>`).join('')}</div>`;}
   const quickBindPanel=()=>`<section class="quick-bind-panel"><header><h3>快捷道具栏</h3><small>选择道具绑定 · 点击快捷栏解除</small></header><div class="quick-bind-slots">${[0,1,2].map(slot=>{const id=state.quickItems[slot],item=quickItemData[id],count=quickItemCount(id);return `<button data-item="${id||''}" data-clear-quick="${slot}" title="${item?'点击解除绑定':'尚未绑定'}"><i>${item?.glyph||'＋'}</i><b>${item?.name||`道具格 ${slot+1}`}</b><small>${keyName(state.keyBindings[`item${slot+1}`])}</small><em>${count}</em></button>`;}).join('')}</div></section>`;
-  const corrosiveRecipe=()=>`<div class="visual-card"><div class="visual-card-head">${visualIcon('♨','#75ad42')}<div><h3>腐蚀药剂</h3><p>消耗 3 份毒液；可在悬空平台制造持续 12 秒的缺口。</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.inventory.venom}/3</span></div><button data-do="corrosivePotion" ${state.inventory.venom<3?'disabled':''}>调制腐蚀药剂</button></div>`;
-  const touchLayoutPanel=()=>handheld?`<section class="settings-panel"><div><small>TOUCH CONTROLS</small><h3>自定义按键位置</h3><p>拖动摇杆、战斗键、道具和功能键。布局仅保存在本机。</p></div><button class="sound-control" data-layout="edit">调整布局</button></section>`:'';
+  const corrosiveRecipe=()=>`<div class="visual-card"><div class="visual-card-head">${visualIcon('♨','#75ad42')}<div><h3>腐蚀药剂</h3><p>消耗 3 份毒液；在前方地面留下减速区，持续 12 秒。</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.inventory.venom}/3</span></div><button data-do="corrosivePotion" ${state.inventory.venom<3?'disabled':''}>调制腐蚀药剂</button></div>`;
+  const touchLayoutPanel=()=>handheld?`<section class="settings-panel"><div><small>TOUCH CONTROLS</small><h3>自定义按键位置</h3><p>选中按键调整大小和透明度，拖动改变位置。布局保存在本机。</p></div><button class="sound-control" data-layout="edit">调整布局</button></section>`:'';
   const keyBindingPanel=()=>`<section class="settings-panel key-settings"><div><small>KEY BINDINGS</small><h3>自定义按键</h3><p>点击一个操作，再按下新的键位。相同按键不能重复绑定，Esc 取消设置。</p></div><div class="key-binding-grid">${keyBindingDefs.map(([action,label])=>`<button data-bind-action="${action}" class="${pendingBinding===action?'awaiting':''}"><span>${label}</span><kbd>${pendingBinding===action?'请按键…':keyName(state.keyBindings[action])}</kbd></button>`).join('')}</div><button class="sound-control" data-reset-bindings>恢复默认键位</button></section>`;
   const presentationSettingsPanel=()=>`<section class="settings-panel"><div><small>VISUAL EFFECTS</small><h3>画面表现</h3><p>完整效果保留环境氛围与更多粒子；精简效果降低闪光、震屏和粒子密度。</p></div><div class="settings-options"><button class="sound-control ${state.effectLevel==='full'?'active':''}" data-effect-level="full">完整效果</button><button class="sound-control ${state.effectLevel==='reduced'?'active':''}" data-effect-level="reduced">精简效果</button></div></section><section class="settings-panel"><div><small>MOBILE FEEDBACK</small><h3>手机震动反馈</h3><p>在受击、暴击和区域完成时提供短促触觉反馈。</p></div><button class="sound-control ${state.vibration?'active':'muted'}" data-vibration-toggle>${state.vibration?'震动已开启':'震动已关闭'}</button></section>`;
   const questSteps=()=>`<div class="quest-steps">${[0,1,2,3,4,5].map(i=>`<i class="${i<=state.questStage?'on':''}"></i>`).join('')}</div>`;
@@ -4257,7 +4235,7 @@
   const packStackAmount=(id)=>id==='potion'?state.inventory.potion:state[id];
   const warehouseGearCard=(gear,index,stored)=>{const q=gearQualities[gear.quality]||gearQualities.common;return `<article class="gear-card warehouse-gear" style="--quality:${q.color}"><div class="gear-icon">${gearArtHtml(gear)}</div><div><small>${q.name} · ${gearSlots[gear.slot]?.name||'装备'}${gear.enhance?` · +${gear.enhance}`:''}</small><h3>${gear.name}</h3><p>攻击 ${gearStat(gear,'attack')} · 防御 ${gearStat(gear,'defense')}</p></div><div class="gear-actions"><button ${stored?`data-withdraw-gear-index="${index}"`:`data-store-gear-index="${index}"`}>${stored?'取回背包':'存入仓库'}</button></div></article>`;};
   const warehousePanel=()=>`<div class="warehouse-intro"><img src="assets/npc-warehouse-ink-v2.fine.webp" alt="仓管员罗德"><div><small>SHARED STORAGE</small><h3>仓管员 · 罗德</h3><p>营地与各处临时物资点共用同一仓库。材料按件存取，装备可直接在两侧移动。</p></div></div><div class="warehouse-stacks">${warehouseStacks.map(([id,glyph,name])=>`<article><span>${glyph}</span><div><b>${name}</b><small>背包 ${packStackAmount(id)} · 仓库 ${state.warehouse[id]}</small></div><button data-storage-stack="${id}" data-storage-action="store" ${packStackAmount(id)<=0?'disabled':''}>存入 1</button><button data-storage-stack="${id}" data-storage-action="withdraw" ${state.warehouse[id]<=0?'disabled':''}>取回 1</button></article>`).join('')}</div><div class="warehouse-columns"><section><h3>装备背包 · ${state.gear.length}</h3><div class="gear-grid">${state.gear.length?state.gear.map((gear,index)=>warehouseGearCard(gear,index,false)).join(''):'<p class="empty-gear">背包中没有可存放的装备。</p>'}</div></section><section><h3>仓库装备 · ${state.warehouse.gear.length}</h3><div class="gear-grid">${state.warehouse.gear.length?state.warehouse.gear.map((gear,index)=>warehouseGearCard(gear,index,true)).join(''):'<p class="empty-gear">仓库目前为空。</p>'}</div></section></div>`;
-  const checkpointPanel=()=>{const current=activeFieldMap(),previous=adjacentFieldMap(current,-1),next=adjacentFieldMap(current,1),nextUnlocked=next&&state.unlockedFieldMaps.includes(next.id),task=currentSupplyTask(),label=state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',activeNav=`<button data-checkpoint-action="refresh"><b>刷新状态</b><span>恢复全部生命与魔力，清除负面状态</span></button><button data-checkpoint-action="warehouse"><b>打开仓库</b><span>使用与营地相同的共享仓库</span></button><button data-checkpoint-action="next" ${next?'':'disabled'}><b>前往下一站</b><span>${next?nextUnlocked?next.name:`${next.name} · 解锁进度 ${fieldKillProgress(current)}`:'已到达本章终点'}</span></button><button data-checkpoint-action="previous" ${previous&&state.unlockedFieldMaps.includes(previous.id)?'':'disabled'}><b>返回上一站</b><span>${previous?previous.name:'已到达本章起点'}</span></button>`,taskNav=`<button disabled><b>${task?.status==='ready'?'任务完成 · 返回交互激活':'当前补给任务'}</b><span>${task?supplyTaskText(task):'与石碑交互接取任务'}</span></button>`;return `<div class="checkpoint-dialog"><div>${visualIcon('碑',state.checkpoint?'#d6a947':'#6e746e')}<small>TEMPORARY SUPPLY POST</small><h3>${current.name} · ${label}</h3><p>${state.checkpoint?'脱战后提供保护 · 战斗中停手 2 秒可脱战':task?.status==='ready'?'任务已完成 · 关闭窗口后再次交互即可激活':'完成本关补给任务后再次交互激活'}</p></div><nav>${state.checkpoint?activeNav:taskNav}<button data-journal="route"><b>无限模式</b><span>${endlessUnlocked(current)?'已解锁 · 前往行记':'查看本图任务进度'}</span></button><button data-checkpoint-action="camp"><b>返回营地</b><span>结束当前探索并返回无昼前哨</span></button></nav></div>`;};
+  const checkpointPanel=()=>{const current=activeFieldMap(),previous=adjacentFieldMap(current,-1),next=adjacentFieldMap(current,1),nextUnlocked=next&&state.unlockedFieldMaps.includes(next.id),task=currentSupplyTask(),label=state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',activeNav=`<button data-checkpoint-action="refresh"><b>刷新状态</b><span>恢复全部生命与魔力，清除负面状态</span></button><button data-checkpoint-action="warehouse"><b>打开仓库</b><span>使用与营地相同的共享仓库</span></button><button data-checkpoint-action="next" ${next?'':'disabled'}><b>前往下一站</b><span>${next?nextUnlocked?next.name:`${next.name} · 解锁进度 ${fieldKillProgress(current)}`:'已到达本章终点'}</span></button><button data-checkpoint-action="previous" ${previous&&state.unlockedFieldMaps.includes(previous.id)?'':'disabled'}><b>返回上一站</b><span>${previous?previous.name:'已到达本章起点'}</span></button>`,taskNav=`<button disabled><b>${task?.status==='ready'?'任务完成 · 返回交互激活':'当前补给任务'}</b><span>${task?supplyTaskText(task):'点击石碑接取任务'}</span></button>`;return `<div class="checkpoint-dialog"><div>${visualIcon('碑',state.checkpoint?'#d6a947':'#6e746e')}<small>TEMPORARY SUPPLY POST</small><h3>${current.name} · ${label}</h3><p>${state.checkpoint?'脱战后提供保护 · 战斗中停手 2 秒可脱战':task?.status==='ready'?'任务已完成 · 关闭窗口后再次交互即可激活':'完成本关补给任务后再次交互激活'}</p></div><nav>${state.checkpoint?activeNav:taskNav}<button data-journal="route"><b>无限模式</b><span>${endlessUnlocked(current)?'已解锁 · 前往行记':'查看本图任务进度'}</span></button><button data-checkpoint-action="camp"><b>返回营地</b><span>结束当前探索并返回无昼前哨</span></button></nav></div>`;};
   const campTravelPanel=()=>`<div class="visual-hero">${visualIcon('碑','#d6a947')}<div class="visual-copy"><small>EXPEDITION MONUMENT</small><h3>选择出征地图</h3><p>选择地图即可普通出征。已清完任务的地图还可直接开启无限挂机。</p></div></div><div class="hunter-atlas">${chapterDefs.map((chapter,chapterIndex)=>{const unlocked=chapterMaps(chapterIndex).filter(map=>state.unlockedFieldMaps.includes(map.id));if(!unlocked.length)return'';return `<article class="hunter-chapter" style="--chapter:${chapter.accent}"><header><div><small>${chapter.style}</small><h3>${chapter.name}</h3></div><span>${unlocked.length} 张已解锁</span></header>${chapter.subs.map((sub,subIndex)=>{const maps=unlocked.filter(map=>map.sub===subIndex);if(!maps.length)return'';return `<section class="hunter-sub"><h4>${sub}</h4><div class="hunter-maps">${maps.map(map=>`<button data-field-map="${map.id}" class="${state.fieldMapId===map.id?'active':''} ${state.visitedFieldMaps.includes(map.id)?'visited':''}"><b>${map.name}</b><span>${map.orientation==='vertical'?'纵向':'横向'} · ${map.layers}层 · Lv.${map.minLevel}-${map.maxLevel}</span><em>${map.primary.name}为主 · ${map.secondary.name}</em></button>${endlessUnlocked(map)?`<button data-endless="${map.id}" class="visited"><b>∞ 无限挂机</b><span>${map.name}</span><em>战技三选一 · 材料与装备</em></button>`:''}`).join('')}</div></section>`;}).join('')}</article>`;}).join('')}</div>`;
   const jobUpgradeText=()=>state.weapon==='bow'?`大范围箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
   const jobPanel=()=>{const canJob=state.level>=100&&state.jobPermit;return `<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?(jobSkillUpgraded()?'150':'✹'):'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`每 100 连自动释放「${skillNames()[4]}」 · ${jobUpgradeText()}`:`等级 ${state.level}/100 · 主线转职资格：${state.jobPermit?'已取得':'未取得'}。完成「百级转职试炼」后才能转职。`}</p></div>${hasJob()?(jobSkillUpgraded()?`<span class="job-badge">技能已强化</span>`:`<button data-job-upgrade ${state.level<150?'disabled':''}>${state.level>=150?'强化职业技能':`150级强化 · ${state.level}/150`}</button>`):`<button data-job-change ${canJob?'':'disabled'}>${canJob?'完成转职':state.level<100?'等级不足':'完成主线获取资格'}</button>`}</section>`;};
@@ -4573,12 +4551,17 @@
     ['rebuild','灯火通明','六座设施全部达到一级',()=>Object.keys(facilities).every(id=>campLevel(id))],
     ['echo','余音','完成一次回响试炼',()=>Object.keys(state.records).length>0]
   ];
+  function missionsPage(){
+    const activityMap=state.zone==='forest'?activeFieldMap():null,activity=activityMap?.activity,activityState=activity?mapActivityState(activityMap):null;
+    const activityText=activity?`区域活动：${activityTypeNames[activity.type]} · ${activity.name}${activity.type==='skill'?' · 施放战技':''} · ${activityState.completed?'已完成':`${activityState.progress}/${activity.goal}`}`:activityMap?`区域活动：清除威胁 · ${fieldKillProgress(activityMap)}`:'区域活动：进入战斗地图后开启';
+    return `<div class="visual-hero">${visualIcon(state.nextRegionUnlocked?'✓':'◆','#39b986')}<div class="visual-copy"><h3>地心探索任务线</h3><p>${activityText}</p>${questSteps()}</div></div>${state.zone==='boss'?'':`<div class="journal">${endlessPanel(activeFieldMap())}</div>`}${chapterOneOverview()}<div class="quest-columns"><section class="quest-section bounty"><h3>◈ 随机精英悬赏</h3><p>每日最多接取 3 次 · <span id="eliteTimer">${eliteTimerText()}</span></p><div class="quest-list">${bountyCard()}</div></section><section class="quest-section main"><h3>◆ 主线任务 · 深入菌光深境</h3><p>${objective('main')}</p><div class="quest-list">${mainQuestOrder.map(questCard).join('')}</div></section><section class="quest-section side"><h3>◇ 支线任务 · 三境探索</h3><p>${objective('side')}</p><div class="quest-list">${sideQuestOrder.map(questCard).join('')}</div></section></div><section class="region-unlock ${state.nextRegionUnlocked?'open':''}">${visualIcon(state.nextRegionUnlocked?'✦':'◇',state.nextRegionUnlocked?'#67b8ff':'#586c72')}<div><small>NEXT REGION</small><h3>${state.nextRegionUnlocked?'下一地区入口已解锁':'下一地区入口封锁中'}</h3><p>${state.nextRegionUnlocked?'已完成菌光深境区域主线；完成成长与转职准备后继续深入。':'接取终幕主线，踏入三个分区，击败失序菌脉母巢即可开启。'}</p></div></section>`;
+  }
   let journeyTab='route';
-  const routeTabs={route:'旅程',camp:'营地',battle:'战技',records:'成就与试炼',report:'挂机记录'};
+  const routeTabs={route:'旅程',missions:'任务',camp:'营地',battle:'战技',records:'成就与试炼',report:'挂机记录'};
   function journeyPanel(){
     const map=activeFieldMap(),percent=recoveryPercent(map);
-    const content={route:routePage,camp:buildingPage,battle:battlePage,records:recordsPage,report:reportPage};
-    return {k:'DAYLESS  /  FIELD JOURNAL',t:'地心行记',h:`<nav class="journal-tabs">${Object.entries(routeTabs).map(([id,name])=>`<button data-journal="${id}" aria-pressed="${id===journeyTab}">${name}</button>`).join('')}</nav><div class="journal">${content[journeyTab](map,percent)}</div>`};
+    const content={route:routePage,missions:missionsPage,camp:buildingPage,battle:battlePage,records:recordsPage,report:reportPage};
+    return {k:'DAYLESS  /  FIELD JOURNAL',t:'行记',h:`<nav class="journal-tabs">${Object.entries(routeTabs).map(([id,name])=>`<button data-journal="${id}" aria-pressed="${id===journeyTab}">${name}</button>`).join('')}</nav><div class="journal">${content[journeyTab](map,percent)}</div>`};
   }
   function endlessPanel(map){
     const steps=endlessSteps(map),count=steps.filter(Boolean).length,ready=count===steps.length;
@@ -4599,7 +4582,7 @@
     const steps=recoverySteps(map),req=bossRequirements(map.chapter);
     const path=chapterMaps(map.chapter).find(m=>m.sub===map.sub+1);
     const canTravel=m=>m&&state.unlockedFieldMaps.includes(m.id);
-    const guide=camp?(state.visitedFieldMaps.length?'挑选已开通的路线，或在营地页修建设施。':'先接取主线，再点出征。在出生平台互动领取补给任务。'):boss?'击破韧性后，瞄准发光核心。左侧出口返回前哨。':state.auto?'挂机会略过遭遇和暗墙。关闭挂机，靠近光点互动。':explorationHint();
+    const guide=camp?(state.visitedFieldMaps.length?'挑选已开通的路线，或在营地页修建设施。':'先接取主线，再点出征。点击地图中央的石碑领取补给任务。'):boss?'击破韧性后，瞄准发光核心。左侧出口返回前哨。':state.auto?'挂机会略过遭遇和暗墙。关闭挂机，靠近光点互动。':explorationHint();
     const travel=(m,label)=>`<button data-field-map="${m.id}">${label} · ${m.name.split(' · ').pop()}</button>`;
     return `<div class="j-lead"><small>${camp?'无昼前哨':maps[state.zone].name}</small><h3>${def?.name||'探索更深的地层'}</h3><p>${def?def.desc+'　'+questMetric(quest):objective()}${quest==='boss'?'　踏入分区 '+bossRequirements(0).visited+'/3':''}</p>
       <div class="j-actions">${act?`<button class="primary" data-main="${quest}">${act}</button>`:''}
@@ -4609,7 +4592,7 @@
       ${req.ready&&!boss?`<button class="primary" data-boss-challenge="${map.chapter}">挑战首领</button>`:''}
       ${camp?'<button data-panel-jump="campTravel">选择地图</button>':!boss?'<button data-home>返回前哨</button>':''}
       ${!camp&&!boss&&!inEndless()&&!enemies.some(e=>regularMob(e)&&!e.dead)?travel(map,'重新清怪'):''}
-      <button data-journal="battle">战技与挂机选卡</button><button data-panel-jump="missions">任务日志</button></div>
+      <button data-journal="battle">战技与挂机选卡</button></div>
       ${camp&&state.continuation?'<p>继续将从安全点重新出发。新出征会结束上一次冒险。</p>':''}</div>
       ${boss?'':endlessPanel(map)}
       <div class="j-grid"><section><h4>${map.name}<strong>${percent}%</strong></h4><div class="j-meter"><i style="width:${percent}%"></i></div>
@@ -4617,7 +4600,7 @@
       <p>25% 菌菇萌发　50% 晶簇发光　75% 溪流与晶核<br>100% 本图战斗经验永久 +10%，密室增设宝匣。领完宝匣可在原地挑战三波地脉守护。</p></section>
       <section><h4>沿途线索</h4><p class="lit">${guide}</p>
       ${!state.visitedFieldMaps.length?`<p>${handheld?'左手摇杆移动，长按右侧普攻，轻点技能与闪避。':'WASD 移动，长按 '+keyName(state.keyBindings.attack)+' 普攻，按 '+keyName(state.keyBindings.dodge)+' 闪避。'}普通探索携带两项基础战技，首图第 5 次普通击杀掉落稀有武器。</p>`:''}
-      <p>${state.zone==='forest'&&!state.checkpoint?(currentSupplyTask()?.status==='ready'?'返回出生平台激活物资点':currentSupplyTask()?supplyTaskText(currentSupplyTask()):'与出生平台的石碑互动领取任务。'):''}</p>
+      <p>${state.zone==='forest'&&!state.checkpoint?(currentSupplyTask()?.status==='ready'?'返回地图中央激活物资点':currentSupplyTask()?supplyTaskText(currentSupplyTask()):'点击地图中央的石碑领取任务。'):''}</p>
       <p>${map.activity?map.activity.name+' · '+activityTypeNames[map.activity.type]+(map.activity.type==='skill'?' · 施放战技 ':' ')+mapActivityState(map).progress+'/'+map.activity.goal+'<br>':''}完成活动、处理遭遇、探索密室或在本图累计击败 ${FIELD_KILL_GOAL} 只敌人，均可打开下一站。复苏一张地图可直达下一分区。</p>
       </section></div>`;
   }
@@ -4649,7 +4632,7 @@
       ${button('refresh',0,'自动刷新 · '+(plan.refresh?'开':'关'),plan.refresh)}</div></section>
       <div class="j-grid"><section><h4>无限模式 · 战技卡</h4><p>第 1、3 杀必出卡。之后战技和角色等级越高，普通怪掉卡越少，连续未掉落时有保底。</p><p>换招继承等级和冷却比例。Lv.3 改变招式，Lv.5 选择进化。精英必掉精良卡，额外刷新一次。熟练度 4、研究所 2 级各增加一次初始刷新。</p>
       <p>无限模式同图复活会保留战技，也可带入本章首领战。切换地图、退出模式或返回前哨时结束本轮。</p>
-      <h4>基础操作</h4><p>${handheld?'摇杆四向移动，长按普攻，轻点战技。靠近目标点互动。':`移动 ${['up','left','down','right'].map(key).join(' / ')}　长按 ${key('attack')} 普攻<br>闪避 ${key('dodge')}　互动 ${key('interact')}　数字 1–3 选卡`}</p></section>
+      <h4>基础操作</h4><p>${handheld?'摇杆四向移动，长按普攻，轻点战技。点击目标互动。':`移动 ${['up','left','down','right'].map(key).join(' / ')}　长按 ${key('attack')} 普攻<br>闪避 ${key('dodge')}　点击目标互动　数字 1–3 选卡`}</p></section>
       <section><h4>${buffData[state.weapon].name} <strong>每 50 连 · ${6+runBoost('passive')} 秒</strong></h4><p>${passive}。</p>
       <p>10 连攻速 +5%　20 连技能恢复 +15%<br>30 连暴击 +8%　每 75 连战技增伤 20% 持续 5 秒<br>每 100 连自动释放「${hasJob()?skillNames()[4]:comboFinisher[state.weapon]}」。受击损失约四分之一连击，3 秒未命中开始衰减，击杀后延长至 4 秒。同一段连击内，每个触发点只生效一次。</p>
       <h4>完美闪避与破韧</h4><p>命中前 0.16 秒手动闪避，触发${{sword:'反斩',bow:'三箭追射',staff:'残影爆裂'}[state.weapon]}并缩短战技冷却 0.8 秒。破韧后 4 秒增伤 50%，命中核心再增伤。</p></section></div>
@@ -4718,20 +4701,21 @@
     checkpoint:()=>({k:'TEMPORARY SUPPLY POST',t:state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',h:checkpointPanel()}),
     warehouse:()=>({k:'CAMP STORAGE',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>首章接取终幕主线并踏入三个分区即可挑战。复苏一张地图可直达下一分区，支线与小节奖励可独立领取。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
-    missions:()=>({k:'FIELD LOG',t:'任务日志',h:`<div class="visual-hero">${visualIcon(state.nextRegionUnlocked?'✓':'◆','#39b986')}<div class="visual-copy"><h3>地心探索任务线</h3><p><strong>悬赏</strong>提供限时精英目标；<strong>主线</strong>推进三个小节；<strong>支线</strong>引导地图探索与成长。</p>${questSteps()}</div></div>${state.zone==='boss'?'':`<div class="journal">${endlessPanel(activeFieldMap())}</div>`}${chapterOneOverview()}<div class="quest-columns"><section class="quest-section bounty"><h3>◈ 随机精英悬赏</h3><p>最高优先级 · 每日最多接取3次；接取后显示精英所在地。</p><div class="quest-list">${bountyCard()}</div></section><section class="quest-section main"><h3>◆ 主线任务 · 深入菌光深境</h3><p>${objective('main')}</p><div class="quest-list">${mainQuestOrder.map(questCard).join('')}</div></section><section class="quest-section side"><h3>◇ 支线任务 · 三境探索</h3><p>${objective('side')}</p><div class="quest-list">${sideQuestOrder.map(questCard).join('')}</div></section></div><section class="region-unlock ${state.nextRegionUnlocked?'open':''}">${visualIcon(state.nextRegionUnlocked?'✦':'◇',state.nextRegionUnlocked?'#67b8ff':'#586c72')}<div><small>NEXT REGION</small><h3>${state.nextRegionUnlocked?'下一地区入口已解锁':'下一地区入口封锁中'}</h3><p>${state.nextRegionUnlocked?'已完成菌光深境区域主线；完成成长与转职准备后继续深入。':'接取终幕主线，踏入三个分区，击败失序菌脉母巢即可开启。'}</p></div></section>`}),
-    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${touchLayoutPanel()}${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'平台、临时物资点与近景资源均可独立移动、缩放；修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>AUDIO</small><h3>声音设置</h3><p>控制背景环境音、角色动作、攻击、受击与技能音效。</p></div><button class="sound-control ${audio.isMuted()?'muted':''}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
+    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${touchLayoutPanel()}${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'近景资源可移动与缩放，中央物资点仅可缩放。修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>AUDIO</small><h3>声音设置</h3><p>控制背景环境音、角色动作、攻击、受击与技能音效。</p></div><button class="sound-control ${audio.isMuted()?'muted':''}" data-sound-toggle>${audio.isMuted()?'声音已关闭':'声音已开启'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:inventoryPanel()}),
     titleSelector:()=>({k:'PLAYER PROFILE',t:'称号列表',h:titleSelectorPanel()}),
     growth:()=>({k:'CHARACTER PROFILE',t:'职业成长',h:characterDetailsPanel('growth')}),
     appearance:()=>({k:'CHARACTER PROFILE',t:'个人资料',h:characterDetailsPanel('appearance')}),
     characterDetails:()=>({k:'CHARACTER PROFILE',t:'角色详细属性',h:characterDetailsPanel()}),
     shop:()=>({k:'CAMP SUPPLY',t:'营地商店',h:`<div class="visual-hero">${visualIcon('●','#d7a83c')}<div class="visual-copy"><h3>补给官 · 诺拉</h3><p>金币 ${state.gold}。购买的装备会直接进入背包，可在角色页比较属性。</p></div></div><div class="shop-grid">${[['potion','✚','生命药剂','拾取后可在后续区域使用',25],['weapon','⚔','随机武器箱','获得当前等级的精良武器',120],['armor','⬟','菌纤防具箱','获得当前等级的精良防具',100],['charm','✦','孢光护符箱','获得当前等级的精良护符',90],['iron','⛏','锻造暗铁 ×5','用于单件装备强化',50]].map(([id,icon,name,desc,cost])=>`<article class="shop-card">${visualIcon(icon,id==='weapon'?'#6dafff':id==='armor'?'#6ed696':'#c99b47')}<div><h3>${name}</h3><p>${desc}</p></div><button data-buy="${id}" data-cost="${cost}" ${state.gold<cost?'disabled':''}>购买 · ${cost} G</button></article>`).join('')}</div>`}),
-    forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>强化提高单件数值；品质提升按职业消耗不同材料。剑士偏暗铁、法杖偏孢子与晶核、弓手混合消耗。</p></div></div>${relicRecipe()}<div class="forge-equipment">${gearSlotOrder.map(slot=>forgeEquipmentCard(slot,state.equipment[slot])).join('')}</div><div class="recipe-grid">${corrosiveRecipe()}<div class="visual-card"><div class="visual-card-head">${visualIcon('♠','#b86b4d')}<div><h3>藤簧弹力菇</h3><p>消耗 3 个蘑菇盖制造；15% 概率制成可弹升 500 的高级弹力菇。</p></div></div><div class="cost-row"><span class="cost-chip">♠ ${state.inventory.mushroomCap}/3</span></div><button data-do="bounceMushroom" ${state.inventory.mushroomCap<3?'disabled':''}>制造弹力菇</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前职业武器注入火元素</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div></div>`}),
+    forge:()=>({k:'CAMP WORKSHOP',t:'锻造工坊',h:`<div class="visual-hero">${visualIcon('⚒','#b6753d')}<div class="visual-copy"><h3>菌光前哨锻造台</h3><p>强化提高单件数值；品质提升按职业消耗不同材料。剑士偏暗铁、法杖偏孢子与晶核、弓手混合消耗。</p></div></div>${relicRecipe()}<div class="forge-equipment">${gearSlotOrder.map(slot=>forgeEquipmentCard(slot,state.equipment[slot])).join('')}</div><div class="recipe-grid">${corrosiveRecipe()}<div class="visual-card"><div class="visual-card-head">${visualIcon('♠','#b86b4d')}<div><h3>藤簧弹力菇</h3><p>踩上后恢复闪避。消耗 3 个蘑菇盖，15% 概率制成附带短暂无敌的高级弹力菇。</p></div></div><div class="cost-row"><span class="cost-chip">♠ ${state.inventory.mushroomCap}/3</span></div><button data-do="bounceMushroom" ${state.inventory.mushroomCap<3?'disabled':''}>制造弹力菇</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('🔥','#d85b3d')}<div><h3>火元素重铸</h3><p>为当前职业武器注入火元素</p></div></div><div class="cost-row"><span class="cost-chip">⛏ ${state.iron}/8</span><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="forge" ${state.iron<8||state.spore<4?'disabled':''}>开始重铸</button></div><div class="visual-card"><div class="visual-card-head">${visualIcon('◆','#3da7a4')}<div><h3>晶核加工</h3><p>4 个孢子加工为 1 个晶核</p></div></div><div class="cost-row"><span class="cost-chip">◉ ${state.spore}/4</span></div><button data-do="process" ${state.spore<4?'disabled':''}>加工材料</button></div></div>`}),
     talents:()=>({k:'WEAPON MASTERY',t:'技能天赋',h:talentTreeHtml()}),
     codex:()=>({k:'RESTORATION ARCHIVE',t:'收藏图鉴',h:`${codexTabsHtml()}${codexTab==='equipment'?equipmentCodexHtml():monsterCodexHtml()}`})
   };
   const weaponPicker=()=>`<nav class="paperdoll-weapons" aria-label="切换使用武器">${Object.entries(weaponData).map(([id,data])=>`<button data-weapon="${id}" class="${state.weapon===id?'active':''}" title="切换为 ${data.name}"><i>${{sword:'⚔',staff:'✦',bow:'➶'}[id]}</i><span>${id==='sword'?'长剑':id==='staff'?'法杖':'风痕弓'}</span></button>`).join('')}</nav>`;
-  function openPanel(id){clearControls();const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(id==='settings')$('#panelBody').insertAdjacentHTML('beforeend',presentationSettingsPanel());if(!$('#panel').open)$('#panel').show();}
+  function openPanel(id){
+    if(id==='missions'){journeyTab='missions';id='journey';}
+    clearControls();const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(id==='settings')$('#panelBody').insertAdjacentHTML('beforeend',presentationSettingsPanel());if(!$('#panel').open)$('#panel').show();}
   function closeNameEditorOverlay(){const overlay=$('[data-name-editor-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;return true;}
   function openInventorySubpanel(id,panel=panels[id]?.()){const overlay=$('[data-inventory-subpanel-overlay]'),dialog=$('[data-inventory-subpanel-dialog]');if(!overlay||!dialog||!panel)return;closeNameEditorOverlay();overlay.dataset.subpanel=id;dialog.dataset.size={characterDetails:'stats',growth:'stats',appearance:'stats',gear:'compare',item:'compare',titleSelector:'medium',codex:'large',talents:'talent'}[id]||'medium';$('[data-inventory-subpanel-kicker]').textContent=panel.k;$('[data-inventory-subpanel-title]').textContent=panel.t;$('[data-inventory-subpanel-body]').innerHTML=panel.h;$('[data-inventory-subpanel-body]').scrollTop=0;overlay.hidden=false;}
   function closeInventorySubpanel(){const overlay=$('[data-inventory-subpanel-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;delete overlay.dataset.subpanel;return true;}
@@ -4873,7 +4857,7 @@
   title.addEventListener('click',event=>{
     if(!event.target.closest('button,dialog')&&(!title.classList.contains('ready')||title.classList.contains('exited')))skipOpening();
   });
-  onGameKey('keydown',event=>{
+  onGameWindow('keydown',event=>{
     if(running||event.repeat||!['Space','Enter','Escape'].includes(event.code))return;
     if(!title.classList.contains('ready')||title.classList.contains('exited')){
       event.preventDefault();skipOpening();
@@ -4900,6 +4884,19 @@
     title.classList.add('exited');
     if(window.opener||history.length===1)window.close();
   };
+  const utilityMenu=$('.mobile-utility'),menuToggle=$('#menuToggle');
+  let menuOpenedAt=null,menuZone,menuInCombat;
+  function setUtilityMenu(open){
+    menuOpenedAt=open?performance.now():null;
+    menuZone=state.zone;menuInCombat=Date.now()-player.lastCombatAt<5000;
+    utilityMenu.classList.toggle('expanded',open);
+    menuToggle.setAttribute('aria-expanded',String(open));
+    menuToggle.setAttribute('aria-label',open?'收起行记和设置':'展开行记和设置');
+  }
+  menuToggle.onclick=()=>setUtilityMenu(menuOpenedAt===null);
+  utilityMenu.addEventListener('click',event=>{
+    if(menuOpenedAt!==null&&event.target!==menuToggle)menuOpenedAt=performance.now();
+  });
   $('#journeyBtn').onclick=()=>{journeyTab='route';openPanel('journey');$('#panelBody').scrollTop=0;};
   // Closing the dialog restores focus to the button that started auto battle.
   $('#autoBtn').onkeydown=e=>{if(e.repeat&&e.key==='Enter')e.preventDefault();};
@@ -4907,7 +4904,7 @@
     if(event?.detail&&isDraftFollowup(event))return;
     clickMoveTarget=null;
     if(!state.auto){
-      clearControls();player.jumpBuffer=0;state.auto=true;state.autoMode='map';
+      clearControls();state.auto=true;state.autoMode='map';
       notify(inEndless()?'继续无限挂机 · 收集材料与装备':'自动清怪已开启 · 再次点击可自动推进');
     }else if(!inEndless()&&state.autoMode==='map'){
       state.autoMode='progress';autoAdvanceTimer=0;notify('刷图挂机已开启 · 清图后自动推进');
@@ -4925,8 +4922,8 @@
   $('#editorZBackBtn').onclick=()=>changeEditorZ(-1);
   $('#editorZFrontBtn').onclick=()=>changeEditorZ(1);
   $('#editorCloseBtn').onclick=()=>setMapEditor(false);
-  canvas.addEventListener('pointerdown',event=>{if(!mapEditor.enabled)return;event.preventDefault();const point=worldPoint(event),selected=editorHit(point.x,point.y);mapEditor.selection=selected;updateEditorButtons();if(selected){if(state.zone==='camp'){$('#debugStatus').textContent=selected.kind==='campNpc'?`已选中 ${selected.item.name} · ${Math.round((selected.item.scale||1)*100)}% · 可自由移动`:selected.kind==='campStone'?`已选中出征石碑 · ${Math.round(CAMP_STONE_SCALE*100)}% · 可自由移动`:'已选中营地站立平台 · 可自由移动与缩放';}else if(selected.kind==='fieldStone')$('#debugStatus').textContent=`已选中临时物资点 · ${Math.round(checkpointScale()*100)}% · 可独立移动与缩放`;else{const groundY=Math.max(...platforms('forest').filter(p=>p.kind==='ground').map(p=>p.y));$('#debugStatus').textContent=selected.kind==='platform'?(selected.item.kind==='ground'?'已选中底部地面 · 可调整层级与遮挡':`已选中平台组 · ${editorPlatformGroupMembers(selected.item).length} 个前景 · 行走面离地 ${Math.round(groundY-selected.item.y)}`):`已选中${editorResourceName(selected)} · ${editorResourceScale(selected)}% · 可自由移动`;}const item=selected.kind==='fieldStone'?{x:checkpointX(),y:checkpointY()}:selected.item||{x:CAMP_STONE_X,y:CAMP_STONE_Y};mapEditor.drag={selected,startX:point.x,startY:point.y,itemX:item.x,itemY:item.y,passengers:selected.kind==='campPlatform'?campNpcs.filter(npc=>Math.abs(npc.y-item.y)<2&&npc.x>=item.x&&npc.x<=item.x+item.w):[],members:selected.kind==='platform'?editorPlatformGroupMembers(item):[]};canvas.setPointerCapture?.(event.pointerId);}else $('#debugStatus').textContent=state.zone==='camp'?'未选中对象 · 点击 NPC、站立平台或石碑':'未选中对象 · 请点击平台、临时物资点或近景资源';});
-  canvas.addEventListener('pointermove',event=>{if(!mapEditor.enabled||!mapEditor.drag)return;event.preventDefault();const point=worldPoint(event),drag=mapEditor.drag,selected=drag.selected,dx=point.x-drag.startX,dy=point.y-drag.startY;if(state.zone==='camp'){if(selected.kind==='campNpc'){const scale=selected.item.scale||1;selected.item.x=clamp(Math.round((drag.itemX+dx)/5)*5,52*scale,BASE_W-52*scale);selected.item.y=clamp(Math.round((drag.itemY+dy)/5)*5,145*scale,H-12*scale);$('#debugStatus').textContent=`${selected.item.name} · X ${selected.item.x} / Y ${selected.item.y} · ${Math.round(scale*100)}%`;}else if(selected.kind==='campPlatform'){const p=selected.item,nextX=clamp(Math.round((drag.itemX+dx)/5)*5,20,BASE_W-p.w-20),nextY=clamp(Math.round((drag.itemY+dy)/5)*5,80,GROUND-20),moveX=nextX-p.x,moveY=nextY-p.y;p.x=nextX;p.y=nextY;drag.passengers.forEach(npc=>{npc.x+=moveX;npc.y+=moveY;});$('#debugStatus').textContent=`营地平台 · X ${p.x} / Y ${p.y} · 长度 ${Math.round(editorSelectionScale(selected)*100)}%`;}else{CAMP_STONE_X=clamp(Math.round((drag.itemX+dx)/5)*5,68*CAMP_STONE_SCALE,BASE_W-68*CAMP_STONE_SCALE);CAMP_STONE_Y=clamp(Math.round((drag.itemY+dy)/5)*5,30,H-6);$('#debugStatus').textContent=`出征石碑 · X ${CAMP_STONE_X} / Y ${CAMP_STONE_Y} · ${Math.round(CAMP_STONE_SCALE*100)}%`;}miniMapDue=true;return;}if(selected.kind==='fieldStone'){const scale=checkpointScale(),x=clamp(Math.round((drag.itemX+dx)/5)*5,68*scale,zoneWidth-68*scale),y=clamp(Math.round((drag.itemY+dy)/5)*5,30,zoneHeight-6);setCheckpointEdit(x,y,scale);$('#debugStatus').textContent=`临时物资点 · X ${x} / Y ${y} · ${Math.round(scale*100)}%`;miniMapDue=true;return;}if(selected.kind==='platform'){const p=selected.item;if(p.kind==='ground'){$('#debugStatus').textContent='底部地面 · 仅参与层级排序与遮挡';return;}const groundY=Math.max(...platforms('forest').filter(item=>item.kind==='ground').map(item=>item.y)),nextX=clamp(Math.round((drag.itemX+dx)/10)*10,40,zoneWidth-p.w-40),nextY=clamp(Math.round((drag.itemY+dy)/10)*10,70,groundY-20),moveX=nextX-p.x,moveY=nextY-p.y;p.x=nextX;p.y=nextY;drag.members.forEach(entry=>{entry.item.x+=moveX;entry.item.y+=moveY;});$('#debugStatus').textContent=`平台组 · X ${p.x} / Y ${p.y} · 前景 ${drag.members.length} 项`;}else{const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2,rawX=drag.itemX+dx,rawY=drag.itemY+dy;item.platformId=-1;item.x=clamp(rawX,half,zoneWidth-half);item.y=item.kind==='vine'?clamp(rawY,0,zoneHeight-item.size):clamp(rawY,item.size,zoneHeight);$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · ${editorResourceScale(selected)}% · 手动定位`;}miniMapDue=true;});
+  canvas.addEventListener('pointerdown',event=>{if(!mapEditor.enabled)return;event.preventDefault();const point=worldPoint(event),selected=editorHit(point.x,point.y);mapEditor.selection=selected;updateEditorButtons();if(selected){if(state.zone==='camp'){$('#debugStatus').textContent=selected.kind==='campNpc'?`已选中 ${selected.item.name} · ${Math.round((selected.item.scale||1)*100)}% · 可自由移动`:selected.kind==='campStone'?`已选中出征石碑 · ${Math.round(CAMP_STONE_SCALE*100)}% · 可自由移动`:'已选中营地站立平台 · 可自由移动与缩放';}else if(selected.kind==='fieldStone')$('#debugStatus').textContent=`已选中临时物资点 · ${Math.round(checkpointScale()*100)}% · 固定于地图中心，可缩放`;else{$('#debugStatus').textContent=selected.kind==='platform'?'已选中底部地面 · 可调整层级与遮挡':`已选中${editorResourceName(selected)} · ${editorResourceScale(selected)}% · 可自由移动`;}const item=selected.kind==='fieldStone'?{x:checkpointX(),y:checkpointY()}:selected.item||{x:CAMP_STONE_X,y:CAMP_STONE_Y};mapEditor.drag={selected,startX:point.x,startY:point.y,itemX:item.x,itemY:item.y,passengers:selected.kind==='campPlatform'?campNpcs.filter(npc=>Math.abs(npc.y-item.y)<2&&npc.x>=item.x&&npc.x<=item.x+item.w):[]};canvas.setPointerCapture?.(event.pointerId);}else $('#debugStatus').textContent=state.zone==='camp'?'未选中对象 · 点击 NPC、站立平台或石碑':'未选中对象 · 请点击地面、临时物资点或近景资源';});
+  canvas.addEventListener('pointermove',event=>{if(!mapEditor.enabled||!mapEditor.drag)return;event.preventDefault();const point=worldPoint(event),drag=mapEditor.drag,selected=drag.selected,dx=point.x-drag.startX,dy=point.y-drag.startY;if(state.zone==='camp'){if(selected.kind==='campNpc'){const scale=selected.item.scale||1;selected.item.x=clamp(Math.round((drag.itemX+dx)/5)*5,52*scale,BASE_W-52*scale);selected.item.y=clamp(Math.round((drag.itemY+dy)/5)*5,145*scale,H-12*scale);$('#debugStatus').textContent=`${selected.item.name} · X ${selected.item.x} / Y ${selected.item.y} · ${Math.round(scale*100)}%`;}else if(selected.kind==='campPlatform'){const p=selected.item,nextX=clamp(Math.round((drag.itemX+dx)/5)*5,20,BASE_W-p.w-20),nextY=clamp(Math.round((drag.itemY+dy)/5)*5,80,GROUND-20),moveX=nextX-p.x,moveY=nextY-p.y;p.x=nextX;p.y=nextY;drag.passengers.forEach(npc=>{npc.x+=moveX;npc.y+=moveY;});$('#debugStatus').textContent=`营地平台 · X ${p.x} / Y ${p.y} · 长度 ${Math.round(editorSelectionScale(selected)*100)}%`;}else{CAMP_STONE_X=clamp(Math.round((drag.itemX+dx)/5)*5,68*CAMP_STONE_SCALE,BASE_W-68*CAMP_STONE_SCALE);CAMP_STONE_Y=clamp(Math.round((drag.itemY+dy)/5)*5,30,H-6);$('#debugStatus').textContent=`出征石碑 · X ${CAMP_STONE_X} / Y ${CAMP_STONE_Y} · ${Math.round(CAMP_STONE_SCALE*100)}%`;}miniMapDue=true;return;}if(selected.kind==='fieldStone')return;if(selected.kind==='platform'){$('#debugStatus').textContent='底部地面 · 仅参与层级排序与遮挡';return;}else{const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2,rawX=drag.itemX+dx,rawY=drag.itemY+dy;item.platformId=-1;item.x=clamp(rawX,half,zoneWidth-half);item.y=item.kind==='vine'?clamp(rawY,0,zoneHeight-item.size):clamp(rawY,item.size,zoneHeight);$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · ${editorResourceScale(selected)}% · 手动定位`;}miniMapDue=true;});
   const finishEditorDrag=event=>{if(!mapEditor.enabled||!mapEditor.drag)return;canvas.releasePointerCapture?.(event.pointerId);mapEditor.drag=null;(state.zone==='camp'?saveCampEdit:saveMapEdit)();};
   canvas.addEventListener('pointerup',finishEditorDrag);canvas.addEventListener('pointercancel',finishEditorDrag);
   canvas.addEventListener('click',event=>{if(!running||mapEditor.enabled||draftOpen()||isDraftFollowup(event))return;const point=worldPoint(event),target=clickableAt(point.x,point.y);if(target)activateWorldTarget(target);else setClickMoveTarget(point);});
@@ -4935,11 +4932,12 @@
   const mobileStick=$('#mobileMoveStick'),mobileKnob=$('#mobileMoveKnob'),gameWrap=canvas.closest('.game-wrap');let mobileStickPointer=null,stickX=0,stickY=0;
   // Layout belongs to this device. Slot numbers stay stable across weapon and card changes.
   const layoutKey='dayless-touch-layout-v1';
-  const touchControls=$$('.mobile-move,.mobile-utility button,.skill-dock button,.item-dock button');
-  const controlId=el=>el.id||el.dataset.panel||el.dataset.action||el.dataset.mobileAction||
+  const touchControls=$$('.mobile-move,.mobile-utility button,#autoBtn,.skill-dock button,.item-dock button');
+  const controlId=el=>el.id||el.dataset.panel||el.dataset.action||
     (el.dataset.skillSlot!==undefined?'skill'+el.dataset.skillSlot:'item'+el.dataset.quickSlot);
-  let savedLayout={},touchDraft=null,layoutDrag=null;
+  let savedLayout={},touchDraft=null,layoutDrag=null,selectedControl=null;
   try{savedLayout=JSON.parse(localStorage.getItem(layoutKey))||{};}catch(_){}
+  // Existing layouts have just the centre coordinates. New ones also store scale and opacity.
   function placeControl(el,position,area,base){
     if(!base){el.style.translate='';base=el.getBoundingClientRect();}
     const [x,y]=position;
@@ -4951,33 +4949,64 @@
     layoutDrag=null;
     for(const el of touchControls){
       el.classList.remove('dragging');
-      const pos=(touchDraft||savedLayout)[controlId(el)];
-      if(Array.isArray(pos)&&pos.length===2&&pos.every(Number.isFinite))placeControl(el,pos,area);
-      else el.style.translate='';
+      const pos=handheld&&(touchDraft||savedLayout)[controlId(el)];
+      el.style.translate='';el.style.scale='';el.style.opacity='';
+      if(!Array.isArray(pos)||pos.length<2||!pos.every(Number.isFinite))continue;
+      el.style.scale=pos[2]||'';
+      el.style.opacity=pos[3]??'';
+      placeControl(el,pos,area);
     }
+  }
+  function selectLayoutKey(el){
+    selectedControl?.classList.remove('selected-key');
+    selectedControl=el;el.classList.add('selected-key');
+    const name=el===mobileStick?'移动摇杆':el===menuToggle?'收起 / 展开':el.querySelector('b')?.textContent||el.textContent;
+    $('#layoutHint').textContent=name+' · 拖动调整位置';
+    $('#keyScale').value=Math.round((+el.style.scale||1)*100);
+    $('#keyFade').value=Math.round((1-(+el.style.opacity||(el===mobileStick ? .44 : 1)))*100);
+    for(const slider of $$('#panelBody input[type=range]'))slider.nextElementSibling.textContent=slider.value+'%';
+  }
+  function keyPosition(el,area){
+    const r=el.getBoundingClientRect();
+    return [(r.left+r.width/2-area.left)/area.width,(r.top+r.height/2-area.top)/area.height,
+      +$('#keyScale').value/100,1-$('#keyFade').value/100];
+  }
+  function adjustLayoutKey(event){
+    const el=selectedControl,area=gameWrap.getBoundingClientRect(),pos=keyPosition(el,area);
+    event.target.nextElementSibling.textContent=event.target.value+'%';
+    el.style.scale=pos[2];el.style.opacity=pos[3];
+    placeControl(el,pos,area);
+    touchDraft[controlId(el)]=keyPosition(el,area);
   }
   function editTouchLayout(action){
     if(action==='edit'){
-      pendingBinding=null;clearControls();player.jumpBuffer=0;clickMoveTarget=null;
+      pendingBinding=null;clearControls();clickMoveTarget=null;
       touchDraft={...savedLayout};
       gameWrap.classList.add('adjusting-controls');
       $$('.skill-dock .skill.hidden').forEach(el=>el.querySelector('b').textContent=`技能 ${+el.dataset.skillSlot+1}`);
-      $('#panelBody').innerHTML=`<div id="layoutHint" role="status">拖动按键调整位置</div>
+      $('#panelBody').innerHTML=`<div id="layoutHint" role="status"></div>
+        <label>大小<input type="range" id="keyScale" min="60" max="160" step="5"><output></output></label>
+        <label>透明度<input type="range" id="keyFade" min="0" max="80"><output></output></label>
         <button data-layout="reset">恢复默认</button><button data-layout="cancel">取消</button><button data-layout="save">保存</button>`;
       $('#panelBody').scrollTop=0;
+      $('#keyScale').oninput=$('#keyFade').oninput=adjustLayoutKey;
+      applyTouchLayout(gameWrap.getBoundingClientRect());
+      selectLayoutKey($('.skill-dock .attack'));
       return;
     }
     if(action==='reset'){
-      touchDraft={};$('#layoutHint').textContent='已恢复默认，保存后生效';
-    }else{
-      if(action==='save'){
-        try{localStorage.setItem(layoutKey,JSON.stringify(touchDraft));}
-        catch(_){$('#layoutHint').textContent='无法保存，请允许本地存储';return;}
-        savedLayout=touchDraft;notify('按键布局已保存');
-      }
-      touchDraft=null;gameWrap.classList.remove('adjusting-controls');
-      $('#panel').close();clearControls();syncHud();
+      touchDraft={};applyTouchLayout(gameWrap.getBoundingClientRect());
+      selectLayoutKey(selectedControl);$('#layoutHint').textContent='已恢复默认，保存后生效';
+      return;
     }
+    if(action==='save'){
+      try{localStorage.setItem(layoutKey,JSON.stringify(touchDraft));}
+      catch(_){$('#layoutHint').textContent='无法保存，请允许本地存储';return;}
+      savedLayout=touchDraft;notify('按键布局已保存');
+    }
+    selectedControl.classList.remove('selected-key');
+    selectedControl=null;touchDraft=null;gameWrap.classList.remove('adjusting-controls');
+    $('#panel').close();clearControls();syncHud();
     applyTouchLayout(gameWrap.getBoundingClientRect());
   }
   // Mobile browsers can suppress the first synthetic click immediately after a drag.
@@ -4996,32 +5025,34 @@
     event.preventDefault();event.stopPropagation();
     const el=event.target.closest('button,.mobile-move');
     if(layoutDrag||!touchControls.includes(el)||event.button!==0)return;
+    selectLayoutKey(el);
     const rect=el.getBoundingClientRect();
     el.style.translate='';
-    layoutDrag={el,id:event.pointerId,area:gameWrap.getBoundingClientRect(),base:el.getBoundingClientRect(),
+    const base=el.getBoundingClientRect();
+    el.style.translate=`${rect.left-base.left}px ${rect.top-base.top}px`;
+    layoutDrag={el,id:event.pointerId,area:gameWrap.getBoundingClientRect(),base,
       dx:rect.left+rect.width/2-event.clientX,dy:rect.top+rect.height/2-event.clientY};
     el.classList.add('dragging');gameWrap.setPointerCapture(event.pointerId);
-    moveLayoutKey(event);
   },true);
   function moveLayoutKey(event){
     if(layoutDrag?.id!==event.pointerId)return;
     const {el,area,base,dx,dy}=layoutDrag;
-    layoutDrag.pos=[(event.clientX+dx-area.left)/area.width,(event.clientY+dy-area.top)/area.height];
-    placeControl(el,layoutDrag.pos,area,base);
+    layoutDrag.moved=true;
+    placeControl(el,[(event.clientX+dx-area.left)/area.width,(event.clientY+dy-area.top)/area.height],area,base);
   }
   gameWrap.addEventListener('pointermove',moveLayoutKey);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])gameWrap.addEventListener(type,event=>{
     if(layoutDrag?.id!==event.pointerId)return;
-    const {el,area,pos}=layoutDrag;
-    if(type==='pointerup'){
+    const {el,area,moved}=layoutDrag;
+    if(type==='pointerup'&&moved){
       const a=el.getBoundingClientRect();
-      const blocked=[...touchControls,...$$('#panel,.minimap,.bars,.quest-tracker,.chat-window')].some(other=>{
+      const blocked=[...touchControls,...$$('#panel,.minimap,.bars,.chat-window')].some(other=>{
         if(el===other)return false;
         const b=other.getBoundingClientRect();
         return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
       });
-      if(!blocked)touchDraft[controlId(el)]=pos;
-      $('#layoutHint').textContent=blocked?'位置已占用，请移到空白处':'拖动按键调整位置';
+      if(!blocked)touchDraft[controlId(el)]=keyPosition(el,area);
+      else $('#layoutHint').textContent='位置已占用，请移到空白处';
     }
     applyTouchLayout(area);
   });
@@ -5046,13 +5077,7 @@
     controlLeft=Math.ceil(Math.min(W*.32,W*.13+130));
     controlRight=Math.ceil(Math.min(W*.44,340));
     if(running)camera=targetCameraX();
-    compactCombatSlot=null;
-    const left=$('.bars').getBoundingClientRect().right,map=$('.minimap').getBoundingClientRect();
-    const height=$('.mobile-utility').getBoundingClientRect().height;
-    if(map.left>left+8)compactCombatSlot={
-      x:((left+map.left)/2-rect.left)/scale,y:(map.top+height/2-rect.top)/scale,
-      scale:Math.min(1,(map.left-left-8)/(292*scale),(height-3)/(60*scale))
-    };
+    syncCombatSlot();
   };
   // Keep one live game. A separate viewport gives CSS and pointer events real phone coordinates.
   const phoneStage=$('#phoneStage'),phoneToggle=$('#phoneToggle');
@@ -5072,7 +5097,7 @@
       if(handheld)phoneDoc.body.append(gameWrap);
       else{
         phoneStage.before(gameWrap);
-        for(const el of touchControls)el.style.translate='';
+        applyTouchLayout();
       }
       phoneToggle.textContent=handheld?'切回电脑':'切换到手机';
       phoneToggle.setAttribute('aria-pressed',String(handheld));
@@ -5087,7 +5112,14 @@
   window.visualViewport?.addEventListener('resize',syncViewport);
   document.addEventListener('fullscreenchange',syncViewport);
   document.addEventListener('webkitfullscreenchange',syncViewport);
-  const resetMobileStick=()=>{mobileStickPointer=null;mobileInput.axis=mobileInput.axisY=0;mobileInput.left=mobileInput.right=false;mobileStick.classList.remove('active');mobileStick.style.transform='';mobileKnob.style.transform='translate(-50%,-50%)';};
+  function resetMobileStick(){
+    const pointer=mobileStickPointer;
+    mobileStickPointer=null;
+    if(pointer!==null&&mobileStick.hasPointerCapture?.(pointer))mobileStick.releasePointerCapture(pointer);
+    mobileInput.axis=mobileInput.axisY=0;mobileInput.left=mobileInput.right=false;
+    mobileStick.classList.remove('active');mobileStick.style.transform='';
+    mobileKnob.style.transform='translate(-50%,-50%)';
+  }
   const updateMobileStick=event=>{
     const rect=mobileStick.getBoundingClientRect(),maxRadius=rect.width*.33;
     const dx=event.clientX-stickX,dy=event.clientY-stickY,distance=Math.hypot(dx,dy);
@@ -5099,7 +5131,12 @@
     mobileInput.left=mobileInput.axis<0;mobileInput.right=mobileInput.axis>0;
   };
   function startMobileStick(event){
-    if(!handheld||event.button!==0||!running||state.auto||mapEditor.enabled||$('#panel').open||draftOpen()||mobileStickPointer!==null)return;
+    if(!handheld||event.button!==0||!running||state.auto||mapEditor.enabled||$('#panel').open||draftOpen())return;
+    // A fresh primary touch means the previous contact ended outside the web view.
+    if(mobileStickPointer!==null){
+      if(!event.isPrimary)return;
+      resetMobileStick();
+    }
     const area=gameWrap.getBoundingClientRect(),rect=mobileStick.getBoundingClientRect();
     const x=event.clientX-area.left,y=event.clientY-area.top;
     if(event.currentTarget===canvas){
@@ -5109,25 +5146,32 @@
       const point=worldPoint(event);
       if(clickableAt(point.x,point.y))return;
     }
-    event.preventDefault();audio.unlock();clickMoveTarget=null;player.autoLandingX=null;
+    event.preventDefault();audio.unlock();clickMoveTarget=null;
     mobileStickPointer=event.pointerId;stickX=event.clientX;stickY=event.clientY;
-    const left=clamp(x-rect.width/2,0,area.width-rect.width),top=clamp(y-rect.height/2,0,area.height-rect.height-16);
-    mobileStick.style.transform=`translate(${left+area.left-rect.left}px,${top+area.top-rect.top}px)`;
-    mobileStick.classList.add('active');mobileStick.setPointerCapture(event.pointerId);
+    const left=clamp(x-rect.width/2,6,area.width-rect.width-6),top=clamp(y-rect.height/2,5,area.height-rect.height-19);
+    const scale=+mobileStick.style.scale||1;
+    mobileStick.style.transform=`translate(${(left+area.left-rect.left)/scale}px,${(top+area.top-rect.top)/scale}px)`;
+    mobileStick.classList.add('active');
+    // Some embedded browsers cancel the touch before capture can be established.
+    try{mobileStick.setPointerCapture?.(event.pointerId);}
+    catch{resetMobileStick();}
   }
   mobileStick.addEventListener('pointerdown',startMobileStick);
   canvas.addEventListener('pointerdown',startMobileStick);
-  // Stop the touch from turning into a click-to-walk after the stick springs back.
-  canvas.addEventListener('touchstart',event=>{if(mobileStickPointer!==null)event.preventDefault();},{passive:false});
-  mobileStick.addEventListener('pointermove',event=>{if(event.pointerId===mobileStickPointer)updateMobileStick(event);});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>mobileStick.addEventListener(type,event=>{if(mobileStickPointer===null||event.pointerId===mobileStickPointer)resetMobileStick();}));
-  $$('[data-mobile-action]').forEach(button=>button.addEventListener('pointerdown',event=>{
-    if(event.button!==0||!running||mapEditor.enabled||$('#panel').open||draftOpen())return;
-    event.preventDefault();audio.unlock();
-    if(button.dataset.mobileAction==='jump')keys[state.keyBindings.jump]=true;
-    else interact();
-  }));
-
+  canvas.addEventListener('touchstart',event=>{if(mobileStickPointer!==null&&event.touches.length===1)event.preventDefault();},{passive:false});
+  // Keep tracking outside the moving ring, including releases delivered to the canvas.
+  onGameWindow('pointermove',event=>{
+    if(event.pointerId!==mobileStickPointer)return;
+    if(event.pointerType==='mouse'&&!event.buttons)resetMobileStick();
+    else updateMobileStick(event);
+  },true);
+  const finishStick=event=>{if(event.pointerId===mobileStickPointer)resetMobileStick();};
+  mobileStick.addEventListener('lostpointercapture',finishStick);
+  for(const type of ['pointerup','pointercancel'])onGameWindow(type,finishStick,true);
+  for(const type of ['touchend','touchcancel'])onGameWindow(type,event=>{
+    if(mobileStickPointer!==null&&!event.touches.length)resetMobileStick();
+  },true);
+  onGameWindow('pagehide',resetMobileStick);
   let heldAttack=null,queuedAction=null,manualUntil=0;
   const horizontalInput=()=>((keys[state.keyBindings.right]?1:0)-(keys[state.keyBindings.left]?1:0))||mobileInput.axis;
   function clearCombatInput(){heldAttack=null;queuedAction=null;manualUntil=0;keys[state.keyBindings.attack]=false;}
@@ -5181,9 +5225,9 @@
     button.onclick=event=>{if(event.detail===0)cast();};
   });
   $$('.item-dock [data-quick-slot]').forEach(b=>b.onclick=()=>useQuickItem(+b.dataset.quickSlot));
-  onGameKey('keydown',(e)=>{if(e.key==='Escape'&&e.code!=='Escape'&&$('#panel').open){e.preventDefault();e.stopImmediatePropagation();closePanelStep();}},true);
-  onGameKey('keydown',(e)=>{if(draftOpen())return;if(pendingBinding){e.preventDefault();if(e.code==='Escape'){pendingBinding=null;notify('已取消按键设置');openPanel('settings');return;}if(['MetaLeft','MetaRight'].includes(e.code)){notify('Windows / Command 键由系统占用，无法可靠绑定');return;}const conflict=Object.entries(state.keyBindings).find(([action,code])=>action!==pendingBinding&&code===e.code);if(conflict){notify(`按键 ${keyName(e.code)} 已用于 ${keyBindingDefs.find(item=>item[0]===conflict[0])?.[1]}`);return;}state.keyBindings[pendingBinding]=e.code;pendingBinding=null;keys={};save(false);syncHud();notify(`按键设置完成 · ${keyName(e.code)}`);openPanel('settings');return;}if(e.code==='Escape'&&$('#panel').open){e.preventDefault();closePanelStep();return;}if(!running||$('#panel').open||e.target.matches('input,textarea'))return;if(Object.values(state.keyBindings).includes(e.code)||['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(mapEditor.enabled){const selected=mapEditor.selection,resource=selected&&['decor','detail'].includes(selected.kind),delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(resource&&delta){const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2;item.platformId=-1;item.x=clamp(item.x+delta[0],half,zoneWidth-half);item.y=item.kind==='vine'?clamp(item.y+delta[1],0,zoneHeight-item.size):clamp(item.y+delta[1],item.size,zoneHeight);mapEditor.nudgeDirty=true;miniMapDue=true;$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · 方向键每次移动 1 像素`;return;}const step=e.shiftKey?240:100;if(['KeyA','ArrowLeft'].includes(e.code))camera=clamp(camera-step,0,Math.max(0,zoneWidth-W));if(['KeyD','ArrowRight'].includes(e.code))camera=clamp(camera+step,0,Math.max(0,zoneWidth-W));if(['KeyW','ArrowUp'].includes(e.code))cameraY=clamp(cameraY-step,0,Math.max(0,zoneHeight-H));if(['KeyS','ArrowDown'].includes(e.code))cameraY=clamp(cameraY+step,0,Math.max(0,zoneHeight-H));miniMapDue=true;return;}if(e.repeat)return;keys[e.code]=true;if(e.code===state.keyBindings.attack)pressAction('attack');if(e.code===state.keyBindings.dodge)pressAction('dash');if(e.code===state.keyBindings.switchWeapon){const ids=Object.keys(weaponData);selectWeapon(ids[(ids.indexOf(state.weapon)+1)%ids.length]);}for(const [i,slot] of runSlots().entries())if(e.code===state.keyBindings[`skill${i+1}`])pressAction(slot.id);for(let i=1;i<=3;i++)if(e.code===state.keyBindings[`item${i}`])useQuickItem(i-1);if(e.code===state.keyBindings.interact)interact();});
-  onGameKey('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>{if(running){collectPendingDrops();save(false);}});
+  onGameWindow('keydown',(e)=>{if(e.key==='Escape'&&e.code!=='Escape'&&$('#panel').open){e.preventDefault();e.stopImmediatePropagation();closePanelStep();}},true);
+  onGameWindow('keydown',(e)=>{if(draftOpen())return;if(pendingBinding){e.preventDefault();if(e.code==='Escape'){pendingBinding=null;notify('已取消按键设置');openPanel('settings');return;}if(['MetaLeft','MetaRight'].includes(e.code)){notify('Windows / Command 键由系统占用，无法可靠绑定');return;}const conflict=Object.entries(state.keyBindings).find(([action,code])=>action!==pendingBinding&&code===e.code);if(conflict){notify(`按键 ${keyName(e.code)} 已用于 ${keyBindingDefs.find(item=>item[0]===conflict[0])?.[1]}`);return;}state.keyBindings[pendingBinding]=e.code;pendingBinding=null;keys={};save(false);syncHud();notify(`按键设置完成 · ${keyName(e.code)}`);openPanel('settings');return;}if(e.code==='Escape'&&$('#panel').open){e.preventDefault();closePanelStep();return;}if(!running||$('#panel').open||e.target.matches('input,textarea'))return;if(Object.values(state.keyBindings).includes(e.code)||['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(mapEditor.enabled){const selected=mapEditor.selection,resource=selected&&['decor','detail'].includes(selected.kind),delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(resource&&delta){const item=selected.item,bounds=editorResourceBounds(selected),half=bounds.w/2;item.platformId=-1;item.x=clamp(item.x+delta[0],half,zoneWidth-half);item.y=item.kind==='vine'?clamp(item.y+delta[1],0,zoneHeight-item.size):clamp(item.y+delta[1],item.size,zoneHeight);mapEditor.nudgeDirty=true;miniMapDue=true;$('#debugStatus').textContent=`${editorResourceName(selected)} · X ${Math.round(item.x)} / Y ${Math.round(item.y)} · 方向键每次移动 1 像素`;return;}const step=e.shiftKey?240:100;if(['KeyA','ArrowLeft'].includes(e.code))camera=clamp(camera-step,0,Math.max(0,zoneWidth-W));if(['KeyD','ArrowRight'].includes(e.code))camera=clamp(camera+step,0,Math.max(0,zoneWidth-W));if(['KeyW','ArrowUp'].includes(e.code))cameraY=clamp(cameraY-step,0,Math.max(0,zoneHeight-H));if(['KeyS','ArrowDown'].includes(e.code))cameraY=clamp(cameraY+step,0,Math.max(0,zoneHeight-H));miniMapDue=true;return;}if(e.repeat)return;keys[e.code]=true;if(e.code===state.keyBindings.attack)pressAction('attack');if(e.code===state.keyBindings.dodge)pressAction('dash');if(e.code===state.keyBindings.switchWeapon){const ids=Object.keys(weaponData);selectWeapon(ids[(ids.indexOf(state.weapon)+1)%ids.length]);}for(const [i,slot] of runSlots().entries())if(e.code===state.keyBindings[`skill${i+1}`])pressAction(slot.id);for(let i=1;i<=3;i++)if(e.code===state.keyBindings[`item${i}`])useQuickItem(i-1);});
+  onGameWindow('keyup',(e)=>{keys[e.code]=false;if(mapEditor.enabled&&mapEditor.nudgeDirty&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){mapEditor.nudgeDirty=false;const item=mapEditor.selection.item;saveMapEdit(`资产位置 X ${Math.round(item.x)} / Y ${Math.round(item.y)} 已保存`);}});addEventListener('beforeunload',()=>{if(running){collectPendingDrops();save(false);}});
   addChatMessage('system','系统频道已连接 · 战斗记录将在这里显示','alert');renderChat();syncHud();syncViewport();requestAnimationFrame(frame);
 
   function renderDraft({title,subtitle,choices,refreshes,canRefresh,canBack,canSkip,recommendation}){

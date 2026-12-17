@@ -13,9 +13,9 @@ module.exports=({run,advance,assert,querySelector})=>{
     enter();run(`state.exploration.c1s1m1.visits=${visit-1};resetExploration()`);
     const kind=run('explorationSites[2].kind');
     approach(2);
-    run('state.auto=true;interact()');
+    run('state.auto=true;activateWorldTarget(clickableAt(player.x+player.w/2,330))');
     assert(!panel.open&&!run('state.exploration.c1s1m1.event'),'idle never claims a discovery');
-    run('state.auto=false;interact()');
+    run('state.auto=false;activateWorldTarget(clickableAt(player.x+player.w/2,330))');
     const hp=run('state.hp');advance(45);
     assert.equal(run('state.hp'),hp,'encounter choice pauses combat');
     choose(events[kind]);
@@ -32,12 +32,18 @@ module.exports=({run,advance,assert,querySelector})=>{
     delete events[kind];
   }
   assert.equal(Object.keys(events).length,0);
+  enter();
+  run("enemies=[];player.x=explorationSites[2].x-250;activateWorldTarget(clickableAt(explorationSites[2].x,330))");
+  assert(run("clickMoveTarget.site===explorationSites[2]"),'distant click targets the chosen encounter');
+  advance(110);
+  assert(panel.open&&run("inspectingSite===explorationSites[2]&&!clickMoveTarget"),'reaching it opens the encounter without another input');
+  panel.close();
   enter();approach(0);
-  run('state.hp=state.mp=20;interact();interact()');
+  run('state.hp=state.mp=20;activateWorldTarget(clickableAt(player.x+player.w/2,330));activateWorldTarget(clickableAt(player.x+player.w/2,330))');
   assert(run('state.hp===32&&state.mp===45&&explorationSites[3].found'),'spores heal and reveal, with cooldown');
   for(const map of [5,12]){
     enter(map);approach(0);
-    run("enemies=[makeEnemy(player.x+80,'mush')];player.skillCd[0]=4;interact()");
+    run("enemies=[makeEnemy(player.x+80,'mush')];player.skillCd[0]=4;activateWorldTarget(clickableAt(player.x+player.w/2,330))");
     assert(run(map===5?'enemies[0].slow===5&&enemies[0].hp<enemies[0].maxHp':'enemies[0].stun>0&&player.skillCd[0]===2'));
   }
   enter();run('player.x=explorationSites[3].x-410;updateExploration(.1)');
@@ -47,11 +53,11 @@ module.exports=({run,advance,assert,querySelector})=>{
   approach(3);run("activateWorldTarget(clickableAt(player.x,330))");
   choose('enter');choose('chest');
   assert(run('state.gold===134&&state.core===1&&state.exploration.c1s1m1.secret'));
-  run("state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');updateExploration(.1);interact()");
+  run("state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');updateExploration(.1);activateWorldTarget(clickableAt(player.x+player.w/2,330))");
   choose('bonus');
   run("enterZone('forest',860,false);updateExploration(.1)");
   assert(run('state.exploration.c1s1m1.bonus&&explorationSites.at(-1).done'),'restored chest is unique');
-  enter();approach(3);run('interact()');choose('enter');choose('fight');
+  enter();approach(3);run('activateWorldTarget(clickableAt(player.x+player.w/2,330))');choose('enter');choose('fight');
   assert(run("enemies.at(-1).type==='elite'&&enemies.at(-1).maxPoise>0&&!state.exploration.c1s1m1.secret"));
   const channel=run('JSON.stringify(channelState())');
   run('draw();damageEnemy(enemies.at(-1),1e6)');
