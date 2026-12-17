@@ -222,8 +222,8 @@ function checkCampStart() {
   for(const zone of ['forest','boss','camp']) {
     run(`running=false;state.zone='${zone}';state.auto=true;state.autoMode='progress'`);
     querySelector('#startBtn').onclick();
-    assert(run("!running && originInput.readOnly && originInput.value===state.playerName"));
-    run('creator.onsubmit({preventDefault(){}})');
+    assert(run("!running && creator.hidden && !roster.hidden && slots.innerHTML.includes(state.playerName)"));
+    querySelector('#enterHero').onclick();
     assert(run("running && state.zone==='camp' && !state.auto && !enemies.length && player.onGround"),zone+' save starts in camp');
     assert(run("state.level===71 && state.gold===102021 && state.fieldKills[state.fieldMapId]===20"));
   }
@@ -242,6 +242,7 @@ async function main() {
   console.log('Decoded',paths.size,'assets');
   // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
   run(read('atlas.js'));
+  run(read('skills.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
   const openingState=run('JSON.stringify(state)'),openingSeed=seed;
@@ -660,6 +661,7 @@ async function main() {
   require('./test-progression.cjs')(harness);
   require('./test-combat-run.cjs')(harness);
   require('./test-draft.cjs')(harness);
+  require('./test-skills.cjs')(harness);
 
   // One local save, separate characters, one copy of each stored item.
   let saved;
@@ -668,19 +670,27 @@ async function main() {
   choose({storeGearIndex:'0'});
   assert.equal(saved.warehouse.gear.length,1);
   const sword=saved.warehouse.gear[0].id;
-  run("$('#panel').close();running=false;previewClass('sword');originInput.value='白刃';creator.onsubmit({preventDefault(){}})");
+  run("$('#panel').close();running=false;showHeroList(1);previewClass('sword');originInput.value='白刃';creator.onsubmit({preventDefault(){}})");
   assert(run("state.weapon==='sword'&&state.level===1&&state.gold===0&&state.gear.length===0"));
-  assert(!saved.otherHeroes.staff.warehouse);
+  assert.equal(saved.activeSlot,1);
+  assert(!saved.otherHeroes[0].warehouse);
   run("openPanel('warehouse')");
   choose({withdrawGearIndex:'0'});
   run("openPanel('inventory')");
   choose({equipIndex:'0'});
   assert.equal(saved.equipment.weapon.id,sword);
-  run("$('#panel').close();running=false;previewClass('staff');creator.onsubmit({preventDefault(){}});save(false)");
+  run("$('#panel').close();running=false;showHeroList(2);previewClass('sword');originInput.value='第二把剑';creator.onsubmit({preventDefault(){}})");
+  assert.equal(saved.activeSlot,2);
+  assert.equal(saved.playerName,'第二把剑');
+  assert.equal(saved.equipment.weapon,null);
+  run("running=false;showHeroList(0);$('#enterHero').onclick()");
+  assert(!run("slots.innerHTML.includes('新建角色')"));
   assert.equal(saved.playerName,'星火');
   assert.equal(saved.level,27);assert.equal(saved.gold,701);
-  assert.equal(saved.otherHeroes.sword.equipment.weapon.id,sword);
-  assert(!saved.otherHeroes.sword.otherHeroes&&!saved.otherHeroes.sword.warehouse);
+  assert.equal(saved.otherHeroes[1].equipment.weapon.id,sword);
+  assert(!saved.otherHeroes[1].otherHeroes&&!saved.otherHeroes[1].warehouse);
+  assert.equal(saved.otherHeroes[2].weapon,saved.otherHeroes[1].weapon);
+  assert.equal(saved.otherHeroes[2].playerName,'第二把剑');
   assert.equal(saved.warehouse.gear.length+saved.gear.length,0);
   console.log('Checked independent heroes, shared storage and a single cross-class weapon transfer');
 }

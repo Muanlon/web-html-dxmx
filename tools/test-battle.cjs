@@ -55,6 +55,8 @@ module.exports=({run,advance,assert})=>{
   run("setupShot('sword',120);player.inv=0;enemies[0].hp=enemies[0].maxHp=50000");
   const normal=run('testContact(enemies[0])'),crit=run('criticalChance()');
   const reach=n=>run('for(let n=comboCount;n<'+n+';n++)testContact(enemies[0]);draw()');
+  reach(8);assert.equal(run('player.buffs.swordFury'),4,'first passive before the 50-hit cycle');
+  run('player.buffs.swordFury=0');
   reach(10);run('doAttack();attacks=[]');
   assert.ok(run('Math.abs(player.attackCd-.34/1.05)<1e-6'));
   reach(20);run('player.skillCd[0]=2;update(.1)');
