@@ -10,6 +10,24 @@
   const soundRandom=()=>((soundSeed=Math.imul(soundSeed,1664525)+1013904223>>>0)/4294967296);
   const limits={rainLand:.064,enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
 
+  const channels={ambient:[],skill:[]},volumes={};
+  for(const key of Object.keys(channels)){
+    const saved=Number(localStorage.getItem('dayless-volume-'+key)??100);
+    volumes[key]=saved>=0&&saved<=100?saved:100;
+  }
+  let environment,skillMix,skillAttacks,skillHits;
+  function volumeBus(key,target){
+    const bus=ctx.createGain();
+    bus.gain.value=volumes[key]/100;
+    bus.connect(target);channels[key].push(bus);
+    return bus;
+  }
+  function setVolume(key,percent){
+    volumes[key]=percent;
+    localStorage.setItem('dayless-volume-'+key,percent);
+    for(const bus of channels[key])bus.gain.setTargetAtTime(percent/100,ctx.currentTime,.015);
+  }
+
   function unlock(){
     if(muted||document.hidden)return;
     if(!ctx){
@@ -23,6 +41,11 @@
       // Keep attacks and impacts out of the cave reflections, especially on rapid hits.
       combat=ctx.createGain();combat.connect(compressor);
       attacks=ctx.createGain();attacks.connect(combat);
+      // Independent faders keep the existing dry hits, ducking and cave reflections.
+      environment=volumeBus('ambient',mix);
+      skillMix=volumeBus('skill',mix);
+      skillAttacks=volumeBus('skill',attacks);
+      skillHits=volumeBus('skill',combat);
       const wall=ctx.createBiquadFilter();wall.type='lowpass';wall.frequency.value=2100;mix.connect(wall);
       for(const [seconds,level,pan] of [[.119,.14,-.48],[.243,.078,.55]]){
         const echo=ctx.createDelay(),send=ctx.createGain(),side=ctx.createStereoPanner();
@@ -182,9 +205,9 @@
       const now=ctx.currentTime,hurt=name==='playerHit',gap=now-(lastSound.get(name)??-10);
       // Share one body across simultaneous targets, but keep a late critical cue.
       const accent=!blocked&&critical&&now-(lastSound.get('critical')??-10)>.07;
-      if(!hurt&&now-(lastSound.get('playerHit')??-10)<.06)return;
+      if(!hurt&&(!volumes.skill||now-(lastSound.get('playerHit')??-10)<.06))return;
       if(gap<.04&&!accent)return;
-      const {contact}=voices(options,combat);
+      const {contact}=voices(options,hurt?combat:skillHits);
       const weight=Math.max(.5,Math.min(1.5,options.weight??1)),rapid=gap<.14;
       if(gap>=.04){
         lastSound.set(name,now);
@@ -194,8 +217,8 @@
         contact(material,rate,level,hurt?0:.003);
         if(!blocked&&weight>1)contact('weight',pitch,level*(weight-1),.008);
         // Let the confirmed hit briefly cut through both the windup and the cave bed.
-        duck(attacks,hurt?.43:rapid?.78:.62,now);
-        duck(mix,blocked?.74:hurt?.48:.89-.18*weight,now);
+        duck(attacks,hurt?.43:1-(rapid?.22:.38)*volumes.skill/100,now);
+        duck(mix,blocked?.74:hurt?.48:1-(.11+.18*weight)*volumes.skill/100,now);
       }
       if(accent){lastSound.set('critical',now);contact('critical',pitch,rapid?.51:.78,.009);}
       return;
@@ -205,8 +228,12 @@
       if(ctx.currentTime-(lastSound.get(key)??-10)<limits[name])return;
       lastSound.set(key,ctx.currentTime);
     }
-    const attack=name==='sword'||name==='staff'||name==='bow'||name==='rainLand'||name==='enemyAttack';
-    const {tone,rush,chime,thump,contact,release}=voices(options,attack?attacks:mix);
+    let bus=mix;
+    if(name==='drip')bus=environment;
+    else if(name==='enemyAttack')bus=attacks;
+    else if(name==='sword'||name==='staff'||name==='bow'||name==='rainLand')bus=skillAttacks;
+    else if(options.skill||name==='dash'||name==='teleport'||name==='skyPulse'||name==='starPulse')bus=skillMix;
+    const {tone,rush,chime,thump,contact,release}=voices(options,bus);
     switch(name){
       case 'rainLand':
         contact('bow',pitch*1.1,.52);
@@ -270,7 +297,7 @@
     if(muted||document.hidden)return;
     unlock();if(!ctx)return;
     const shortCast=rank===0||(weapon==='sword'&&rank<=2)||(weapon==='bow'&&rank===1);
-    const {tone,rush,chime,thump,release}=voices({},shortCast?attacks:mix);
+    const {tone,rush,chime,thump,release}=voices({},shortCast?skillAttacks:skillMix);
     if(rank===0)release(weapon,.9,1.19);
     if(weapon==='sword'){
       if(rank===0)tone(182,69,.15,.2,.037);
@@ -303,7 +330,7 @@
     if(muted||musicZone===zone)return;
     unlock();if(!ctx)return;
     stopAmbience();
-    musicZone=zone;music=ctx.createGain();music.gain.value=.54;music.connect(mix);
+    musicZone=zone;music=ctx.createGain();music.gain.value=.54;music.connect(environment);
     const boss=zone==='boss',camp=zone==='camp',bar=boss?2.16:camp?3.2:3.72;
     const roots=boss?[45,45,46,43,45,48,46,40]:camp?[50,57,54,55,50,54,59,57]:[50,48,46,45,50,53,48,43];
     const melody=boss?[69,70,72,64,69,76,70,68]:camp?[74,76,81,79,78,76,74,73]:[69,72,65,64,74,69,67,62];
@@ -344,5 +371,5 @@
     const button=event.target.closest('button');
     if(event.isTrusted&&button&&!button.matches('[data-action],[data-skill],[data-mobile-action],[data-sound-toggle],#startBtn,[data-pick]'))sfx('ui');
   },true);
-  window.GameAudio={unlock,sfx,attack:sfx,skill,ambient,setMuted,isMuted:()=>muted};
+  window.GameAudio={unlock,sfx,attack:sfx,skill,ambient,setVolume,getVolume:key=>volumes[key],setMuted,isMuted:()=>muted};
 })();
