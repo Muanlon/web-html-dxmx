@@ -1,0 +1,117 @@
+#panel[data-id="campTravel"]{
+  width:var(--panel-w);height:var(--panel-h);overflow:hidden;
+  --head:clamp(44px,9cqh,70px);--foot:clamp(54px,12cqh,94px);--atlas-gap:clamp(8px,1.5cqw,22px);
+}
+#panel[data-id="campTravel"] .panel-head{height:var(--head);padding:0 var(--atlas-gap)}
+#panel[data-id="campTravel"] .panel-head h2{font-size:clamp(16px,2cqw,22px);margin:0}
+#panel[data-id="campTravel"] .panel-head small{font-size:9px;color:#f1bd72;letter-spacing:.12em}
+#panel[data-id="campTravel"] .panel-body{
+  padding:0;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) var(--foot);
+  height:calc(100% - var(--head));background:none
+}
+.atlas-chapters{
+  position:absolute;inset:0 calc(44px + var(--atlas-gap)) auto 15%;height:var(--head);
+  display:grid;grid-template-columns:repeat(5,1fr);
+}
+.atlas-chapters button{
+  display:flex;align-items:center;justify-content:center;gap:.45em;position:relative;
+  font-family:inherit;padding:0;border:0;color:#edddbf;background:none;cursor:pointer
+}
+.atlas-chapters button span{font-size:clamp(12px,1.4cqw,16px);font-weight:700;white-space:nowrap}
+.atlas-chapters svg{width:min(3.6cqw,45px);height:75%}
+.atlas-chapters .sealed{color:#c2b3a6}
+.atlas-chapters .sealed svg{filter:grayscale(1) brightness(.87)}
+.atlas-chapters button:hover,.atlas-chapters button[aria-pressed=true]{
+  color:#ffe4a3;background:linear-gradient(transparent,#ffc26832);box-shadow:inset 0 -3px #ffce79
+}
+.atlas-chapters button[aria-pressed=true]:after{
+  position:absolute;content:"";width:7px;height:7px;background:#ffe2a3;bottom:0;transform:rotate(45deg)
+}
+.atlas-world{
+  display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;position:relative;
+  background:var(--paper-grain),radial-gradient(ellipse,#714331 0%,#443025 55%,#241b1a 98%);background-blend-mode:soft-light;
+  box-shadow:inset 0 0 38px #140c0a80;overflow:hidden
+}
+.atlas-districts{width:100%;display:grid;grid-template-columns:repeat(3,1fr);padding-top:clamp(6px,2cqh,18px)}
+.atlas-districts div{
+  display:flex;align-items:center;justify-content:center;gap:.65em;font-size:clamp(11px,1.5cqw,17px);font-weight:700;
+  color:#ffe6ad;text-shadow:0 2px 3px #140e0b
+}
+.atlas-districts span{color:#8be1b5;font:600 .85em Georgia,serif}
+.atlas-districts .sealed,.atlas-districts .sealed span{color:#bfafa1}
+.atlas-districts div:before,.atlas-districts div:after{
+  content:"";width:15%;height:1px;background:linear-gradient(90deg,transparent,#d49d5e)
+}
+.atlas-districts div:after{transform:scaleX(-1)}
+.atlas-chart{width:100%;height:100%;min-height:0;display:block;touch-action:manipulation}
+.atlas-tile{cursor:pointer;outline:none}
+.atlas-light{fill:url(#landLight);pointer-events:none}
+.atlas-seam{fill:url(#strata);stroke:#35252c;stroke-width:2.8;pointer-events:none}
+.atlas-tile.sealed,.atlas-drawing.sealed{filter:grayscale(1) brightness(.82)}
+.atlas-tile:hover .atlas-seam,.atlas-tile:focus-visible .atlas-seam{stroke:#fff0aa;stroke-width:5}
+.atlas-choice{pointer-events:none;fill:#fff3ac18;stroke:#ffdc82;stroke-width:5;filter:drop-shadow(0 0 5px #ffc052)}
+.atlas-trail{pointer-events:none}
+.atlas-site{cursor:pointer}
+.atlas-site:hover .atlas-pin circle{stroke:#ffe992}
+.atlas-trail{stroke:#d6c7ab;stroke-dasharray:2 10;stroke-width:4;stroke-linecap:round;opacity:.72}
+.atlas-trail .mapped{stroke:#ffdb85;opacity:1}
+.atlas-drawing{stroke:#23191b;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}
+.atlas-site .atlas-drawing.lit{filter:drop-shadow(0 -3px 8px var(--mineral))}
+.atlas-pin circle{stroke:#f4bf73;stroke-width:2.5;fill:#492919}
+.atlas-pin text{text-anchor:middle;fill:#fff2c8;font:bold 18px Georgia,serif}
+.atlas-pin.sealed{color:#c3bfb8}
+.atlas-pin.sealed circle{fill:#282629;stroke:#918d8a}
+.atlas-pin.chosen circle{stroke:#fff4b1;stroke-width:3}
+.atlas-pin.chosen.lit circle{fill:#94532b}
+.atlas-pin>path{display:none;fill:#ffdb76;stroke:#714020;stroke-width:2}
+.atlas-pin.chosen>path{display:block}
+.atlas-destination{
+  display:flex;align-items:center;gap:var(--atlas-gap);padding:0 calc(1.3 * var(--atlas-gap));
+  border-top:1px solid #ac794c;background:linear-gradient(#37261ce6,#201917d6);color:#e9d3b2;font-size:clamp(11px,1.2cqw,14px)
+}
+.atlas-details{flex:1;min-width:0}
+.atlas-details h3{font-size:clamp(14px,1.6cqw,21px);color:#ffe4af;margin:0}
+.atlas-details h3 span{font:700 .8em Georgia,serif;margin-left:.45em;color:#95e1bd}
+.atlas-details p{margin:.28em 0 0;line-height:1.2}
+.atlas-locked,.atlas-destination button{
+  font:inherit;font-weight:bold;cursor:pointer;padding:.8em 1.65em;background:linear-gradient(#436657,#203834);
+  color:#aff0cb;border:1px solid #80bea7;border-radius:6px;white-space:nowrap
+}
+.atlas-locked{cursor:default;background:#292323;color:#b9aba0;border-color:#6f5a4a}
+.atlas-destination .primary{background:linear-gradient(#ffe298,#dfa04f);border-color:#ffdb92;color:#3b2110;box-shadow:0 3px 0 #894726}
+.atlas-destination button:hover{filter:brightness(1.12)}
+.atlas-destination button:active{transform:translateY(2px)}
+@container (max-height:515px) or (max-width:860px){
+  #panel[data-id="campTravel"] .panel-head small,.atlas-recovery{display:none}
+  .atlas-chapters{left:14%;right:46px}
+  .atlas-chapters button{gap:2px}
+  .atlas-destination button,.atlas-locked{padding:.7em 1.05em}
+  .atlas-districts div:before,.atlas-districts div:after{width:10%}
+}
+@container (max-width:690px){
+  #panel[data-id="campTravel"] .panel-head h2{font-size:12px}
+  .atlas-chapters button span{font-size:11px}
+  .atlas-chapters svg{display:none}
+  .atlas-destination{font-size:10px}
+  .atlas-destination button{padding:.8em}
+}
+
+#openAtlas{
+  position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;
+  background:transparent;pointer-events:auto;cursor:pointer;touch-action:manipulation
+}
+#openAtlas svg{position:absolute;right:5px;top:5px;width:18px;fill:none;stroke:#ffe4ad;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 1px 1px #151311)}
+#openAtlas:hover svg,#openAtlas:focus-visible svg{stroke:white}
+.atlas-context{
+  position:absolute;inset:0 calc(44px + var(--atlas-gap)) auto 18%;height:var(--head);
+  display:flex;align-items:center;gap:.55em;color:#ffe3ab;font-size:clamp(11px,1.45cqw,17px)
+}
+.atlas-context svg{height:76%;width:min(4.2cqw,46px)}
+.atlas-context span,.atlas-context button{margin-left:auto;font-size:.94em;color:#a3f6d7}
+.atlas-context button{
+  display:flex;align-items:center;gap:.6em;padding:6px 9px;min-height:30px;
+  background:#18362d;border:1px solid #609980;border-radius:6px;cursor:pointer
+}
+.atlas-context button:before{content:"";width:.7em;height:.7em;box-shadow:0 0 5px #52ffd4;border:2px solid #8df9d6;border-radius:50%}
+.atlas-pin circle.atlas-position{fill:#173329;stroke:#83ffda;stroke-width:3;filter:drop-shadow(0 0 4px #26ffc4)}
+.atlas-destination strong{color:#94e8cd}

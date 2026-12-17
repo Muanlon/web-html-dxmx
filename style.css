@@ -702,16 +702,26 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .player-avatar-frame:after{border-radius:11px 5px;border-color:#fff2c06e}
 @media(hover:hover){.player-avatar-frame:hover{border-color:#fff1bb;box-shadow:0 0 10px #f4b45480}}
 .player-avatar-frame:active{transform:scale(.96)}
+#avatarLevel{
+  position:absolute;inset:auto 2px 2px;pointer-events:none;text-align:center;
+  padding:4px 0 2px;color:#ffe3a2;font-size:13px;font-weight:900;line-height:1;
+  font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #190c05,0 0 3px #211508;
+  background:linear-gradient(transparent,#321c11df 38%,#1f140ff0);border-radius:0 0 10px 4px
+}
 .hud-row{font-variant-numeric:tabular-nums}
 .hud-row>b{font-size:11px;white-space:nowrap}
 .hud-row>span{color:var(--ui-cream)}
 .bar{box-shadow:0 1px 4px #140e105e}
 .buff-hud em,.minimap header span{font-size:9px}
 
-.minimap{height:104px;border:0;box-shadow:none;background:transparent}
+.minimap{height:104px;border:0;box-shadow:none;background:var(--paper-grain),radial-gradient(ellipse,#735035,#35221b 80%);background-blend-mode:soft-light}
+#miniTerrain{position:absolute;inset:0;width:100%;height:100%}
+.minimap canvas{position:relative}
+.minimap header{z-index:1}
+#openAtlas{z-index:2}
 .minimap header{position:absolute;inset:14px 7px 3px;text-align:center;line-height:1.12;text-shadow:0 1px 3px #000,0 0 4px #00100f}
 .minimap header b{position:absolute;inset:auto 0 0;font-size:11px;color:var(--ui-cream)}
-.minimap header span{color:#a1e3d3;line-height:1}
+.minimap header span{color:#f6d49a;line-height:1}
 .minimap canvas{width:100%;height:100%;display:block}
 
 

@@ -1018,27 +1018,27 @@
   }
   function trackedRows(){
     const rows=[];
-    function add(type,title,status,progress){
+    function add(type,title,status,progress,icon,id=icon){
       const done=['ready','claimed','completed'].includes(status);
       const color=done?'done':status==='active'?'active':'pending';
-      const text=done?(status==='ready'?'可提交':'已完成'):status==='active'?progress:'未开始';
-      rows.push(`<div class="${color}"><span>${type}·${title}</span><b>${text}</b></div>`);
+      const text=done?(status==='ready'?(state.supplyTasks[id]?'激活':'领奖'):'已完成'):status==='active'?progress:'未开始';
+      rows.push(`<button type="button" class="${color} ${status}" data-task="${id}"><span><i data-quest-icon="${icon}" aria-hidden="true"></i>${type}·${title}</span><b>${text}</b></button>`);
     }
     const pins=state.trackedTasks,main=pins.main&&(currentMainQuest()||mainQuestOrder.at(-1));
     for(const id of questOrder){
       if(!pins[id]&&main!==id)continue;
       const def=questDefs[id],q=state.quests[id];
-      add(def.type,def.name.split(' · ').at(-1),q.status,id==='jobTrial'?`${state.level}/100`:questProgress(id).join('/'));
+      add(def.type,def.name.split(' · ').at(-1),q.status,id==='jobTrial'?`${state.level}/100`:questProgress(id).join('/'),id);
     }
     const bounty=channelState().bounty;
     if(pins.bounty&&bounty&&bounty.status!=='expired'){
       const def=bountyDefs.find(item=>item.id===bounty.id);
-      add('悬赏',def.name,bounty.status,'0/1');
+      add('悬赏',def.name,bounty.status,'0/1','bounty');
     }
     for(const [id,task] of Object.entries(state.supplyTasks)){
       if(!pins[id])continue;
       const map=fieldMapById(id);
-      add(task.type==='kill'?'清怪':'补给',map.name.split(' · ').at(-1),task.status,`${task.progress}/${task.target}`);
+      add(task.type==='kill'?'清怪':'补给',map.name.split(' · ').at(-1),task.status,`${task.progress}/${task.target}`,task.type==='kill'?'armament':'loot',id);
     }
     return rows;
   }
@@ -1058,6 +1058,18 @@
   $('#taskToggle').onclick=()=>{
     state.tasksCollapsed=!state.tasksCollapsed;taskPage=nextTaskPage=0;
     renderTrackedTasks();save(false);
+  };
+  $('#trackedTasks').onclick=e=>{
+    const id=e.target.closest('[data-task]')?.dataset.task;
+    if(!id||draftOpen()||mapEditor.enabled||touchDraft)return;
+    if(state.quests[id]?.status==='ready'){claimQuest(id);return;}
+    if(state.supplyTasks[id]?.status==='ready'){completeSupplyTask(id);return;}
+    openPanel('missions');
+    if(mainQuestOrder.includes(id))$(`[data-stage="${id}"]`).click();
+    const row=$(`[data-journal-task="${id}"]`),group=row.closest('details');
+    if(group)group.open=true;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:'center'});
   };
   function toggleTaskPin(button){
     const id=button.dataset.track,on=!state.trackedTasks[id];
@@ -1138,6 +1150,15 @@
   }
   function syncHud(){
     syncAutoReport();renderTrackedTasks();
+    $('#avatarLevel').textContent=`Lv.${state.level}`;
+    const terrain=$('#miniTerrain'),field=activeFieldMap();
+    const chapter=state.zone==='camp'?0:state.zone==='boss'?state.activeBossChapter:field.chapter;
+    const sub=state.zone==='camp'?0:state.zone==='boss'?2:field.sub;
+    const region=state.zone+'-'+chapter+'-'+sub;
+    if(terrain.dataset.region!==region){
+      terrain.innerHTML=window.DaylessAtlas.miniature(state.zone,chapter,sub);
+      terrain.dataset.region=region;miniMapDue=true;
+    }
     $('#journeyBtn').dataset.ready=mainQuestOrder.some(id=>state.quests[id].status==='ready')?'yes':'no';
     gameDoc.documentElement.dataset.weapon=state.weapon;
     gameDoc.documentElement.dataset.zone=state.zone;
@@ -1276,7 +1297,7 @@
   const currentSupplyTask=()=>state.supplyTasks[state.fieldMapId]||null;
   const supplyTaskText=task=>task.type==='kill'?`清除威胁 · 击杀敌人 ${task.progress}/${task.target}`:`物资回收 · 收集补给物资 ${task.progress}/${task.target}`;
   function acceptSupplyTask(){const map=activeFieldMap(),collect=seeded(map.seed+901)>.5,target=map.global===0?(collect?3:5):collect?6+Math.floor(seeded(map.seed+902)*3):10+Math.floor(seeded(map.seed+903)*4),task={type:collect?'collect':'kill',target,progress:0,status:'active'};state.supplyTasks[map.id]=task;notify(`已接取补给任务 · ${supplyTaskText(task)}`);addChatMessage('system',`临时物资点任务 · ${map.name} · ${supplyTaskText(task)}`,'xp');if(state.trackedTasks[state.fieldMapId])renderTrackedTasks();save(false);return task;}
-  function advanceSupplyTask(type){const task=currentSupplyTask();if(state.zone!=='forest'||state.checkpoint||!task||task.status!=='active'||task.type!==type)return;task.progress=Math.min(task.target,task.progress+1);if(task.progress>=task.target){task.status='ready';notify('补给任务完成 · 返回临时物资点激活');addChatMessage('system',`补给任务完成 · ${activeFieldMap().name} · 返回石碑激活`,'xp');}if(state.trackedTasks[state.fieldMapId])renderTrackedTasks();save(false);}
+  function advanceSupplyTask(type){const task=currentSupplyTask();if(state.zone!=='forest'||state.checkpoint||!task||task.status!=='active'||task.type!==type)return;task.progress=Math.min(task.target,task.progress+1);if(task.progress>=task.target){task.status='ready';notify('补给任务完成 · 点击追踪任务或石碑激活');addChatMessage('system',`补给任务完成 · ${activeFieldMap().name} · 返回石碑激活`,'xp');}if(state.trackedTasks[state.fieldMapId])renderTrackedTasks();save(false);}
   function mapActivityState(map){const saved=state.mapActivities[map.id]||{};return{progress:Math.min(map.activity?.goal||0,Math.max(0,Number(saved.progress)||0)),completed:!!saved.completed};}
   function advanceMapActivity(map,event,amount=1){if(!map.activity||map.activity.type!==event)return;const current=mapActivityState(map);if(current.completed)return;current.progress=Math.min(map.activity.goal,current.progress+amount);state.mapActivities[map.id]=current;if(current.progress>=map.activity.goal){current.completed=true;markRecovery('activity');const gold=45+map.global*7;state.gold+=gold;trackYield('gold',gold);trackYield(['spore','iron','core'][map.sub],[3,5,1][map.sub]);if(map.sub===0)state.spore+=3;else if(map.sub===1)state.iron+=5;else state.core+=1;gainXp(30+map.global*5);audio.sfx('level');notify(`区域活动完成 · ${map.activity.name}`);addChatMessage('system',`区域活动完成 · ${map.activity.name} · ${map.activity.reward}`,'xp');save(false);}}
   const checkpointSurface=()=>platforms('forest')[0];
@@ -1360,6 +1381,7 @@
     else enemies=[];
     resetExploration();
     if(zone==='forest')markRecovery(null);
+    if($('#panel').open&&$('#panel').dataset.id==='campTravel')openPanel('campTravel');
     audio.ambient(zone);audio.sfx('zone');syncHud(); save(false);if(announce)notify(`进入 ${maps[zone].name}`);
   }
   // Only discoveries and claimed rewards survive travel. Combatants belong to the current visit.
@@ -1487,7 +1509,7 @@
     const site=explorationSites.find(s=>s.kind!=='terrain'&&!s.done);
     if(!site)return '本图探索完成';
     const dir=site.x>player.x+player.w/2?'右':'左';
-    return site.remaining?'击败守卫 · 剩余 '+site.remaining:site.kind==='secret'&&!site.found?'向'+dir+'寻找透光的岩缝':site.name+' · '+(Math.abs(site.x-player.x-player.w/2)<96?'靠近互动':'向'+dir+'探索');
+    return site.remaining?'击败守卫 · 剩余 '+site.remaining:site.kind==='secret'&&!site.found?(dir==='右'?'透光岩缝 →':'← 透光岩缝'):Math.abs(site.x-player.x-player.w/2)<96?'点击'+site.name:dir==='右'?site.name+' →':'← '+site.name;
   }
   function updateExploration(dt){
     if(mapEditor.enabled)return;
@@ -2424,8 +2446,25 @@
     if(state.weapon==='staff'&&talentRank('astralFall')&&i>=3)for(let pulse=0;pulse<3;pulse++)scheduleAttack(()=>addAttack({x:combatViewX(),y:0,w:BASE_W,h:H,life:.36,maxLife:.36,damage:damage*.6,dir:player.dir,color:'#ffc878',kind:'starfallPulse',vx:0,knock:120,stun:.35,gearProc:true,group:attackGroup(12)}),450+pulse*270);
     burst(player.x+15,player.y+24,weaponData[state.weapon].color,12);
   }
+  function completeSupplyTask(id){
+    const task=state.supplyTasks[id],map=fieldMapById(id);
+    if(task?.status!=='ready')return;
+    task.status='completed';
+    if(!state.activatedSupplyPoints.includes(id))state.activatedSupplyPoints.push(id);
+    if(state.zone==='forest'&&state.fieldMapId===id)state.checkpoint=true;
+    state.questStage=Math.max(state.questStage,2);
+    markRecovery('supply',map);refreshQuests();
+    notify(`物资点已激活 · ${map.name}`);
+    addChatMessage('system',`临时物资点激活 · ${map.name} · 安全气泡已展开`,'xp');
+    syncHud();save(false);
+  }
   function useCheckpoint(){
-    if(!state.checkpoint){let task=currentSupplyTask();if(!task)task=acceptSupplyTask();else if(task.status!=='ready')notify(`补给任务进行中 · ${supplyTaskText(task)}`);else{task.status='completed';if(!state.activatedSupplyPoints.includes(state.fieldMapId))state.activatedSupplyPoints.push(state.fieldMapId);state.checkpoint=true;state.questStage=Math.max(state.questStage,2);markRecovery('supply');refreshQuests();notify('补给任务已提交 · 临时物资点激活');addChatMessage('system',`临时物资点激活 · ${activeFieldMap().name} · 安全气泡已展开`,'xp');save(false);}}
+    if(!state.checkpoint){
+      const task=currentSupplyTask();
+      if(!task)acceptSupplyTask();
+      else if(task.status==='ready')completeSupplyTask(state.fieldMapId);
+      else notify(`补给任务进行中 · ${supplyTaskText(task)}`);
+    }
     openPanel('checkpoint');audio.sfx('zone',{volume:.45});syncHud();
   }
   function worldPoint(event){const rect=canvas.getBoundingClientRect();return{x:(event.clientX-rect.left)*W/rect.width+camera,y:(event.clientY-rect.top)*H/rect.height+cameraY};}
@@ -2599,8 +2638,8 @@
       if(id==='inventory')syncInventory();
       if(id==='characterDetails')syncCharacterStats();
     }
-    renderBuffs();nearby='';if(state.zone==='camp'&&nearCampStone())nearby='使用出征石碑';if(state.zone==='camp'&&state.rescued&&Math.abs(player.x+player.w/2-surveyorX())<40)nearby='勘探员 · 查看成就';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
-    const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.textContent=`点击目标 · ${nearby}`;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
+    renderBuffs();nearby='';if(state.zone==='camp'&&nearCampStone())nearby='出征石碑';if(state.zone==='camp'&&state.rescued&&Math.abs(player.x+player.w/2-surveyorX())<40)nearby='查看成就';if(state.zone==='boss'&&player.x<170)nearby='返回营地';
+    const prompt=$('#prompt');prompt.classList.toggle('hidden',!nearby);if(nearby){prompt.dataset.questIcon=state.zone==='boss'?'landmarks':nearby==='出征石碑'?'scouting':'elite';prompt.textContent=nearby;let anchorX=player.x+player.w/2,anchorY=player.y-38;if(state.zone==='camp'&&nearCampStone()){anchorX=CAMP_STONE_X;anchorY=CAMP_STONE_Y-190*CAMP_STONE_SCALE;}prompt.style.left=`${clamp((anchorX-camera)/W*100,12,88)}%`;prompt.style.top=`${clamp((anchorY-cameraY)/H*100,16,74)}%`;}
     const boss=enemies.find(e=>e.type==='boss'&&(!e.dead||e.hpLosses.length));
     const elite=enemies.filter(e=>e.type==='elite'&&(!e.dead||e.hpLosses.length)).sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x))[0];
     $('#bossHud').classList.toggle('hidden',!boss);
@@ -2647,7 +2686,7 @@
     if(draftOpen())return tickDraft();
     updateDraft(dt);
     if(draftOpen())return;
-    if($('#panel').open&&($('#panel').dataset.id==='explore'||$('#panel').dataset.id==='journey'&&!state.auto))return;
+    if($('#panel').open&&($('#panel').dataset.id==='explore'||['journey','campTravel'].includes($('#panel').dataset.id)&&!state.auto))return;
     // Recovery runs even during brief hit pauses, independently of attack frequency.
     for(const e of enemies)updateEnemyMeters(e,elapsed);
     if(state.auto&&autoReport)autoReport.seconds+=elapsed;
@@ -2936,17 +2975,46 @@
     if(miniMapDue){drawMiniMap();miniMapDue=false;}
   }
   function drawMiniMap(){
-    const mw=miniW,mh=miniH,pad=8,worldW=zoneWidth,worldH=zoneHeight,sx=(mw-pad*2)/worldW,sy=(mh-14)/worldH;
-    miniCtx.clearRect(0,0,mw,mh);const bg=miniCtx.createLinearGradient(0,0,0,mh);bg.addColorStop(0,'#102c32');bg.addColorStop(1,'#07151c');miniCtx.fillStyle=bg;miniCtx.fillRect(0,0,mw,mh);
-    miniCtx.fillStyle='rgba(117,233,178,.08)';miniCtx.fillRect(pad+clamp(camera,0,Math.max(0,worldW-W))*sx,3+clamp(cameraY,0,Math.max(0,worldH-H))*sy,Math.min(W,worldW)*sx,Math.min(H,worldH)*sy);miniCtx.strokeStyle='rgba(143,238,192,.25)';miniCtx.lineWidth=1;miniCtx.strokeRect(pad+clamp(camera,0,Math.max(0,worldW-W))*sx+.5,3.5+clamp(cameraY,0,Math.max(0,worldH-H))*sy,Math.min(W,worldW)*sx-1,Math.min(H,worldH)*sy-1);
-    platforms().forEach((p,i)=>{const x=pad+clamp(p.x,0,worldW)*sx,y=5+p.y*sy,w=Math.max(2,Math.min(p.w,worldW-Math.max(0,p.x))*sx);miniCtx.fillStyle=i===0?'#39705a':'#5aac79';miniCtx.fillRect(x,y,w,i===0?5:3);});
-    const marker=(x,y,color,r=2)=>{miniCtx.fillStyle=color;miniCtx.shadowBlur=miniScale*(r>2?7:3);miniCtx.shadowColor=color;miniCtx.beginPath();miniCtx.arc(pad+clamp(x,0,worldW)*sx,5+clamp(y,0,worldH)*sy,r,0,Math.PI*2);miniCtx.fill();miniCtx.shadowBlur=0;};
-    if(state.zone==='forest')drawExplorationMap(marker);
-    if(state.zone==='camp'){if(state.rescued)marker(surveyorX(),CAMP_STONE_Y-43,'#93fada',2);campNpcs.forEach(n=>marker(n.x,n.y-58*(n.scale||1),n.color,2.2));marker(CAMP_STONE_X,CAMP_STONE_Y-92*CAMP_STONE_SCALE,'#f0c45c',3.4);}
-    if(state.zone==='forest')marker(checkpointX(),checkpointY()-115*checkpointScale(),state.checkpoint?'#80f3a5':'#7a8781',3);
-    if(state.zone==='boss')marker(35,FIELD_GROUND-38,'#72eca9',3);
-    enemies.filter(e=>!e.dead).forEach(e=>marker(e.x+e.w/2,e.y+e.h/2,e.type==='boss'?'#ff4d88':e.type==='elite'?'#ffb35c':e.type==='moth'?'#65dfff':'#d77dff',e.type==='boss'?3.5:e.type==='elite'?3:1.8));
-    const px=pad+clamp(player.x+player.w/2,0,worldW)*sx,py=5+clamp(player.y+player.h/2,0,worldH)*sy;miniCtx.save();miniCtx.translate(px,py);miniCtx.rotate(player.dir>0?Math.PI/2:-Math.PI/2);miniCtx.fillStyle='#fff4a8';miniCtx.shadowBlur=miniScale*9;miniCtx.shadowColor='#ffe46b';miniCtx.beginPath();miniCtx.moveTo(0,-5);miniCtx.lineTo(4,4);miniCtx.lineTo(0,2);miniCtx.lineTo(-4,4);miniCtx.closePath();miniCtx.fill();miniCtx.restore();
+    const pad=10,sx=(miniW-pad*2)/zoneWidth,sy=49/zoneHeight;
+    const xAt=x=>pad+clamp(x,0,zoneWidth)*sx,yAt=y=>32+clamp(y,0,zoneHeight)*sy;
+    const c=miniCtx;
+    c.clearRect(0,0,miniW,miniH);c.save();
+    if(zoneWidth>W){
+      const left=xAt(clamp(camera,0,zoneWidth-W)),top=yAt(cameraY)+9;
+      c.fillStyle='#ffe9aa24';c.strokeStyle='#ffe297a3';c.lineWidth=1;
+      c.fillRect(left,top,W*sx,35);c.strokeRect(left,top,W*sx,35);
+    }
+    platforms().forEach((p,i)=>{
+      const x=xAt(p.x),y=yAt(p.y),w=xAt(p.x+p.w)-x;
+      c.fillStyle='#422c2b';c.fillRect(x,y,w,i?3:4);
+      c.fillStyle=i?'#efc488':'#edcf93';c.fillRect(x,y,w,1.6);
+    });
+    function marker(x,y,color,r=2,diamond=false){
+      const cx=xAt(x),cy=yAt(y);
+      c.beginPath();
+      if(diamond){c.moveTo(cx,cy-r);c.lineTo(cx+r,cy);c.lineTo(cx,cy+r);c.lineTo(cx-r,cy);c.closePath();}
+      else c.arc(cx,cy,r,0,Math.PI*2);
+      c.strokeStyle='#2e1c20';c.lineWidth=1.5;c.stroke();c.fillStyle=color;c.fill();
+    }
+    if(state.zone==='camp'){
+      if(state.rescued)marker(surveyorX(),CAMP_STONE_Y-43,'#93fada');
+      campNpcs.forEach(n=>marker(n.x,n.y-58*(n.scale||1),n.color,2.6));
+      marker(CAMP_STONE_X,CAMP_STONE_Y-92*CAMP_STONE_SCALE,'#ffda71',4.4,true);
+    }else if(state.zone==='forest'){
+      drawExplorationMap(marker);
+      marker(checkpointX(),checkpointY()-115*checkpointScale(),state.checkpoint?'#87ffcb':'#d6c6aa',4,true);
+    }else marker(35,FIELD_GROUND-38,'#93ffcf',4,true);
+    for(const e of enemies){
+      if(e.dead)continue;
+      const boss=e.type==='boss',elite=e.type==='elite';
+      marker(e.x+e.w/2,e.y+e.h/2,boss?'#ff506a':elite?'#ffac46':e.type==='moth'?'#90e4ff':'#eda1f1',boss?5:elite?4:2,boss||elite);
+    }
+    c.translate(xAt(player.x+player.w/2),yAt(player.y+player.h/2));
+    c.beginPath();c.arc(0,0,6.4,0,Math.PI*2);c.fillStyle='#18362d';c.fill();
+    c.strokeStyle='#83ffda';c.lineWidth=1.5;c.stroke();
+    c.rotate(player.dir>0?Math.PI/2:-Math.PI/2);
+    c.fillStyle='#ffe191';c.beginPath();c.moveTo(0,-5);c.lineTo(3.7,3.6);c.lineTo(0,2);c.lineTo(-3.7,3.6);c.closePath();c.fill();
+    c.restore();
   }
   function drawStarfallUltimate(){
     const u=starfallUltimate,t=clamp(1-u.life/u.maxLife,0,1),fade=Math.min(1,t*7,(1-t)*6),r=u.enhanced?66:52;
@@ -4242,7 +4310,7 @@
   const touchLayoutPanel=()=>handheld?`<section class="settings-panel"><div><small>TOUCH CONTROLS</small><h3>自定义按键位置</h3><p>选中按键调整大小和透明度，拖动改变位置。布局保存在本机。</p></div><button class="sound-control" data-layout="edit">调整布局</button></section>`:'';
   const keyBindingPanel=()=>`<section class="settings-panel key-settings"><div><small>KEY BINDINGS</small><h3>自定义按键</h3><p>点击一个操作，再按下新的键位。相同按键不能重复绑定，Esc 取消设置。</p></div><div class="key-binding-grid">${keyBindingDefs.map(([action,label])=>`<button data-bind-action="${action}" class="${pendingBinding===action?'awaiting':''}"><span>${label}</span><kbd>${pendingBinding===action?'请按键…':keyName(state.keyBindings[action])}</kbd></button>`).join('')}</div><button class="sound-control" data-reset-bindings>恢复默认键位</button></section>`;
   const presentationSettingsPanel=()=>`<section class="settings-panel"><div><small>VISUAL EFFECTS</small><h3>画面表现</h3><p>完整效果保留环境氛围与更多粒子；精简效果降低闪光、震屏和粒子密度。</p></div><div class="settings-options"><button class="sound-control ${state.effectLevel==='full'?'active':''}" data-effect-level="full">完整效果</button><button class="sound-control ${state.effectLevel==='reduced'?'active':''}" data-effect-level="reduced">精简效果</button></div></section><section class="settings-panel"><div><small>MOBILE FEEDBACK</small><h3>手机震动反馈</h3><p>在受击、暴击和区域完成时提供短促触觉反馈。</p></div><button class="sound-control ${state.vibration?'active':'muted'}" data-vibration-toggle>${state.vibration?'震动已开启':'震动已关闭'}</button></section>`;
-  const questSteps=()=>`<div class="quest-steps">${[0,1,2,3,4,5].map(i=>`<i class="${i<=state.questStage?'on':''}"></i>`).join('')}</div>`;
+  const questSteps=selected=>`<div class="j-stages">${mainQuestOrder.map(id=>`<button data-stage="${id}" class="${state.quests[id].status}" aria-pressed="${selected===id}" title="${questDefs[id].name}"><i data-quest-icon="${id}"></i>${questDefs[id].name.split(' · ').pop()}</button>`).join('')}</div>`;
   const talentPips=(n,max)=>`<div class="talent-pips">${Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   function talentPreview(node,rank){
     const rate={foundation:2,vitality:2,resource:3,mobility:3,discipline:2,damage:5,impact:5,frostSpread:5,weakpoint:5,steadyAim:4,rhythm:8,comet:10,storm:6}[node.id];
@@ -4315,7 +4383,53 @@
     $$('.warehouse-items').forEach((el,i)=>el.scrollTop=offsets[i]);
   }
   const checkpointPanel=()=>{const current=activeFieldMap(),previous=adjacentFieldMap(current,-1),next=adjacentFieldMap(current,1),nextUnlocked=next&&state.unlockedFieldMaps.includes(next.id),task=currentSupplyTask(),label=state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',activeNav=`<button data-checkpoint-action="refresh"><b>刷新状态</b><span>恢复全部生命与魔力，清除负面状态</span></button><button data-checkpoint-action="warehouse"><b>打开仓库</b><span>使用与营地相同的共享仓库</span></button><button data-checkpoint-action="next" ${next?'':'disabled'}><b>前往下一站</b><span>${next?nextUnlocked?next.name:`${next.name} · 解锁进度 ${fieldKillProgress(current)}`:'已到达本章终点'}</span></button><button data-checkpoint-action="previous" ${previous&&state.unlockedFieldMaps.includes(previous.id)?'':'disabled'}><b>返回上一站</b><span>${previous?previous.name:'已到达本章起点'}</span></button>`,taskNav=`<button disabled><b>${task?.status==='ready'?'任务完成 · 返回交互激活':'当前补给任务'}</b><span>${task?supplyTaskText(task):'点击石碑接取任务'}</span></button>${task?trackButton(current.id,'追踪补给'):''}`;return `<div class="checkpoint-dialog"><div>${visualIcon('碑',state.checkpoint?'#d6a947':'#6e746e')}<small>TEMPORARY SUPPLY POST</small><h3>${current.name} · ${label}</h3><p>${state.checkpoint?'脱战后提供保护 · 战斗中停手 2 秒可脱战':task?.status==='ready'?'任务已完成 · 关闭窗口后再次交互即可激活':'完成本关补给任务后再次交互激活'}</p></div><nav>${state.checkpoint?activeNav:taskNav}<button data-journal="route"><b>无限模式</b><span>${endlessUnlocked(current)?'已解锁 · 前往行记':'查看本图任务进度'}</span></button><button data-checkpoint-action="camp"><b>返回营地</b><span>结束当前探索并返回无昼前哨</span></button></nav></div>`;};
-  const campTravelPanel=()=>`<div class="visual-hero">${visualIcon('碑','#d6a947')}<div class="visual-copy"><small>EXPEDITION MONUMENT</small><h3>选择出征地图</h3><p>选择地图即可普通出征。已清完任务的地图还可直接开启无限挂机。</p></div></div><div class="hunter-atlas">${chapterDefs.map((chapter,chapterIndex)=>{const unlocked=chapterMaps(chapterIndex).filter(map=>state.unlockedFieldMaps.includes(map.id));if(!unlocked.length)return'';return `<article class="hunter-chapter" style="--chapter:${chapter.accent}"><header><div><small>${chapter.style}</small><h3>${chapter.name}</h3></div><span>${unlocked.length} 张已解锁</span></header>${chapter.subs.map((sub,subIndex)=>{const maps=unlocked.filter(map=>map.sub===subIndex);if(!maps.length)return'';return `<section class="hunter-sub"><h4>${sub}</h4><div class="hunter-maps">${maps.map(map=>`<button data-field-map="${map.id}" class="${state.fieldMapId===map.id?'active':''} ${state.visitedFieldMaps.includes(map.id)?'visited':''}"><b>${map.name}</b><span>${map.orientation==='vertical'?'纵向':'横向'} · ${map.layers}层 · Lv.${map.minLevel}-${map.maxLevel}</span><em>${map.primary.name}为主 · ${map.secondary.name}</em></button>${endlessUnlocked(map)?`<button data-endless="${map.id}" class="visited"><b>∞ 无限挂机</b><span>${map.name}</span><em>战技三选一 · 材料与装备</em></button>`:''}`).join('')}</div></section>`;}).join('')}</article>`;}).join('')}</div>`;
+  const combatChapter=()=>state.zone==='boss'?state.activeBossChapter:activeFieldMap().chapter;
+  const chapterVisible=i=>state.zone==='camp'||i===combatChapter();
+  function atlasDestination(map){
+    const open=state.unlockedFieldMaps.includes(map.id),prev=adjacentFieldMap(map,-1);
+    const short=m=>m.name.split(' · ').pop();
+    const text=open?`${map.primary.name}为主 · ${map.secondary.name}`
+      :!prev?`击败上一章首领「${chapterDefs[map.chapter-1].boss}」开放`
+      :!map.index?`从「${short(prev)}」推进，或完全复苏上一区任一地图`
+      :`在「${short(prev)}」完成${prev.activity?'活动、':''}遭遇、密室或击败 ${FIELD_KILL_GOAL} 只敌人`;
+    return `<div class="atlas-details">
+      <h3>${short(map)} <span>Lv.${map.minLevel}–${map.maxLevel}</span></h3><p>${text}</p>
+    </div>${!open?'<span class="atlas-locked">未解锁</span>':`
+      <span class="atlas-recovery">地脉复苏 ${recoveryPercent(map)}%</span>
+      ${state.zone==='camp'?`
+        ${endlessUnlocked(map)?`<button data-endless="${map.id}">∞ 无限挂机</button>`:''}
+        <button class="primary" data-field-map="${map.id}">普通出征</button>`
+        :`<strong>${state.zone==='forest'&&map.id===state.fieldMapId?'当前所在':state.visitedFieldMaps.includes(map.id)?'已探索':'已解锁'}</strong>`}`}`;
+  }
+  function campTravelPanel(selected=activeFieldMap()){
+    const camp=state.zone==='camp',chapter=camp?selected.chapter:combatChapter(),maps=chapterMaps(chapter);
+    const unlocked=m=>state.unlockedFieldMaps.includes(m.id);
+    if(!camp)selected=state.zone==='boss'?maps.findLast(unlocked)||maps[0]:activeFieldMap();
+    const heading=camp?`<nav class="atlas-chapters" aria-label="出征章节">${chapterDefs.map((c,i)=>{
+      const available=chapterMaps(i).some(unlocked);
+      return `<button data-atlas-chapter="${i}" aria-pressed="${i===chapter}" class="${available?'':'sealed'}" aria-label="${c.name}${available?'':'，未解锁'}">
+        ${window.DaylessAtlas.emblem(i)}<span>${c.name.split(' · ')[1]}</span></button>`;
+    }).join('')}</nav>`:`<div class="atlas-context">
+      ${window.DaylessAtlas.emblem(chapter)}<b>${chapterDefs[chapter].name}</b>
+      ${state.zone==='boss'?`<span>猎魔场 · ${chapterDefs[chapter].boss}</span>`:`<button data-locate>定位 · ${selected.name.split(' · ').pop()}</button>`}
+    </div>`;
+    return `${heading}<div class="atlas-world">
+      <div class="atlas-districts">${chapterDefs[chapter].subs.map((sub,i)=>{
+        const group=maps.filter(m=>m.sub===i),count=group.filter(unlocked).length;
+        return `<div class="${count?'':'sealed'}">${sub}<span>${count} / ${group.length}</span></div>`;
+      }).join('')}</div>
+      ${window.DaylessAtlas.board(maps,chapter,selected,state.unlockedFieldMaps,endlessUnlocked,state.zone==='forest'?state.fieldMapId:null)}
+    </div><footer class="atlas-destination" aria-live="polite">${atlasDestination(selected)}</footer>`;
+  }
+  function selectAtlasPiece(piece){
+    const map=fieldMapById(piece.dataset.piece);
+    $('.atlas-tile[aria-pressed="true"]').setAttribute('aria-pressed','false');
+    piece.setAttribute('aria-pressed','true');
+    $('.atlas-choice').setAttribute('href','#tile-'+map.id);
+    $('.atlas-pin.chosen').classList.remove('chosen');
+    $(`[data-pin="${map.id}"]`).classList.add('chosen');
+    $('.atlas-destination').innerHTML=atlasDestination(map);
+  }
   const jobUpgradeText=()=>state.weapon==='bow'?`大范围箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
   const jobPanel=()=>{const canJob=state.level>=100&&state.jobPermit;return `<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?(jobSkillUpgraded()?'150':'✹'):'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`每 100 连自动释放「${skillNames()[4]}」 · ${jobUpgradeText()}`:`等级 ${state.level}/100 · 主线转职资格：${state.jobPermit?'已取得':'未取得'}。完成「百级转职试炼」后才能转职。`}</p></div>${hasJob()?(jobSkillUpgraded()?`<span class="job-badge">技能已强化</span>`:`<button data-job-upgrade ${state.level<150?'disabled':''}>${state.level>=150?'强化职业技能':`150级强化 · ${state.level}/150`}</button>`):`<button data-job-change ${canJob?'':'disabled'}>${canJob?'完成转职':state.level<100?'等级不足':'完成主线获取资格'}</button>`}</section>`;};
   const routePanel=()=>hasJob()?`<section class="route-panel"><div><small>GROWTH ROUTE</small><h3>选择成长路线</h3><p>路线会写入存档，Demo 阶段可随时切换。</p></div><div class="route-options">${routeData[state.weapon].map(([id,name,desc])=>`<button data-route="${id}" class="${activeRoute()===id?'active':''}"><b>${name}</b><span>${desc}</span></button>`).join('')}</div></section>`:'';
@@ -4653,10 +4767,10 @@
     $$('#panel [data-stat]').forEach(el=>{const value=String(stats[el.dataset.stat]);if(el.textContent!==value)el.textContent=value;});
   }
   const questGlyph={scouting:'◆',armament:'▣',elite:'♛',boss:'☠',jobTrial:'✹',gather:'⛏',ecology:'◉',heights:'⌁',loot:'●',landmarks:'⌖'};
-  const questCard=(id)=>{const q=state.quests[id],def=questDefs[id],[value,total]=questProgress(id),status={locked:'未解锁',available:'可接取',active:'进行中',ready:'可提交',claimed:'已完成'}[q.status];return `<article class="quest-card ${q.status}"><div class="quest-glyph" data-quest-icon="${id}">${questGlyph[id]}</div><div><small>${def.type} · ${status}</small><h3>${def.name}</h3><p>${def.desc}</p><div class="quest-progress"><i style="width:${100*value/total}%"></i></div><em>${questMetric(id)} · 奖励：${def.reward}</em></div><div class="quest-controls">${q.status==='available'?`<button data-quest-accept="${id}">接取任务</button>`:q.status==='ready'?`<button data-quest-claim="${id}">领取奖励</button>`:`<span class="quest-state">${status}</span>`}${q.status==='locked'?'':trackButton(id)}</div></article>`;};
-  const bountyCard=()=>{const bounty=channelState().bounty,def=bountyDefs.find(item=>item.id===bounty?.id),status={available:'可接取',active:'进行中',claimed:'已完成',expired:'已过期'}[bounty?.status],daily=state.bountyDaily.count;const next=bountyMilestones.find(item=>state.bountiesCompleted<item.count),progress=next?`${state.bountiesCompleted}/${next.count}`:`${state.bountiesCompleted} · 最高级`;if(!def)return `<article class="quest-card bounty locked"><div class="quest-glyph" data-quest-icon="bounty">◈</div><div><small>悬赏 · 暂无委托</small><h3>精英悬赏</h3><p>精英踪迹出现后，悬赏板会静默生成委托。</p><em>今日 ${daily}/3 · 徽章进度 ${progress}</em></div><span class="quest-state">等待线索</span></article>`;const location=bounty.status==='available'?'接取后显示目标地图与刷新位置':`目标位置：${bounty.location||'腐根林地 · 位置确认中'}`;return `<article class="quest-card bounty ${bounty.status}"><div class="quest-glyph" data-quest-icon="bounty">◈</div><div><small>悬赏 · ${status}</small><h3>${def.name}</h3><p>${location}</p><div class="quest-progress"><i style="width:${next?100*state.bountiesCompleted/next.count:100}%"></i></div><em>今日 ${daily}/3 · 徽章 ${progress} · 奖励：${def.reward}</em></div><div class="quest-controls">${bounty.status==='available'?`<button data-bounty-accept ${daily>=3?'disabled':''}>${daily>=3?'今日次数已满':'接取悬赏'}</button>`:`<span class="quest-state">${status}</span>`}${bounty.status==='expired'?'':trackButton('bounty')}</div></article>`;};
+  const questCard=(id)=>{const q=state.quests[id],def=questDefs[id],[value,total]=questProgress(id),status={locked:'未解锁',available:'可接取',active:'进行中',ready:'可提交',claimed:'已完成'}[q.status];return `<article class="quest-card ${q.status}" data-journal-task="${id}" tabindex="-1"><div class="quest-glyph" data-quest-icon="${id}">${questGlyph[id]}</div><div><small>${def.type} · ${status}</small><h3>${def.name}</h3><p>${def.desc}</p><div class="quest-progress"><i style="width:${100*value/total}%"></i></div><em>${questMetric(id)} · 奖励：${def.reward}</em></div><div class="quest-controls">${q.status==='available'?`<button data-quest-accept="${id}">接取任务</button>`:q.status==='ready'?`<button data-quest-claim="${id}">领取奖励</button>`:`<span class="quest-state">${status}</span>`}${q.status==='locked'?'':trackButton(id)}</div></article>`;};
+  const bountyCard=()=>{const bounty=channelState().bounty,def=bountyDefs.find(item=>item.id===bounty?.id),status={available:'可接取',active:'进行中',claimed:'已完成',expired:'已过期'}[bounty?.status],daily=state.bountyDaily.count;const next=bountyMilestones.find(item=>state.bountiesCompleted<item.count),progress=next?`${state.bountiesCompleted}/${next.count}`:`${state.bountiesCompleted} · 最高级`;if(!def)return `<article class="quest-card bounty locked"><div class="quest-glyph" data-quest-icon="bounty">◈</div><div><small>悬赏 · 暂无委托</small><h3>精英悬赏</h3><p>精英踪迹出现后，悬赏板会静默生成委托。</p><em>今日 ${daily}/3 · 徽章进度 ${progress}</em></div><span class="quest-state">等待线索</span></article>`;const location=bounty.status==='available'?'接取后显示目标地图与刷新位置':`目标位置：${bounty.location||'腐根林地 · 位置确认中'}`;return `<article class="quest-card bounty ${bounty.status}" data-journal-task="bounty" tabindex="-1"><div class="quest-glyph" data-quest-icon="bounty">◈</div><div><small>悬赏 · ${status}</small><h3>${def.name}</h3><p>${location}</p><div class="quest-progress"><i style="width:${next?100*state.bountiesCompleted/next.count:100}%"></i></div><em>今日 ${daily}/3 · 徽章 ${progress} · 奖励：${def.reward}</em></div><div class="quest-controls">${bounty.status==='available'?`<button data-bounty-accept ${daily>=3?'disabled':''}>${daily>=3?'今日次数已满':'接取悬赏'}</button>`:`<span class="quest-state">${status}</span>`}${bounty.status==='expired'?'':trackButton('bounty')}</div></article>`;};
   const chapterOneOverview=()=>`<section class="chapter-one-overview"><header><div><small>CHAPTER 01 CONTENT</small><h3>菌光深境 · 三境探索进度</h3></div><span>${chapterOneMaps.filter(map=>mapActivityState(map).completed).length}/${chapterOneMaps.length} 活动</span></header><div>${chapterOneThemes.map((theme,index)=>{const progress=chapterOneSectionProgress(index),def=chapterOneSectionDefs[index];return `<article style="--section:${theme.accent}"><b>${theme.name} · ${def.name}</b><small>${theme.style}</small><p>${theme.summary}</p><em>探索 ${progress.visited}/${progress.maps.length} · 活动 ${progress.activities}/${progress.requiredActivities}</em><strong>${def.reward}</strong><button data-section-claim="${index}" ${progress.ready&&!progress.claimed?'':'disabled'}>${progress.claimed?'奖励已领取':progress.ready?'领取小节奖励':'完成探索后领取'}</button></article>`;}).join('')}</div></section>`;
-  const hunterPanel=()=>chapterDefs.map((chapter,chapterIndex)=>{const mapsInChapter=chapterMaps(chapterIndex),requirements=bossRequirements(chapterIndex),cleared=state.bossCleared.includes(chapter.id),mapsHtml=chapter.subs.map((sub,subIndex)=>{const subMaps=mapsInChapter.filter(map=>map.sub===subIndex),theme=chapterIndex===0?chapterOneThemes[subIndex]:null;return `<section class="hunter-sub" style="${theme?`--section:${theme.accent}`:''}"><h4>${sub} · ${subMaps.length} 张地图${theme?`<small>${theme.style} · ${theme.summary}</small>`:''}</h4><div class="hunter-maps">${subMaps.map(map=>{const unlocked=state.unlockedFieldMaps.includes(map.id),visited=state.visitedFieldMaps.includes(map.id),active=state.fieldMapId===map.id,activity=map.activity?mapActivityState(map):null;return `<button data-field-map="${map.id}" class="${active?'active':''} ${visited?'visited':''}" ${unlocked?'':'disabled'}><b>${unlocked?map.name:'未解锁区域'}</b><span>${map.orientation==='vertical'?'纵向':'横向'} · ${map.layers}层 · Lv.${map.minLevel}-${map.maxLevel}</span><em>${unlocked?`${map.primary.name}为主 · ${map.secondary.name}${map.design?` · ${map.design}`:''}`:'完成前置地图后开放'}</em>${activity?`<strong class="map-activity ${activity.completed?'done':''}">${activity.completed?'✓ ':''}${activityTypeNames[map.activity.type]} · ${map.activity.name} · ${activity.progress}/${map.activity.goal}</strong>`:''}</button>`;}).join('')}</div></section>`;}).join('');return `<article class="hunter-chapter" style="--chapter:${chapter.accent}"><header><div><small>${chapter.style}</small><h3>${chapter.name}</h3></div><span>${chapterVisited(chapterIndex)}/${mapsInChapter.length} 已探索</span></header>${mapsHtml}<section class="boss-contract ${requirements.ready?'ready':''} ${cleared?'cleared':''}"><div><small>独立猎魔场 · 普通地图不会刷新 Boss</small><h3>挑战 ${chapter.boss}</h3><p>${cleared?'已讨伐':`前章 ${requirements.previous?'✓':'✕'} · 主线 ${requirements.main?'✓':'✕'} · ${chapterIndex===0?'踏入分区':'探索地图'} ${requirements.visited}/${requirements.mapsNeeded}`}</p></div><button data-boss-challenge="${chapterIndex}" ${requirements.ready?'':'disabled'}>${cleared?'已完成':'进入挑战'}</button></section></article>`;}).join('');
+  const hunterPanel=()=>chapterDefs.map((chapter,chapterIndex)=>{if(!chapterVisible(chapterIndex))return '';const mapsInChapter=chapterMaps(chapterIndex),requirements=bossRequirements(chapterIndex),cleared=state.bossCleared.includes(chapter.id),mapsHtml=chapter.subs.map((sub,subIndex)=>{const subMaps=mapsInChapter.filter(map=>map.sub===subIndex),theme=chapterIndex===0?chapterOneThemes[subIndex]:null;return `<section class="hunter-sub" style="${theme?`--section:${theme.accent}`:''}"><h4>${sub} · ${subMaps.length} 张地图${theme?`<small>${theme.style} · ${theme.summary}</small>`:''}</h4><div class="hunter-maps">${subMaps.map(map=>{const unlocked=state.unlockedFieldMaps.includes(map.id),visited=state.visitedFieldMaps.includes(map.id),active=state.fieldMapId===map.id,activity=map.activity?mapActivityState(map):null;return `<button data-field-map="${map.id}" class="${active?'active':''} ${visited?'visited':''}" ${unlocked?'':'disabled'}><b>${unlocked?map.name:'未解锁区域'}</b><span>${map.orientation==='vertical'?'纵向':'横向'} · ${map.layers}层 · Lv.${map.minLevel}-${map.maxLevel}</span><em>${unlocked?`${map.primary.name}为主 · ${map.secondary.name}${map.design?` · ${map.design}`:''}`:'完成前置地图后开放'}</em>${activity?`<strong class="map-activity ${activity.completed?'done':''}">${activity.completed?'✓ ':''}${activityTypeNames[map.activity.type]} · ${map.activity.name} · ${activity.progress}/${map.activity.goal}</strong>`:''}</button>`;}).join('')}</div></section>`;}).join('');return `<article class="hunter-chapter" style="--chapter:${chapter.accent}"><header><div><small>${chapter.style}</small><h3>${chapter.name}</h3></div><span>${chapterVisited(chapterIndex)}/${mapsInChapter.length} 已探索</span></header>${mapsHtml}<section class="boss-contract ${requirements.ready?'ready':''} ${cleared?'cleared':''}"><div><small>独立猎魔场 · 普通地图不会刷新 Boss</small><h3>挑战 ${chapter.boss}</h3><p>${cleared?'已讨伐':`前章 ${requirements.previous?'✓':'✕'} · 主线 ${requirements.main?'✓':'✕'} · ${chapterIndex===0?'踏入分区':'探索地图'} ${requirements.visited}/${requirements.mapsNeeded}`}</p></div><button data-boss-challenge="${chapterIndex}" ${requirements.ready?'':'disabled'}>${cleared?'已完成':'进入挑战'}</button></section></article>`;}).join('');
   const facilities={
     supply:['补给站','每级为每张新地图备 1 瓶生命药剂。','merchant'],
     warehouse:['共享仓库','每级让每 10 次普通击杀额外入库 1 暗铁。','warehouse'],
@@ -4676,29 +4790,67 @@
   ];
   function missionsPage(){
     const supplies=Object.entries(state.supplyTasks).filter(([id,task])=>task.status!=='completed'||state.trackedTasks[id]);
-    const supplyLog=supplies.map(([id,task])=>`<div class="j-row"><span>${fieldMapById(id).name} · ${supplyTaskText(task)}</span>${trackButton(id)}</div>`).join('');
+    const supplyLog=supplies.map(([id,task])=>`<div class="j-row" data-journal-task="${id}" tabindex="-1"><span>${fieldMapById(id).name} · ${supplyTaskText(task)}</span>${trackButton(id)}</div>`).join('');
     const activityMap=state.zone==='forest'?activeFieldMap():null,activity=activityMap?.activity,activityState=activity?mapActivityState(activityMap):null;
     const activityText=activity?`区域活动：${activityTypeNames[activity.type]} · ${activity.name}${activity.type==='skill'?' · 施放战技':''} · ${activityState.completed?'已完成':`${activityState.progress}/${activity.goal}`}`:activityMap?`区域活动：清除威胁 · ${fieldKillProgress(activityMap)}`:'区域活动：进入战斗地图后开启';
-    return `<div class="visual-hero">${visualIcon(state.nextRegionUnlocked?'✓':'◆','#39b986')}<div class="visual-copy"><h3>地心探索任务线</h3><p>${activityText}</p>${questSteps()}${trackButton('main','追踪主线')}</div></div>${supplyLog}${state.zone==='boss'?'':`<div class="journal">${endlessPanel(activeFieldMap())}</div>`}${chapterOneOverview()}<div class="quest-columns"><section class="quest-section bounty"><h3>◈ 随机精英悬赏</h3><p>每日最多接取 3 次 · <span id="eliteTimer">${eliteTimerText()}</span></p><div class="quest-list">${bountyCard()}</div></section><section class="quest-section main"><h3>◆ 主线任务 · 深入菌光深境</h3><p>${objective('main')}</p><div class="quest-list">${mainQuestOrder.map(questCard).join('')}</div></section><section class="quest-section side"><h3>◇ 支线任务 · 三境探索</h3><p>${objective('side')}</p><div class="quest-list">${sideQuestOrder.map(questCard).join('')}</div></section></div><section class="region-unlock ${state.nextRegionUnlocked?'open':''}">${visualIcon(state.nextRegionUnlocked?'✦':'◇',state.nextRegionUnlocked?'#67b8ff':'#586c72')}<div><small>NEXT REGION</small><h3>${state.nextRegionUnlocked?'下一地区入口已解锁':'下一地区入口封锁中'}</h3><p>${state.nextRegionUnlocked?'已完成菌光深境区域主线；完成成长与转职准备后继续深入。':'接取终幕主线，踏入三个分区，击败失序菌脉母巢即可开启。'}</p></div></section>`;
+    const selected=currentMainQuest()||mainQuestOrder.at(-1);
+    const sides=sideQuestOrder.filter(id=>state.quests[id].status==='claimed').length;
+    return `<section class="j-missions">
+      <div class="j-row"><h4>主线进度</h4>${trackButton('main','追踪主线')}</div>
+      ${questSteps(selected)}<div class="j-current">${questCard(selected)}</div>
+    </section>${supplyLog}
+    ${state.zone==='boss'?'':`<div class="journal">${endlessPanel(activeFieldMap())}<p>${activityText}</p></div>`}
+    <details class="j-rules"><summary>${journalIcon('records')} 菌光深境 · 分区奖励</summary>${chapterOneOverview()}</details>
+    <div class="quest-columns">
+      <section class="quest-section bounty"><h3>${journalIcon('elite')} 精英悬赏</h3><p>每日 3 次 · <span id="eliteTimer">${eliteTimerText()}</span></p><div class="quest-list">${bountyCard()}</div></section>
+      <details class="j-rules"><summary>${journalIcon('event')} 支线任务 · ${sides}/${sideQuestOrder.length}</summary><section class="quest-section side">
+        <p>${objective('side')}</p><div class="quest-list">${sideQuestOrder.map(questCard).join('')}</div>
+      </section></details>
+    </div>
+    <div class="j-trail"><span>${journalIcon('route')}踏入三区</span><span>${journalIcon('elite')}击败母巢</span><span>${journalIcon('event')}${state.nextRegionUnlocked?'已开通下一区':'解锁下一区'}</span></div>`;
   }
   let journeyTab='route';
-  const routeTabs={route:'旅程',missions:'任务',camp:'营地',battle:'战技',records:'成就与试炼',report:'挂机记录'};
+  const routeTabs={route:'旅程',missions:'任务',camp:'营地',battle:'战技',records:'成就与试炼',report:'挂机战报'};
+  const journalPaths={
+    route:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17',
+    missions:'M5 5a3 3 0 0 1 3-3h12l-2 4v13a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-2h10v2a3 3 0 0 0 3 3M5 5v12m4-10h6m-6 5h4',
+    camp:'M2 20 14 3M10 3l12 17H2m6 0 4-7 4 7',
+    battle:'M5 19 21 3l-1 6L9 19m-6-4 6 6m-6 0 3-3m9-3 6 6m-6 0 6-6M8 11 4 8 3 3l8 7',
+    records:'M6 3h12v5c0 9-12 9-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10',
+    report:'M3 3v18h18M7 17v-5m5 5V7m5 10V4',
+    stone:'M5 21 7 6l5-4 5 4 2 15Zm4-9 3-4 3 4-3 4Z',
+    event:'M5 22V4m0 1q4-5 9-1t7 0v10q-3 3-7 0t-9 1',
+    secret:'M2 21 4 9l5-6h7l5 7 1 11Zm6 0v-9l4-4 4 4v9',
+    elite:'M3 5l5 6 4-8 4 8 5-6-2 12H5Zm3 16h12',
+    chest:'M2 10V8q0-4 4-4h12q4 0 4 4v12H2Zm0 0h8m4 0h8m-12-1h4v5h-4ZM6 5v4m12-4v4',
+    guard:'M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11Zm9 2v10m-4-6h8'
+  };
+  const journalIcon=id=>`<svg class="j-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${journalPaths[id]}"/></svg>`;
   function journeyPanel(){
     const map=activeFieldMap(),percent=recoveryPercent(map);
     const content={route:routePage,missions:missionsPage,camp:buildingPage,battle:battlePage,records:recordsPage,report:reportPage};
-    return {k:'DAYLESS  /  FIELD JOURNAL',t:'行记',h:`<nav class="journal-tabs">${Object.entries(routeTabs).map(([id,name])=>`<button data-journal="${id}" aria-pressed="${id===journeyTab}">${name}</button>`).join('')}</nav><div class="journal">${content[journeyTab](map,percent)}</div>`};
+    return {k:'DAYLESS  /  FIELD JOURNAL',t:'行记',h:`<nav class="journal-tabs">${Object.entries(routeTabs).map(([id,name])=>`<button data-journal="${id}" aria-pressed="${id===journeyTab}">${journalIcon(id)}${name}</button>`).join('')}</nav><div class="journal">${content[journeyTab](map,percent)}</div>`};
   }
   function endlessPanel(map){
     const steps=endlessSteps(map),count=steps.filter(Boolean).length,ready=count===steps.length;
-    const task=map.activity,first=task?`${task.name} ${mapActivityState(map).progress}/${task.goal}`:`累计清怪 ${fieldKillProgress(map)}`;
-    const goals=[first,'激活物资点','解决遭遇','探索密室','本图精英或本章首领','领取复苏宝匣','三波地脉守护'];
-    const hint=inEndless()?'怪物持续刷新，挂机自动选卡。停止挂机可手动操作，退出模式将清空本轮战技。':
-      ready?'普攻起步，掉卡三选一。自动留在本图刷材料与装备。':
-      '完成全部任务后开放。密室守藏者算本图精英。复苏后回密室领宝匣，再原地互动守护。';
-    return `<section class="j-endless"><div class="j-row"><h4>无限模式 · ${map.name}</h4>
-      <button class="${ready?'primary':''}" data-endless="${map.id}" ${ready?'':'disabled'}>${inEndless()?'退出无限模式':ready?'开启无限挂机':`未解锁 ${count}/${steps.length}`}</button></div>
-      <div class="j-goals">${goals.map((label,i)=>`<span class="${steps[i]?'lit':''}">${steps[i]?'✓':'◇'} ${label}</span>`).join('')}</div>
-      <p>${hint}</p></section>`;
+    const task=map.activity,first=task?`${mapActivityState(map).progress}/${task.goal}`:fieldKillProgress(map);
+    const supply=state.zone==='forest'&&currentSupplyTask();
+    const goals=[
+      ['battle',task?activityTypeNames[task.type]:'清怪',task?`${task.name} · ${task.type==='skill'?'施放战技':task.type==='collect'?'拾取战利品':'击败怪物'} ${first}`:`累计击败怪物 ${first}`],
+      ['stone','物资点',supply?.status==='ready'?'点击追踪任务或中央石碑激活':supply?supplyTaskText(supply):'点击地图中央的石碑，完成补给任务'],
+      ['event','遭遇','手动探索光点，完成一次遭遇'],
+      ['secret','密室','寻找透光岩缝，进入密室'],
+      ['elite','精英','击败本图精英、密室守藏者或本章首领'],
+      ['chest','宝匣','地脉复苏 100% 后，返回密室领取宝匣'],
+      ['guard','守护','领取宝匣后，原地互动守护晶簇 3 波']
+    ];
+    const next=ready?-1:steps.findIndex(s=>!s);
+    return `<section class="j-endless"><div class="j-row"><h4>${map.name}</h4>
+      <button class="${ready?'primary':''}" data-endless="${map.id}" ${ready?'':'disabled'}>${inEndless()?'退出无限模式':ready?'开启无限挂机':`∞ 无限模式 ${count}/${steps.length}`}</button></div>
+      <div class="j-goals">${goals.map(([icon,label,tip],i)=>`<button class="${steps[i]?'done':''}" data-goal="${tip}" aria-pressed="${i===next}" aria-label="${label} · ${steps[i]?'已完成':'未完成'}">
+        ${journalIcon(icon)}<b>${label}</b>${!i?`<small>${first}</small>`:''}</button>`).join('')}</div>
+      <div class="j-tip" aria-live="polite">${ready?(inEndless()?'挂机自动选卡 · 退出后清空本轮战技':'全部完成 · 可无限挂机刷装备和材料'):goals[next][2]}</div>
+    </section>`;
   }
   function routePage(map,percent){
     const camp=state.zone==='camp',boss=state.zone==='boss',next=adjacentFieldMap(map,1);
@@ -4707,27 +4859,36 @@
     const steps=recoverySteps(map),req=bossRequirements(map.chapter);
     const path=chapterMaps(map.chapter).find(m=>m.sub===map.sub+1);
     const canTravel=m=>m&&state.unlockedFieldMaps.includes(m.id);
-    const guide=camp?(state.visitedFieldMaps.length?'挑选已开通的路线，或在营地页修建设施。':'先接取主线，再点出征。点击地图中央的石碑领取补给任务。'):boss?'击破韧性后，瞄准发光核心。左侧出口返回前哨。':state.auto?'挂机会略过遭遇和暗墙。关闭挂机，靠近光点互动。':explorationHint();
     const travel=(m,label)=>`<button data-field-map="${m.id}">${label} · ${m.name.split(' · ').pop()}</button>`;
-    return `<div class="j-lead"><small>${camp?'无昼前哨':maps[state.zone].name}</small><h3>${def?.name||'探索更深的地层'}</h3><p>${def?def.desc+'　'+questMetric(quest):objective()}${quest==='boss'?'　踏入分区 '+bossRequirements(0).visited+'/3':''}</p>
-      <div class="j-actions">${trackButton('main','追踪主线')}${act?`<button class="primary" data-main="${quest}">${act}</button>`:''}
-      ${camp&&state.continuation?'<button class="primary" data-resume-run>继续上次出征 · '+(state.continuation.zone==='boss'?'首领战':(state.continuation.endless?'无限 · ':'')+fieldMapById(state.continuation.map).name)+'</button>':''}
-      ${camp?travel(map,'出征'):boss?'<button data-home>返回前哨</button>':canTravel(next)?travel(next,'下一站'):''}
+    const guide=boss?[['battle','击破韧性'],['elite','瞄准亮核'],['camp','左侧返回']]
+      :camp?[['missions',q?.status==='ready'?'领取奖励':q?.status==='available'?'接取主线':'追踪主线'],['route','选择地图'],['stone','中央石碑'],['chest','完成补给']]
+      :[['stone',state.checkpoint?'已激活':'中央石碑'],['event',state.auto?'关闭挂机找光点':explorationHint()],['route',canTravel(next)?'下一站已开':'地脉复苏']];
+    return `<div class="j-lead">
+      <div class="j-objective"><i data-quest-icon="${quest||'landmarks'}"></i>
+        <div><small>${boss?chapterDefs[combatChapter()].boss:camp?'无昼前哨':map.name}</small><h3>${def?.name||'深入地脉'}</h3></div>
+        ${def?trackButton('main','追踪主线'):''}${act?`<button class="primary" data-main="${quest}">${act}</button>`:''}
+      </div>
+      ${def?`<p>${q.status==='active'&&['elite','boss'].includes(quest)?objective():def.desc}　<strong>${questMetric(quest)}</strong>${quest==='boss'?'　分区 '+bossRequirements(0).visited+'/3':''}</p>`:''}
+      <div class="j-actions">
+      ${camp&&state.continuation?'<button class="primary" data-resume-run>继续出征 · '+(state.continuation.zone==='boss'?'首领战':(state.continuation.endless?'无限 · ':'')+fieldMapById(state.continuation.map).name)+'</button>':''}
+      ${camp?travel(map,'出征'):!boss&&canTravel(next)?travel(next,'下一站'):''}
       ${!boss&&canTravel(path)&&path!==next?travel(path,'分区捷径'):''}
       ${req.ready&&!boss?`<button class="primary" data-boss-challenge="${map.chapter}">挑战首领</button>`:''}
-      ${camp?'<button data-panel-jump="campTravel">选择地图</button>':!boss?'<button data-home>返回前哨</button>':''}
+      <button data-panel-jump="campTravel">${journalIcon('route')}${camp?'选择地图':'章节地图'}</button>
+      ${!camp?'<button data-home>返回前哨</button>':''}
       ${!camp&&!boss&&!inEndless()&&!enemies.some(e=>regularMob(e)&&!e.dead)?travel(map,'重新清怪'):''}
-      <button data-journal="battle">战技与挂机选卡</button></div>
-      ${camp&&state.continuation?'<p>继续将从安全点重新出发。新出征会结束上一次冒险。</p>':''}</div>
-      ${boss?'':endlessPanel(map)}
-      <div class="j-grid"><section><h4>${map.name}<strong>${percent}%</strong></h4><div class="j-meter"><i style="width:${percent}%"></i></div>
-      <p>任选四项，每项复苏 25%</p><div class="j-goals">${recoveryGoals.map((title,i)=>`<span class="${steps[i]?'lit':''}">${steps[i]?'✓':'◇'} ${title}</span>`).join('')}</div>
-      <p>25% 菌菇萌发　50% 晶簇发光　75% 溪流与晶核<br>100% 本图战斗经验永久 +10%，密室增设宝匣。领完宝匣可在原地挑战三波地脉守护。</p></section>
-      <section><h4>沿途线索</h4><p class="lit">${guide}</p>
-      ${!state.visitedFieldMaps.length?`<p>${handheld?'摇杆移动，长按攻击，轻点闪避。':'WASD 移动，长按 '+keyName(state.keyBindings.attack)+' 攻击，按 '+keyName(state.keyBindings.dodge)+' 闪避。'}普通探索自带两项战技，攻击时自动施放。首图第 5 次普通击杀掉落稀有武器。</p>`:''}
-      <p>${state.zone==='forest'&&!state.checkpoint?(currentSupplyTask()?.status==='ready'?'返回地图中央激活物资点':currentSupplyTask()?supplyTaskText(currentSupplyTask()):'点击地图中央的石碑领取任务。'):''}</p>
-      <p>${map.activity?map.activity.name+' · '+activityTypeNames[map.activity.type]+(map.activity.type==='skill'?' · 施放战技 ':' ')+mapActivityState(map).progress+'/'+map.activity.goal+'<br>':''}完成活动、处理遭遇、探索密室或在本图累计击败 ${FIELD_KILL_GOAL} 只敌人，均可打开下一站。复苏一张地图可直达下一分区。</p>
-      </section></div>`;
+      <button data-journal="battle">${journalIcon('battle')}战技预设</button></div>
+      ${camp&&state.continuation?'<p>继续从安全点出发 · 新出征会结束上次冒险</p>':''}</div>
+      <div class="j-trail">${guide.map(([icon,text])=>`<span>${journalIcon(icon)}${text}</span>`).join('')}</div>
+      ${boss?'':`${endlessPanel(map)}
+      <details class="j-rules"><summary>地脉复苏 <strong>${percent}%</strong><span class="j-meter"><i style="width:${percent}%"></i></span>路线提示</summary>
+        <div class="j-checks">${recoveryGoals.map((title,i)=>`<span class="${steps[i]?'lit':''}">${steps[i]?'✓':'◇'} ${title}</span>`).join('')}</div>
+        <p>下一站 · ${map.activity?'完成活动、':''}解决遭遇、探索密室或击败 ${FIELD_KILL_GOAL} 只怪，任选一项。</p>
+        <p>复苏 · 五选四，每项 +25%。满进度开启分区捷径，本图战斗经验永久 +10%。</p>
+        <p>25% 菌菇萌发 → 50% 晶簇发光 → 75% 溪流与晶核 → 100% 密室宝匣</p>
+        <p>无限 · 七项全亮后开放。普攻起步，掉卡三选一，挂机自动选卡。</p>
+      </details>`}
+      ${!state.visitedFieldMaps.length?`<p>${handheld?'摇杆移动 · 长按攻击 · 轻点闪避':'WASD 移动 · 长按 '+keyName(state.keyBindings.attack)+' 攻击 · '+keyName(state.keyBindings.dodge)+' 闪避'} · 战技自动释放 · 首图第 5 次普通击杀掉落稀有武器</p>`:''}`;
   }
   function buildingPage(){
     return `<div class="j-row"><b>${state.zone==='camp'?'前哨建设':'返回前哨后可建设'}</b><span>${state.gold} 金币　${state.iron} 暗铁　${state.core} 晶核</span></div>
@@ -4741,7 +4902,7 @@
     const slots=runSlots(),plan=runPlan(),key=id=>keyName(state.keyBindings[id]);
     const current=slots.map(s=>`${runSkillName(s)} Lv.${s.level}`).join('  +  ');
     const passive={bow:'普攻提速 40%，额外一箭，技能恢复 +25%，移速 +10%',sword:'攻击 +25%，攻速 +20%，吸血 3%，削韧 +30%',staff:'恢复魔力，蓝耗减半，范围 +20%，技能恢复 +30%'}[state.weapon];
-    const button=(type,value,title,active)=>`<button data-plan="${type}" data-value="${value}" aria-pressed="${active}">${title}</button>`;
+    const button=(type,value,title,active)=>`<button data-plan="${type}" data-value="${value}" aria-pressed="${active}">${type==='skill'?`<i data-skill="${value}" aria-hidden="true"></i>`:''}${title}</button>`;
     const preset=skillNames().slice(0,4).map((name,id)=>{
       const number=plan.order.indexOf(id);
       return button('skill',id,(number<0?'':number===0?'① ':'② ')+name,number>=0);
@@ -4750,17 +4911,18 @@
       <h3>${current||(state.run?'普攻起手 · 两项战技':'普通探索 · 两项基础战技')}</h3><p>${slots.length===2?skillSynergy(slots[0].id,slots[1].id):'无限模式第 1、3 杀送卡，三选一学习战技，满两项后可升级或换招。'}
       ${runBoost('attack')?'普攻 +'+8*runBoost('attack')+'%。':''}</p></div>
       <section class="j-plan"><h4>出征预设与挂机选卡 <strong>优先升级第一项</strong></h4>
-      <p>按顺序选两项，再点可取消。下次普通出征直接携带，空位默认用第 1、3 招补齐。无限挂机优先选预设，留空按关卡推荐。滑条走完前可手选。</p>
+      <p>点选两招 · 再点取消 · 挂机优先选预设</p>
       <div class="j-actions">${preset}</div><div class="j-actions">
       ${[1,2].map(i=>button('evo',i,'进化分支'+(i===1?'一':'二'),i===plan.evo)).join('')}
       ${button('swap',0,'自动换招 · '+(plan.swap?'开':'关'),plan.swap)}
       ${button('refresh',0,'自动刷新 · '+(plan.refresh?'开':'关'),plan.refresh)}</div></section>
-      <div class="j-grid"><section><h4>无限模式 · 战技卡</h4><p>第 1、3 杀必出卡。之后战技和角色等级越高，普通怪掉卡越少，连续未掉落时有保底。</p><p>换招继承等级和冷却比例。Lv.3 改变招式，Lv.5 选择进化。精英必掉精良卡，额外刷新一次。熟练度 4、研究所 2 级各增加一次初始刷新。</p>
+      <div class="j-trail"><span>${journalIcon('battle')}第 1、3 杀</span><span>${journalIcon('missions')}三选一</span><span>${journalIcon('event')}Lv.3 变招</span><span>${journalIcon('elite')}Lv.5 进化</span></div>
+      <details class="j-rules"><summary>操作、连击与战技卡</summary><p>普通出征自动用第 1、3 招补空位。无限挂机留空按关卡推荐，滑条结束前可手选。</p><div class="j-grid"><section><h4>无限模式 · 战技卡</h4><p>第 1、3 杀必出卡。之后战技和角色等级越高，普通怪掉卡越少，连续未掉落时有保底。</p><p>换招继承等级和冷却比例。Lv.3 改变招式，Lv.5 选择进化。精英必掉精良卡，额外刷新一次。熟练度 4、研究所 2 级各增加一次初始刷新。</p>
       <p>无限模式同图复活会保留战技，也可带入本章首领战。切换地图、退出模式或返回前哨时结束本轮。</p>
       <h4>基础操作</h4><p>${handheld?'摇杆四向移动，轻点闪避，点击目标互动。':`移动 ${['up','left','down','right'].map(key).join(' / ')}　攻击 ${key('attack')}<br>闪避 ${key('dodge')}　点击目标互动　数字 1–3 选卡`}</p><p>点按攻击出招，长按连续攻击。按头像下方从左到右的顺序，优先释放一项已就绪、魔力足够的战技。没有可用战技时使用普攻。</p></section>
       <section><h4>${buffData[state.weapon].name} <strong>每 50 连 · ${6+runBoost('passive')} 秒</strong></h4><p>${passive}。</p>
       <p>10 连攻速 +5%　20 连技能恢复 +15%<br>30 连暴击 +8%　每 75 连战技增伤 20% 持续 5 秒<br>每 100 连自动释放「${hasJob()?skillNames()[4]:comboFinisher[state.weapon]}」。受击损失约四分之一连击，3 秒未命中开始衰减，击杀后延长至 4 秒。同一段连击内，每个触发点只生效一次。</p>
-      <h4>完美闪避与破韧</h4><p>命中前 0.16 秒手动闪避，触发${{sword:'反斩',bow:'三箭追射',staff:'残影爆裂'}[state.weapon]}并缩短战技冷却 0.8 秒。破韧后 4 秒增伤 50%，命中核心再增伤。</p></section></div>
+      <h4>完美闪避与破韧</h4><p>命中前 0.16 秒手动闪避，触发${{sword:'反斩',bow:'三箭追射',staff:'残影爆裂'}[state.weapon]}并缩短战技冷却 0.8 秒。破韧后 4 秒增伤 50%，命中核心再增伤。</p></section></div></details>
       <h4>本职业进化图鉴</h4><div class="j-grid">${skillGrowth[state.weapon].map((g,i)=>`<section><h4>${skillNames()[i]}</h4><p>${skillBrief[state.weapon][i]}<br>Lv.3　${g.steps[1]}</p>${g.evolutions.map(([name,desc],n)=>`<p><b>${n?'②':'①'} ${name}</b>　${desc}</p>`).join('')}</section>`).join('')}</div>`;
   }
   function recordsPage(){
@@ -4768,7 +4930,7 @@
       const taken=state.achievements.includes(id);
       return `<section><h4>${name}</h4><p>${desc}</p><button data-feat="${id}" ${taken||!done()?'disabled':''}>${taken?'已领取':done()?'领取晶核':'未达成'}</button></section>`;
     }).join('')}</div>${trialRecordHtml()}<h4>回响试炼</h4><p>猎魔营帐每级解锁一档。每档增加首领 55% 生命、20% 伤害，通关额外获得等同档位的晶核。</p>
-    ${state.bossCleared.length?chapterDefs.map((c,i)=>state.bossCleared.includes(c.id)?`<div class="j-actions"><b>${c.boss}</b>${[1,2,3].map(rank=>`<button data-hunt="${i}" data-rank="${rank}" ${campLevel('hunter')<rank?'disabled':''}>回响 ${rank} · ${state.records[c.id+'-'+rank]?state.records[c.id+'-'+rank]+' 秒':'未挑战'}</button>`).join('')}</div>`:'').join(''):'<button data-panel-jump="hunter">前往猎魔场，完成首领首杀</button>'}`;
+    ${chapterDefs.some((c,i)=>chapterVisible(i)&&state.bossCleared.includes(c.id))?chapterDefs.map((c,i)=>chapterVisible(i)&&state.bossCleared.includes(c.id)?`<div class="j-actions"><b>${c.boss}</b>${[1,2,3].map(rank=>`<button data-hunt="${i}" data-rank="${rank}" ${campLevel('hunter')<rank?'disabled':''}>回响 ${rank} · ${state.records[c.id+'-'+rank]?state.records[c.id+'-'+rank]+' 秒':'未挑战'}</button>`).join('')}</div>`:'').join(''):'<button data-panel-jump="hunter">前往猎魔场，完成首领首杀</button>'}`;
   }
   function reportPage(){
     const r=autoReport||state.lastReport;
@@ -4822,7 +4984,7 @@
   const panels={
     explore:explorationPanel,
     journey:journeyPanel,
-    campTravel:()=>({k:'EXPEDITION MONUMENT',t:'出征石碑',h:campTravelPanel()}),
+    campTravel:()=>({k:'DAYLESS · ATLAS',t:state.zone==='camp'?'出征版图':'章节地图',h:campTravelPanel()}),
     checkpoint:()=>({k:'TEMPORARY SUPPLY POST',t:state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',h:checkpointPanel()}),
     warehouse:()=>({k:'营地与临时物资点共用 · 每次存取一件',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>首章接取终幕主线并踏入三个分区即可挑战。复苏一张地图可直达下一分区，支线与小节奖励可独立领取。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
@@ -4854,8 +5016,41 @@
     audio.setVolume(target.dataset.volume,target.valueAsNumber);
     target.nextElementSibling.textContent=target.value+'%';
   });
+  $('#panelBody').addEventListener('keydown',e=>{
+    if(!e.target.dataset.piece||!['Enter',' '].includes(e.key))return;
+    e.preventDefault();selectAtlasPiece(e.target);
+  });
   $('#panelBody').addEventListener('click',(e)=>{
+    const site=e.target.closest('[data-site],[data-piece]');
+    if(site?.dataset.site||site?.dataset.piece){
+      selectAtlasPiece(site.dataset.site?$(`[data-piece="${site.dataset.site}"]`):site);return;
+    }
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.locate!==undefined){selectAtlasPiece($(`[data-piece="${state.fieldMapId}"]`));return;}
+    if(b.dataset.atlasChapter!==undefined){
+      if(state.zone!=='camp'||b.getAttribute('aria-pressed')==='true')return;
+      const chapter=+b.dataset.atlasChapter,maps=chapterMaps(chapter),current=activeFieldMap();
+      const selected=current.chapter===chapter?current:maps.findLast(m=>state.unlockedFieldMaps.includes(m.id))||maps[0];
+      $('#panelBody').innerHTML=campTravelPanel(selected);
+      $(`[data-atlas-chapter="${chapter}"]`).focus({preventScroll:true});
+      return;
+    }
+    if(b.dataset.stage){
+      const strip=b.closest('.j-stages');
+      strip.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed','false');
+      b.setAttribute('aria-pressed','true');
+      $('.j-current').innerHTML=questCard(b.dataset.stage);
+      return;
+    }
+    if(b.dataset.goal){
+      const section=b.closest('.j-endless');
+      section.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+      b.setAttribute('aria-pressed','true');
+      const tip=section.querySelector('.j-tip');
+      tip.textContent=(b.classList.contains('done')?'✓ 已完成 · ':'')+b.dataset.goal;
+      tip.scrollIntoView({block:'nearest'});
+      return;
+    }
     if(b.dataset.track){toggleTaskPin(b);return;}
     if(b.dataset.layout){editTouchLayout(b.dataset.layout);return;}
     if(b.dataset.explore){handleExplorationAction(b.dataset.explore);return;}
@@ -5030,6 +5225,12 @@
   utilityMenu.addEventListener('click',event=>{
     if(menuOpenedAt!==null&&event.target!==menuToggle)menuOpenedAt=performance.now();
   });
+  $('#openAtlas').onclick=()=>{
+    if(!running||mapEditor.enabled||touchDraft||draftOpen())return;
+    const panel=$('#panel');
+    if(panel.open&&panel.dataset.id==='campTravel')panel.close();
+    else openPanel('campTravel');
+  };
   $('#journeyBtn').onclick=()=>{journeyTab='route';openPanel('journey');$('#panelBody').scrollTop=0;};
   // Closing the dialog restores focus to the button that started auto battle.
   $('#autoBtn').onkeydown=e=>{if(e.repeat&&e.key==='Enter')e.preventDefault();};
