@@ -215,7 +215,7 @@
       <path fill="none" stroke="#d29955" opacity=".68" d="M38 16h12m124 0h12M8 94h21m166 0h21"/>
     </g>`;
   }
-  function board(maps,chapter,selected,unlocked,endless,location){
+  function board(maps,chapter,selected,unlocked,endless,location,hunt){
     const groups=biomes[chapter],shore=coastline(chapter);
     const counts=groups.map((_,i)=>maps.filter(m=>m.sub===i).length);
     const points=maps.map((map,i)=>{
@@ -226,20 +226,26 @@
     points.forEach((p,i)=>{
       const {x,y,open,map}=p,theme=groups[map.sub],active=map===selected;
       const landmark=theme[5].split(' ')[map.index],scale=counts[map.sub]===8?.86:1;
-      const state=open?'lit':'sealed';
-      land.push(`<g class="atlas-tile ${state}" data-piece="${map.id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${map.name}，${open?'已解锁':'未解锁'}" style="${paint(theme)}" fill="var(--land)">
-        <title>${map.name}</title><path id="tile-${map.id}" d="${territory(p,points)}"/><use href="#tile-${map.id}" class="atlas-light"/><use href="#tile-${map.id}" class="atlas-seam"/>
+      const state=(open?'lit':'sealed')+(map.id===hunt?' hunted':'');
+      const tag=(map.id===location?'当前所在 · ':'')+(map.id===hunt?'精英悬赏':open?'已解锁':'未解锁');
+      land.push(`<g class="atlas-tile ${state}" data-piece="${map.id}" role="button" tabindex="0" aria-pressed="${active}" aria-label="${map.name}，${tag}" style="${paint(theme)}" fill="var(--land)">
+        <title>${map.name} · ${tag}</title><path id="tile-${map.id}" d="${territory(p,points)}"/><use href="#tile-${map.id}" class="atlas-light"/><use href="#tile-${map.id}" class="atlas-seam"/>
       </g>`);
       const prev=points[i-1];
       if(prev)trail.push(`<path class="${prev.open&&open?'mapped':''}" d="M${prev.x} ${prev.y+22} L${x} ${y+22}"/>`);
       icons.push(`<g class="atlas-site" data-site="${map.id}" transform="translate(${x} ${y+13})" style="${paint(theme)}">
-        <title>${map.name}</title><g class="atlas-drawing ${state}">
+        <title>${map.name} · ${tag}</title><g class="atlas-drawing ${state}">
           <ellipse rx="43" ry="11" fill="#1d1721" opacity=".5" stroke="none"/>
           <use href="#${landmark}" transform="scale(${i%2?-scale:scale} ${scale})"/>
         </g>
         <g transform="translate(0 10)" data-pin="${map.id}" class="atlas-pin ${active?'chosen':''} ${state}">
-          ${map.id===location?'<circle class="atlas-position" r="22"/>':''}<circle r="16"/>${open?`<text y="6">${endless(map)?'∞':i+1}</text>`:'<use href="#seal" transform="scale(.79)"/>'}
+          <circle r="16"/>${open?`<text y="6">${endless(map)?'∞':i+1}</text>`:'<use href="#seal" transform="scale(.79)"/>'}
           <path d="M-8 24 0 17 8 24 0 32Z"/>
+          ${map.id===location?`<g class="atlas-position" transform="translate(-26 -33)">
+            <title>当前所在</title><clipPath id="atlas-face"><circle r="22"/></clipPath>
+            <circle r="24"/><image href="assets/hud-player-portrait-ink-v2.fine.webp" x="-22" y="-22" width="44" height="44" clip-path="url(#atlas-face)"/>
+          </g>`:''}
+          ${map.id===hunt?'<g transform="translate(27 -36)"><path d="M-16 -16 0 -10 16 -16 12 6 0 16 -12 6Z" fill="#9e211b" stroke="#ffb192" stroke-width="2"/><path d="M-8 -5 -2 -2 -4 1 -8 -1 M8 -5 2 -2 4 1 8 -1 M0 3 -3 8 3 8" fill="#ffebc2"/></g>':''}
         </g></g>`);
     });
     return `<svg class="atlas-chart" viewBox="0 0 1080 348" role="group" aria-label="选择出征地点">

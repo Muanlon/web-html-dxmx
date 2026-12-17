@@ -51,16 +51,13 @@
 .journal .j-endless{margin:10px 0;border-color:#76bb9566;background:linear-gradient(120deg,#19332f,#29241f)}
 .journal .j-endless .j-row{margin-top:0}
 .journal .j-endless p{margin:7px 0 0;color:#ccb899}
-.journal .j-plan{background:#211a17aa;border:1px solid #896943;border-radius:9px;padding:10px 14px;margin:12px 0}
-.journal .j-plan .j-actions{margin-top:8px}
-#panel .j-plan button[aria-pressed=true]{color:#abffe3;border-color:#7dc7a6;background:linear-gradient(#294e45,#18352f)}
 .journal .j-grid b{color:#ffe3aa}
 
 /* Left edge task list. Only the vertical tab toggles it. */
 #taskTracker{
   position:absolute;left:var(--edge-left);top:max(25cqh,calc(var(--edge-top) + 108px * var(--bars-scale)));
   z-index:6;display:flex;align-items:stretch;height:clamp(78px,25cqh,126px);
-  user-select:none;-webkit-user-select:none;touch-action:none
+  user-select:none;-webkit-user-select:none
 }
 .hud:has(.buff-hud>span:nth-child(8))~#taskTracker{top:max(25cqh,calc(var(--edge-top) + 144px * var(--bars-scale)));height:clamp(70px,22.5cqh,126px)}
 #taskToggle{
@@ -73,29 +70,38 @@
 }
 #taskToggle[aria-expanded=true]{border-radius:7px 2px 2px 7px;color:var(--ui-ink);background:var(--gilt);text-shadow:none}
 #trackedTasks:not([hidden]){
-  display:flex;flex-direction:column;justify-content:center;width:clamp(calc(13em + 21px),18.6cqw,220px);
-  border-radius:0 7px 7px 0;padding:3px 7px;cursor:default;
-  background:linear-gradient(90deg,#20140dd9,#20150f97 80%,#20150f69);
+  width:clamp(calc(13em + 21px),18.6cqw,220px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:thin;scrollbar-color:#e8b665 #271b14;
+  border-radius:0 7px 7px 0;padding:2px 5px;cursor:default;
+  background:linear-gradient(90deg,#20140de6,#20150fc4 80%,#20150fa6);
   font-size:clamp(11px,min(2.7cqh,1.34cqw),14px);font-weight:700;line-height:1.2;text-shadow:0 1px 2px #100906,0 0 4px #140b05
 }
 #trackedTasks>button{
-  display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1;max-height:38px;min-height:0;
-  padding:0 2px;border:0;border-radius:4px;cursor:pointer;background:transparent;
-  font:inherit;text-shadow:inherit;white-space:nowrap;touch-action:manipulation
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;width:100%;
+  padding:4px 2px;border:0;border-radius:4px;cursor:pointer;background:transparent;
+  font:inherit;text-shadow:inherit;text-align:left;white-space:nowrap;touch-action:pan-y
+}
+#trackedTasks>button+button{border-top:1px solid #dcb8813d}
+#trackedTasks small{grid-column:1/-1;white-space:normal;line-height:1.3;font-size:max(10px,.86em);font-weight:500}
+#trackedTasks::-webkit-scrollbar{width:4px}
+#trackedTasks::-webkit-scrollbar-thumb{background:#e8b665;border-radius:4px}
+#taskTracker:after{
+  content:"";position:absolute;right:1px;top:var(--task-y,0);height:var(--task-size,0);
+  width:3px;border-radius:3px;background:#efbd78;pointer-events:none
 }
 #trackedTasks>button:is(:hover,:focus-visible){background:#ffdf9221}
 #trackedTasks>button:active{background:#ffdf9244}
 #trackedTasks .ready b{background:var(--gilt);padding:1px 5px;border-radius:4px;color:var(--ui-ink);text-shadow:none}
-#trackedTasks b{flex:none}
 [data-journal-task]:focus{outline:2px solid #ffcf77;outline-offset:-2px;box-shadow:inset 0 0 16px #ebac4829}
 [data-journal-task]{scroll-margin-top:46px}
 #trackedTasks span{overflow:hidden;text-overflow:ellipsis}
-#trackedTasks i{--size:1.2em;display:inline-block;vertical-align:-.23em;margin-right:3px}
+#trackedTasks i{--size:1.1em;font-size:inherit;display:inline-block;vertical-align:-.18em;margin-right:3px}
 #prompt[data-quest-icon]{display:flex;align-items:center;gap:5px;--size:19px}
 #trackedTasks b{font-variant-numeric:tabular-nums}
 #trackedTasks .pending{color:#c6c5c5}
 #trackedTasks .active{color:#ffae51}
 #trackedTasks .done{color:#85efa2}
+#trackedTasks [data-task="bounty"]{color:#ff7570;background-color:#6011156e}
 .quest-controls{display:flex;flex-direction:column;align-items:stretch;gap:5px}
 #panel .journal .quest-controls button{padding-inline:6px}
 #panel [data-track][aria-pressed=true]{color:#a9f5d2;border-color:#79b696;background:linear-gradient(#285046,#152e29)}
@@ -117,7 +123,7 @@
 .journal .j-endless{padding:10px 13px}
 .j-endless .j-row{margin-bottom:7px}
 #panel .j-endless button:disabled{opacity:1;color:#c7b8a3;background:#241d19}
-.journal .j-goals{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.journal .j-goals{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 #panel .j-goals button{
   position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
   min-height:68px;padding:5px 0;line-height:1.1;border-color:#c6ac7a3d;background:#18171680;color:#ead8b9
@@ -148,7 +154,6 @@
 .j-current .quest-card h3{font-size:15px}
 .j-current .quest-card p{margin:2px 0}
 .j-current .quest-state:has(+button){display:none}
-.j-plan [data-skill]{display:inline-block;width:23px;aspect-ratio:1;vertical-align:middle;margin-right:4px;background:url("assets/hud-icons.svg") var(--art)/700% 700% no-repeat}
 .j-rules .j-icon{vertical-align:-.32em}
 .j-rules+.j-rules,.quest-columns .j-rules{margin-top:8px}
 .j-stages i{display:grid;place-items:center;margin:0 auto 4px;width:38px;height:38px;border-radius:50%;border:1px solid currentColor;background:#211a15;--size:26px}
@@ -182,6 +187,77 @@
   .j-current .quest-card p{font-size:11px}
   .j-rules .j-meter{width:28%}
 }
+.inventory-subpanel-mask[data-subpanel="battle"]{position:absolute;inset:0}
+.inventory-subpanel-dialog[data-size="battle"]{width:min(710px,100%);height:min(440px,100%);max-height:100%}
+[data-size="battle"] .inventory-subpanel-body{display:flex;flex:1;padding:0}
+.inventory-character-stage.battle-deck{grid-template-columns:1fr 4fr 1fr;justify-items:center;border:0;padding:5px;border-radius:0}
+.battle-deck>[data-battle]{
+  display:grid;place-items:center;position:relative;width:min(23cqh,12cqw,80px);aspect-ratio:1;
+  border:2px solid #c99968;border-radius:25%;padding:0;
+  background:radial-gradient(ellipse at top,var(--stone),#231819 87%);
+  box-shadow:0 3px 6px #110706bc,inset 0 0 0 3px #110a09a6,inset 0 0 10px #ffdbab44;
+}
+.battle-deck>[data-battle] i{width:77%;aspect-ratio:1;background:url("assets/hud-icons.svg") var(--art)/700% 700% no-repeat}
+.battle-deck>[data-battle] b{
+  position:absolute;right:-6%;bottom:-6%;border-radius:50%;width:1.45em;line-height:1.45;text-align:center;
+  font-size:clamp(10px,4cqh,14px);background:var(--gem);color:#261b12;text-shadow:none
+}
+.battle-deck>[data-battle]:has(b){border-color:var(--gem)}
+.battle-deck>[data-battle="passive"]{--art:16.6667% var(--weapon-y);border-radius:50%}
+.battle-deck>[data-battle="4"]{border-radius:50%;border-color:#f8c560}
+.battle-deck>[data-battle="plan"]{--art:83.3333% 50%;position:absolute;bottom:3cqh;width:clamp(32px,14cqh,48px);border-radius:50%}
+.battle-deck>[data-battle]:is(:hover,[aria-pressed=true]){
+  border-color:#fff7c4;box-shadow:0 0 0 3px var(--stone),0 0 15px var(--gem),inset 0 0 12px var(--stone)
+}
+.battle-focus{
+  grid-area:1/2/4/3;place-self:stretch;min-height:0;min-width:0;
+  margin:2cqh 0 calc(6cqh + clamp(32px,14cqh,48px));font-size:clamp(11px,4.5cqh,14px)
+}
+.battle-focus .inventory-character-art{top:42%;width:min(82cqh,58cqw)}
+.battle-focus:has(h4){
+  overflow-y:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#be8956 transparent;
+  padding:.6em 1em;background:var(--paper-grain),#241a18ed;background-blend-mode:soft-light;
+  border:1px solid var(--rim);border-radius:8px;color:var(--ui-cream);line-height:1.55
+}
+.battle-focus h4{margin:0;font-size:1.17em;color:#ffe0a2}
+.battle-focus h4:has(+strong){display:inline-block;margin-right:1em}
+.battle-focus strong,.battle-focus b{color:var(--gem)}
+.battle-ranks{margin-top:.5em;border-top:1px solid #c69d6559;padding-top:.4em;line-height:1.85}
+@container (max-height:320px){
+  .battle-focus:has(h4){padding:.5em .75em}
+  .battle-ranks{line-height:1.6}
+}
+@container (max-height:240px){
+  .battle-focus:has(h4){padding:.25em .6em;margin:0 0 calc(4cqh + 32px)}
+  #panel .battle-focus p{margin:.2em 0}
+  .battle-ranks{margin-top:.25em;padding-top:.25em;line-height:1.45}
+}
+#panel .battle-focus p{font-size:inherit;margin:.45em 0}
+@container (max-height:350px){
+  [data-size="battle"]>header small{display:none}
+}
+.battle-focus button{padding:.35em .6em;min-height:32px;font-weight:bold;color:var(--ui-cream);background:var(--copper);border:1px solid var(--rim);border-radius:5px}
+.battle-focus button[aria-pressed=true]{color:#abffe3;border-color:#7dc7a6;background:linear-gradient(#294e45,#18352f)}
+.battle-focus summary{margin-top:.65em;color:#ffe0a2;cursor:pointer}
+.battle-plan{display:grid;gap:.4em;grid-template-columns:1fr 1fr}
+#panel .quest-section.bounty :is(h3,p,em,small,span){color:#ff9c96}
+#panel .quest-section.bounty [data-bounty-accept]{background:#79261f;border-color:#ee8372;color:#ffbeb2}
+#bountyOffer{
+  position:absolute;top:20%;left:50%;transform:translateX(-50%);z-index:16;
+  display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,1cqh,10px);width:clamp(224px,38cqw,340px);
+  padding:clamp(8px,1.7cqh,16px);text-align:center;color:#ffa99a;
+  border:1px solid #db6851;border-radius:10px;box-shadow:0 5px 18px #15060699,inset 0 0 14px #cc472526;
+  background:var(--paper-grain),linear-gradient(#522523,#251718);background-blend-mode:soft-light;
+  font-size:clamp(12px,2.25cqh,16px)
+}
+#bountyOffer[hidden],.game-wrap:has(dialog[open]) #bountyOffer{display:none}
+.game-wrap:has(#bountyOffer:not([hidden])) :is(#quickEquip,#trailHint){visibility:hidden}
+#bountyOffer div{display:grid;gap:.25em;grid-column:1/-1}
+#bountyOffer strong{font-size:1.18em;color:#ff786b}
+#bountyOffer small{color:#f89b90}
+#bountyOffer button{padding:.5em .15em;min-height:32px;font-size:inherit;color:#ffb5a6;background:#321b1b;border:1px solid #ab5646;border-radius:6px}
+#bountyOffer [data-accept]{background:linear-gradient(#b0392e,#7b281e);border-color:#ff9180;color:#ffe0d7}
+#bountyOffer button:active{filter:brightness(1.3)}
 @container (max-width:730px){
   #panel[data-id="journey"] .panel-head{height:45px;justify-content:flex-end}
   #panel[data-id="journey"] .panel-head>div{display:none}

@@ -1,7 +1,7 @@
 module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   if(!panel.show)Object.assign(panel,{show(){this.open=true},close(){this.open=false}});
-  const enter=(map=0)=>run(`state=fresh();running=true;state.fieldMapId=fieldMaps[${map}].id;enterZone('forest',860,false)`);
+  const enter=(map=0)=>run(`state=fresh();running=true;state.fieldMapId=fieldMaps[${map}].id;state.unlockedFieldMaps=fieldMaps.slice(0,${map}+1).map(m=>m.id);enterZone('forest',860,false)`);
   const approach=i=>run(`player.x=explorationSites[${i}].x-player.w/2;camera=player.x-370;updateExploration(1/60);drawExploration();drawMiniMap()`);
   const choose=id=>{
     assert.ok(panel.open&&querySelector('#panelBody').innerHTML.includes('data-explore="'+id+'"'),id+' choice visible');
@@ -53,7 +53,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   approach(3);run("activateWorldTarget(clickableAt(player.x,330))");
   choose('enter');choose('chest');
   assert(run('state.gold===134&&state.core===1&&state.exploration.c1s1m1.secret'));
-  run("state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');updateExploration(.1);activateWorldTarget(clickableAt(player.x+player.w/2,330))");
+  run("state.fieldKills.c1s1m1=FIELD_KILL_GOAL;markRecovery('elite');markRecovery('event');updateExploration(.1);activateWorldTarget(clickableAt(player.x+player.w/2,330))");
   choose('bonus');
   run("enterZone('forest',860,false);updateExploration(.1)");
   assert(run('state.exploration.c1s1m1.bonus&&explorationSites.at(-1).done'),'restored chest is unique');

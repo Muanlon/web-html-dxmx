@@ -1,0 +1,35 @@
+.game-wrap [data-guided] {
+  outline: 2px solid #ffda81 !important;
+  outline-offset: 2px;
+  animation: trailGlow 1.7s ease-in-out infinite alternate;
+}
+@keyframes trailGlow {
+  from { box-shadow: 0 0 0 2px #38240b, 0 0 7px 2px #ffa63688 }
+  to { box-shadow: 0 0 0 4px #ffbc492d, 0 0 18px 4px #ffb85099 }
+}
+#trailHint {
+  position:absolute; z-index:16; pointer-events:none; display:flex; align-items:center;
+  gap:.65em; width:max-content; max-width:min(68cqw,34em); padding:2px .2em 2px .9em;
+  background:var(--paper-grain),linear-gradient(105deg,#3d3020,#211910);
+  background-blend-mode:soft-light; border:1px solid #e7bb76; border-radius:8px;
+  box-shadow:0 3px 9px #180e078a,inset 0 0 0 2px #332517;
+  color:#fff0cd; font-size:clamp(11px,2.35cqh,15px); font-weight:700;
+  line-height:1.4; user-select:none;
+}
+#trailHint:before {
+  content:""; flex:none; width:.58em; height:.58em;
+  background:#aeffd8; box-shadow:0 0 6px #81dfac; transform:rotate(45deg);
+}
+#trailHint:after {
+  content:""; position:absolute; width:9px; height:9px; left:var(--pin); bottom:-6px;
+  background:#2f2419; border:solid #e7bb76; border-width:0 1px 1px 0;
+  transform:translateX(-50%) rotate(45deg);
+}
+#trailHint.below:after {top:-6px; bottom:auto; transform:translateX(-50%) rotate(225deg)}
+#trailHint button {
+  flex:none; min-height:30px; padding:0 .6em; border:0; background:none;
+  color:#edc180; font:inherit; font-size:max(11px,.85em);
+  pointer-events:auto; touch-action:manipulation; cursor:pointer;
+}
+#trailHint button:is(:hover,:focus-visible) {color:#fff7d6}
+@media (prefers-reduced-motion:reduce) { .game-wrap [data-guided] {animation:none} }

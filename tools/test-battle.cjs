@@ -10,7 +10,7 @@ module.exports=({run,advance,assert})=>{
     }`);
   for(const invalid of ['state.auto=true','player.inv=.2','enemies[0].stun=.3','enemies[0].dead=true',
     'enemies[0].attackTime+=.1','enemies[0].attackTime-=.2','enemies[0].x+=200','enemies[0].floorY-=25',
-    'enemies[0].attackHitPending=false','player.safeExitUntil=Date.now()+1000','doDodge(1)']){
+    'enemies[0].attackHitPending=false','doDodge(1)']){
     run("state.auto=false;setThreat('bow');"+invalid+";doDodge()");
     assert.ok(run('!perfectSlow&&!pendingAttacks.length&&player.skillCd[0]===3'),invalid);
   }

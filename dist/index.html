@@ -20,13 +20,16 @@
   <link rel="preload" as="image" href="assets/cave-stone-inactive-v3.paper.webp">
   <link rel="preload" as="image" href="assets/cave-stone-active-v3.paper.webp">
   <link rel="stylesheet" href="base.css?v=52">
-  <link rel="stylesheet" href="style.css?v=131">
-  <link rel="stylesheet" href="gear.css?v=3">
+  <link rel="stylesheet" href="style.css?v=133">
+  <link rel="stylesheet" href="gear.css?v=4">
   <link rel="stylesheet" href="explore.css?v=2">
-  <link rel="stylesheet" href="journey.css?v=7">
+  <link rel="stylesheet" href="journey.css?v=9">
   <link rel="stylesheet" href="run-controls.css?v=4">
   <link rel="stylesheet" href="draft.css?v=4">
-  <link rel="stylesheet" href="atlas.css?v=3">
+  <link rel="stylesheet" href="atlas.css?v=5">
+  <link rel="stylesheet" href="creation.css?v=2">
+  <link rel="stylesheet" href="prologue.css?v=1">
+  <link rel="stylesheet" href="tutorial.css?v=1">
 </head>
 <body>
   <main class="shell">
@@ -97,6 +100,7 @@
         <button type="button" id="autoBtn">挂机</button>
       </div>
 
+      <aside id="bountyOffer" aria-label="精英悬赏" aria-live="polite" hidden></aside>
       <section id="chatWindow" class="chat-window compact" aria-label="聊天窗口">
         <header><button id="chatToggle" type="button" aria-label="恢复完整聊天高度">+</button></header>
         <nav class="chat-tabs" aria-label="聊天频道">
@@ -129,10 +133,37 @@
         <p class="farewell">游戏已退出<small>可关闭此页面，或轻触画面返回标题</small></p>
         <dialog id="eraseDialog" aria-labelledby="eraseTitle">
           <h2 id="eraseTitle">清除存档？</h2>
-          <p>本机的角色、装备和探索进度将永久删除。</p>
+          <p>本机的全部角色、探索进度和共享仓库将永久删除。</p>
           <button type="button" id="cancelErase" autofocus>取消</button>
           <button type="button" id="confirmErase">确认清除</button>
         </dialog>
+      </div>
+
+      <div id="firstRun" hidden>
+        <form id="createHero" autocomplete="off">
+          <button id="creatorBack" type="button">‹  返回</button>
+          <div class="origin-caption">
+            <h2 id="originName"></h2>
+            <span id="originPath"></span>
+          </div>
+          <div class="origin-page">
+            <header><span>职业固定 · 三个角色共享仓库</span><h2 id="originTitle">创建角色</h2></header>
+            <div class="origin-classes" role="group" aria-label="选择角色或创建新职业">
+              <button type="button" data-class="sword"><i></i>长剑士</button>
+              <button type="button" data-class="staff"><i></i>法师</button>
+              <button type="button" data-class="bow"><i></i>弓箭手</button>
+            </div>
+            <div id="originTraits"></div>
+            <div class="origin-heading"><b>战技演示</b><small>点击图标试放</small></div>
+            <div id="originSkills" role="group" aria-label="选择演示技能"></div>
+            <div id="originBrief" aria-live="polite"></div>
+            <div class="origin-heading"><label id="originLabel" for="originInput">角色名字</label><small id="originLimit">最多 12 个字符</small></div>
+            <div class="origin-entry">
+              <input id="originInput" maxlength="12" placeholder="输入名字" aria-describedby="originLimit" enterkeyhint="done">
+              <button id="originStart" type="submit">踏入无昼</button>
+            </div>
+          </div>
+        </form>
       </div>
 
       <div class="skill-dock" aria-label="战斗操作">
@@ -163,15 +194,15 @@
     </div>
     <section class="mobile-preview-card" aria-label="手机扫码验证">
       <div>
-        <small>MOBILE PLAYTEST · LOCAL NETWORK</small>
+        <small>MOBILE PLAYTEST · ONLINE</small>
         <div class="preview-heading">
           <h2>手机扫码验证</h2>
           <button id="phoneToggle" type="button" aria-controls="phoneStage" aria-pressed="false">切换到手机</button>
         </div>
-        <p>手机与电脑连接同一个 Wi‑Fi，扫码即可打开当前游戏测试版。</p>
-        <a href="http://192.168.3.54:8765/">http://192.168.3.54:8765/</a>
+        <p>扫码进入线上版，使用移动数据或 Wi-Fi 均可横屏游玩。</p>
+        <a href="https://muanlon.github.io/web-html-dxmx/?play=1" style="overflow-wrap:anywhere">https://muanlon.github.io/web-html-dxmx/?play=1</a>
       </div>
-      <img src="assets/mobile-preview-qr.png" width="180" height="180" alt="手机测试地址二维码">
+      <img src="assets/mobile-pages-qr.png" width="180" height="180" alt="Dayless 线上游戏二维码">
     </section>
   </main>
 
@@ -181,18 +212,10 @@
     <small>横屏后将完整显示游戏界面</small>
   </aside>
 
-  <script>
-    if(location.hostname==='muanlon.github.io'){
-      const card=document.querySelector('.mobile-preview-card'),link=card.querySelector('a');
-      card.querySelector('small').textContent='MOBILE PLAYTEST · ONLINE';
-      card.querySelector('p').textContent='手机扫码即可打开线上版本，横屏游玩。';
-      link.href=link.textContent='https://muanlon.github.io/web-html-dxmx/?play=1';
-      link.style.overflowWrap='anywhere';
-      card.querySelector('img').src='assets/mobile-pages-qr.png';
-    }
-  </script>
   <script src="audio.js?v=47"></script>
-  <script src="atlas.js?v=3"></script>
-  <script src="game.js?v=239"></script>
+  <script src="atlas.js?v=5"></script>
+  <script src="prologue.js?v=1"></script>
+  <script src="tutorial.js?v=3"></script>
+  <script src="game.js?v=242"></script>
 </body>
 </html>

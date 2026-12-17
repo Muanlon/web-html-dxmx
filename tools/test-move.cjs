@@ -3,13 +3,13 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
   run('clearControls();running=true;state=fresh()');
   for(const weapon of ['sword','bow','staff']){
     run(`state.weapon='${weapon}';enterZone('forest');enemies=[];player.dash=player.dashCd=0;`);
-    assert.ok(run('player.onGround&&player.platformId===0&&insideTemporarySafeArea()&&player.y+player.h===420'));
-    run('setClickMoveTarget({x:checkpointX()+450,y:455})');
+    assert.ok(run('player.onGround&&player.platformId===0&&player.x+player.w/2===zoneWidth/2&&player.y+player.h===420'));
+    run('setClickMoveTarget({x:zoneWidth/2+450,y:455})');
     advance(175);
-    assert.ok(run('!clickMoveTarget&&player.onGround&&Math.abs(player.x+player.w/2-checkpointX()-450)<=9&&player.y+player.h===455'),weapon+' reaches front lane');
-    run('setClickMoveTarget({x:checkpointX(),y:checkpointY()})');
+    assert.ok(run('!clickMoveTarget&&player.onGround&&Math.abs(player.x+player.w/2-zoneWidth/2-450)<=9&&player.y+player.h===455'),weapon+' reaches front lane');
+    run('setClickMoveTarget({x:zoneWidth/2,y:420})');
     advance(200);
-    assert.ok(run('!clickMoveTarget&&player.onGround&&insideTemporarySafeArea()&&player.y+player.h===420'),weapon+' walks back to the stone');
+    assert.ok(run('!clickMoveTarget&&player.onGround&&Math.abs(player.x+player.w/2-zoneWidth/2)<=9&&player.y+player.h===420'),weapon+' walks back to the centre');
     for(const zone of ['camp','forest','boss']){
       run(`enterZone('${zone}',500,false);enemies=[];player.dash=player.dashCd=0;keys[state.keyBindings.down]=true`);
       const hp=run('state.hp');
@@ -44,7 +44,12 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
   advance(1);
   assert.ok(run("!corrosionPool"),'pool expires');
   run("state.mapEdits[state.fieldMapId]={platforms:[{kind:'ground'},{spawnPoint:true,x:150,y:294,w:220}],checkpoint:{x:260,y:294},decor:[{x:180,y:300,platformId:1},{x:210,y:385,platformId:-1}]};enterZone('forest',110,false)");
-  assert.ok(run("platforms().length===1&&checkpointX()===zoneWidth/2&&checkpointY()===420&&foregroundDecor.length===1&&foregroundDecor[0].x===210"),'old edits retain placed ground decor without reviving the ledge');
+  assert.ok(run("platforms().length===1&&clickableAt(260,250)?.kind!=='checkpoint'&&foregroundDecor.length===1&&foregroundDecor[0].x===210"),'old edits retain placed ground decor without reviving the ledge or stone');
+  run("player.x=zoneWidth/2+450;enemies=[Object.assign(makeEnemy(zoneWidth/2-40,'mush'),{patrolTargetX:zoneWidth/2+90,patrolPause:0})]");
+  advance(120);
+  assert.ok(run('enemies[0].x>zoneWidth/2'),'patrol crosses the spawn point');
+  run("player.inv=0;playerHit(9999,player.x-15,'mush')");
+  assert.ok(run("state.hp===state.maxHp&&player.x+player.w/2===zoneWidth/2&&player.y+player.h===420"),'death respawns at ground centre');
   run("enterZone('boss',100,false)");
   assert.ok(run("platforms().length===1&&clickableAt(45,370).kind==='bossExit'"),'boss arena is flat and exit tappable');
   querySelector('#prompt').onclick();

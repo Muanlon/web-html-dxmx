@@ -2,19 +2,51 @@ module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   Object.assign(panel,{show(){this.open=true;},close(){this.open=false;}});
   const offer=querySelector('#quickEquip');
-  run(`state=fresh();state.weapon='sword';enterZone('camp');
+  run(`state=fresh();state.weapon='staff';state.autoSalvage={common:true};
+    enterZone('camp');state.equipment.armor=createGear('armor','epic','bow');
+    enforceGearClass();receiveGearDrop(createGear('weapon','common','sword'));`);
+  assert(run("!state.equipment.armor&&state.gear.length===2&&!defaultKeyBindings.switchWeapon")&&!offer.onclick,'foreign gear is retained without prompts or hotkeys');
+  assert(run("inventoryGearCell(state.gear[0],0).includes('弓箭手')&&!gearComparison(state.gear[1],1).h.includes('data-equip-index')"));
+  run("equipFromBag(1);state.warehouse.gear.push(state.gear.pop())");
+  assert(!run("wearGearPlan({weapon:state.warehouse.gear[0].id})"));
+  assert(run("state.weapon==='staff'&&!state.equipment.weapon&&state.warehouse.gear.length===1"),'neither manual wear nor stored plans can change jobs');
+  assert(run(`(()=>{
+    const rng=Math.random;
+    try {
+      for(const job of Object.keys(weaponData)){
+        state.weapon=job;
+        const counts={staff:0,bow:0,sword:0};
+        for(let i=0;i<10;i++){
+          Math.random=()=>(i+.5)/10;
+          spawnGear({type:'boss',x:0,y:0,w:50,h:50,floorY:440});
+          counts[drops.pop().gear.profession]++;
+        }
+        if(counts[job]!==8||Math.min(...Object.values(counts))!==1)return false;
+      }
+      return true;
+    } finally {Math.random=rng;}
+  })()`),'every job favours its own gear while both other classes can drop');
+  run(`state=fresh();state.weapon='sword';enterZone('camp');state.auto=true;
     const lootTest=attack=>({...createGear('weapon'),attack});
-    receiveGearDrop(lootTest(12));receiveGearDrop(lootTest(11));receiveGearDrop(lootTest(12));`);
-  assert(run("state.equipment.weapon.attack===12&&state.gear.length===2")&&!offer.onclick,'empty slot equipped, equal and worse items stored');
+    collectDrop({kind:'gear',gear:lootTest(12),x:200,y:100,color:'#fff'});`);
+  assert(offer.onclick&&offer.innerHTML.includes('穿戴')&&run("!state.equipment.weapon&&state.gear.length===1"),'first item requires confirmation');
+  offer.onclick();
+  assert(run("state.auto&&state.equipment.weapon.attack===12&&!state.gear.length"),'equip without leaving auto combat');
+  run("state.auto=false;receiveGearDrop(lootTest(11));receiveGearDrop(lootTest(12))");
+  assert(run("state.gear.length===2")&&!offer.onclick,'equal and worse items stored without prompts');
   run("receiveGearDrop(lootTest(15));receiveGearDrop(lootTest(14));receiveGearDrop(lootTest(18));state.gear.reverse()");
   assert(offer.innerHTML.includes('评分 +3'));
   offer.onclick();
   assert(run("state.equipment.weapon.attack===15&&state.gear.filter(g=>g.attack===12).length===2"),'swap by identity and store the old item');
   assert(offer.innerHTML.includes('评分 +3'),'skip upgrades invalidated by the previous swap');
-  advance(299);
+  panel.open=true;advance(220);panel.close();
+  advance(209);
   assert(offer.onclick);
   advance(2);
   assert(!offer.onclick&&run("state.equipment.weapon.attack===15&&state.gear.some(g=>g.attack===18)"),'timeout keeps the drop in the bag');
+  run("receiveGearDrop(createGear('helmet'))");
+  advance(211);
+  assert(!offer.onclick&&run("!state.equipment.helmet&&state.gear.some(g=>g.slot==='helmet')"),'first item timeout also keeps the slot empty');
   const press=dataset=>run('handleGearAction({dataset:'+JSON.stringify(dataset)+'})');
   run("state=fresh();state.weapon='sword';openPanel('inventory');state.equipment.weapon=createGear('weapon','epic')");
   assert.equal(run("receiveGearDrop(createGear('weapon'))"),0,'auto-salvage defaults off');
@@ -32,12 +64,9 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(run("state.gear[0].locked&&gearComparison(state.gear[0],0).h.includes('解除锁定')"));
   assert(press({salvageIndex:'0',confirm:'1'}),'locked gear cannot be manually salvaged');
   press({gearAction:'save',i:'0'});
-  run("selectWeapon('staff',false);state.equipment.weapon=createGear('weapon','legendary')");
-  press({gearAction:'save',i:'0'});
-  run("selectWeapon('sword',false);sortGear();state=JSON.parse(JSON.stringify(state))");
-  assert(run('state.gearPlans.sword[0].weapon!==state.gearPlans.staff[0].weapon'));
+  run("state.gear.push(state.equipment.weapon);state.equipment.weapon=null;sortGear();state=JSON.parse(JSON.stringify(state))");
   const total=run('state.gear.length');
-  assert(run("plannedGear(state.gear.find(g=>g.weapon==='staff'))"));
+  assert(run("plannedGear(state.gear.find(g=>g.id===state.gearPlans.sword[0].weapon))"));
   press({gearAction:'wear',i:'0'});
   assert(run("state.equipment.weapon.id===state.gearPlans.sword[0].weapon"));
   assert.equal(run('state.gear.length'),total-1);
@@ -55,7 +84,7 @@ module.exports=({run,advance,assert,querySelector})=>{
     state.equipment.offhand={...createGear('offhand','epic'),trait:'echo'};
     state.equipment.armor={...createGear('armor','epic'),trait:'break'}`);
   assert.equal(run("receiveGearDrop({...createGear('armor'),attack:50,defense:0})"),0,'trade-off upgrades protected');
-  assert.equal(run("receiveGearDrop(createGear('weapon','common','bow'))"),0,'weapon switches protected');
+  assert.equal(run("receiveGearDrop(createGear('weapon','common','bow'))"),0,'cross-class gear protected');
   assert.equal(run("receiveGearDrop({...createGear('weapon','rare'),trait:'charge'})"),0,'first copy of a trait');
   assert(run("receiveGearDrop({...createGear('weapon','rare'),trait:'charge'})>0"),'duplicate downgrade salvaged');
   assert(run("gearComparison({...createGear('armor','rare','sword',40),trait:'charge'},0).h.includes('失去 破甲')"));
@@ -113,5 +142,5 @@ module.exports=({run,advance,assert,querySelector})=>{
     return boss.poise===boss.maxPoise-poiseDamage('slash',false)*1.35&&attacks.some(a=>a.gearProc&&a.target===boss);
   })()`),'poise damage and chain target');
   run("state=fresh();resetTalentCombat();enterZone('camp',110,false)");
-  console.log('Checked gear protection, independent loadouts, recasting and all three signature weapons');
+  console.log('Checked fixed jobs, drop ratios, protected gear, loadouts, recasting and all three signature weapons');
 };

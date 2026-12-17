@@ -36,7 +36,7 @@ function querySelector(selector) {
 function element() {
   const classes = new Set();
   return {
-    showModal(){this.open=true},close(){this.open=false},
+    showModal(){this.open=true},close(){this.open=false},focus:noop,
     querySelector, querySelectorAll:()=>[], addEventListener:noop, closest:querySelector, append:noop,
     setAttribute:noop, removeAttribute:noop, replaceChildren:noop, hasAttribute:()=>false,
     getBoundingClientRect:()=>({width,height:1080,left:0,top:0}), dataset:{}, style:{setProperty:noop},
@@ -141,7 +141,7 @@ function checkEnemyActions() {
   }))`),'all map enemies have matching attack and hurt rows');
   for(const type of ['mush','moth','elite','boss'])for(const dodge of [false,true]){
     run(`setupShot('sword',40);state.hp=state.maxHp;
-      Object.assign(player,{inv:0,shield:0,safeExitUntil:0,laneOffset:0});
+      Object.assign(player,{x:zoneWidth/2-player.w/2,inv:0,shield:0,laneOffset:0});
       enemies=[makeEnemy(player.x+15,'${type}')];
       if('${type}'!=='boss')setMonsterMotion(enemies[0],chapterOneMonsters.${type==='moth'?'echomoth':'blindcap'});
       Object.assign(enemies[0],{attackCd:0,debuffCd:0,laneOffset:0,vx:-35})`);
@@ -173,7 +173,7 @@ function checkDeviceParity() {
     seed=initialSeed;
     querySelector('.game-wrap').getBoundingClientRect=()=>({width:w,height:h,left:0,top:0});
     run("clearControls();syncViewport();state.auto=false;channelState().eliteReady=false;enterZone('forest',110,false)");
-    const spawn=run("JSON.stringify([player.x,checkpointSurface().w,checkpointX(),enemies.map(e=>[e.monsterId,e.x,e.laneOffset])])");
+    const spawn=run("JSON.stringify([player.x,zoneWidth,player.y,enemies.map(e=>[e.monsterId,e.x,e.laneOffset])])");
     run("setupShot('bow',300);player.attackTime=0;player.dash=0;player.buffs.slow=0");
     run(touch?"mobileInput.axis=mobileInput.axisY=Math.SQRT1_2":"keys[state.keyBindings.right]=keys[state.keyBindings.down]=true");
     advance(6);
@@ -218,15 +218,17 @@ function checkFootsteps() {
 }
 
 function checkCampStart() {
-  run("clearControls();state=fresh();state.level=71;state.gold=102021;state.activatedSupplyPoints=[state.fieldMapId]");
+  run("clearControls();state=fresh();state.level=71;state.gold=102021;state.fieldKills[state.fieldMapId]=20");
   for(const zone of ['forest','boss','camp']) {
     run(`running=false;state.zone='${zone}';state.auto=true;state.autoMode='progress'`);
     querySelector('#startBtn').onclick();
+    assert(run("!running && originInput.readOnly && originInput.value===state.playerName"));
+    run('creator.onsubmit({preventDefault(){}})');
     assert(run("running && state.zone==='camp' && !state.auto && !enemies.length && player.onGround"),zone+' save starts in camp');
-    assert(run("state.level===71 && state.gold===102021 && state.activatedSupplyPoints.includes(state.fieldMapId)"));
+    assert(run("state.level===71 && state.gold===102021 && state.fieldKills[state.fieldMapId]===20"));
   }
   run("enterZone('forest',110,false)");
-  assert(run("state.checkpoint && enemies.length>0"),'manual expedition restores field progress');
+  assert(run("state.fieldKills[state.fieldMapId]===20 && enemies.length>0"),'manual expedition restores field progress');
   console.log('Checked camp starts from field, boss and camp saves and subsequent expeditions');
 }
 
@@ -260,6 +262,22 @@ async function main() {
   assert.equal(seed,openingSeed);
   assert(!run('running'));
   console.log('Checked opening art, title before menu and untouched game state');
+  assert.equal(run('state.firstRun'),'create');
+  for(const job of ['sword','staff','bow']){
+    run(`previewClass('${job}')`);
+    for(let i=0;i<5;i++){
+      run(`previewSkill(${i});idleDrawAt=0;drawCreation(460);drawCreation(900)`);
+      assert.equal(calls.at(-1)[1],job);
+      assert.equal(calls.at(-1)[2],i);
+    }
+    assert.equal(run('JSON.stringify(state)'),openingState,'previews must not change the save');
+    assert(run('!running && !attacks.length && !effects.length'));
+  }
+  run("window.DaylessPrologue={play:({finish})=>finish()};originInput.value='  试弓  ';creator.onsubmit({preventDefault(){}})");
+  assert(run("running && state.zone==='camp' && state.weapon==='bow' && state.playerName==='试弓'"));
+  assert(run('!state.firstRun && state.tutorial && state.trackedTasks.main && !state.tasksCollapsed'));
+  run("state=JSON.parse("+JSON.stringify(openingState)+");delete state.firstRun");
+  console.log('Checked all 15 class previews, new character and tracked main quest');
   // Use the quiet part of the elite respawn cycle, without its red screen overlay.
   run("running=true; channelState().eliteReady=false; enterZone('camp')");
   const savedPose=run('({x:player.x,dir:player.dir,leapTime:player.leapTime})');
@@ -378,9 +396,9 @@ async function main() {
   run("clearControls();setupShot('staff',300,[]);keys[state.keyBindings.left]=true;pressAction('attack')");
   advance(4);
   assert.ok(run("attacks[0].dir===-1 && player.dir===-1"),'turn and fire');
-  run("clearControls();setupShot('bow',220);player.attackCd=.1;pressAction('attack');selectWeapon('staff',false)");
+  run("clearControls();setupShot('bow',220);player.attackCd=.1;pressAction('attack');clearControls()");
   advance(12);
-  assert.ok(run('!queuedAction && !attacks.length'),'cancel queued attack on weapon switch');
+  assert.ok(run('!queuedAction && !attacks.length'),'cancel queued attack on release');
   run("setupShot('bow',218,[1,0]);state.mp=13;player.attackCd=player.skillCd[0]=.12;pressAction('attack')");
   for(let i=0;i<6;i++)run('update(.029)');
   assert.ok(run('player.skillCd[0]>0 && !player.skillCd[1]'),'buffer survives 34 fps and skips an unaffordable first slot');
@@ -401,10 +419,10 @@ async function main() {
     assert.deepEqual(casts,[1,0,'attack'],input+' cycles ready skills before basic attacks');
     run('clearControls();state.auto=false');
   }
-  run("setupShot('bow',218);player.x=checkpointX();player.safeProtected=true;pressAction('attack')");
-  assert.ok(run('inTemporarySafeZone()&&!player.skillCd.some(Boolean)&&!pendingAttacks.length&&state.mp===state.maxMp'));
-  run("player.safeProtected=false;player.attackCd=0;player.buffs.lost=1;pressAction('attack');player.buffs.lost=0");
+  run("setupShot('bow',218);player.x=zoneWidth/2-player.w/2;player.buffs.lost=1;pressAction('attack');player.buffs.lost=0");
   assert.ok(run('!player.skillCd.some(Boolean)&&!pendingAttacks.length&&state.mp===state.maxMp'));
+  run("player.attackCd=0;pressAction('attack')");
+  assert.ok(run('player.skillCd[0]>0&&state.mp<state.maxMp'),'skills can fire at the spawn point');
   run("setupShot('staff',55);doAttack()");
   advance(8);
   assert.ok(run("!attacks.length && effects.some(f=>f.kind==='impactMagic'&&f.stopped)"),'orb dissipates at target cap');
@@ -508,23 +526,25 @@ async function main() {
   Object.assign(querySelector('#panel'),{show(){this.open=true;},close(){this.open=false;}});
   run(`state.weapon='sword';
     state.equipment=Object.fromEntries(gearSlotOrder.map(slot=>[slot,createGear(slot,'epic','sword',1)]));
-    state.gear=[createGear('weapon','rare','bow',40)];
+    state.gear=[createGear('weapon','rare','sword',40),createGear('weapon','rare','bow',40)];
     openPanel('inventory')`);
   assert.equal(run("inventoryPanel().match(/data-worn=/g).length"),6);
   const gearState=run('JSON.stringify(state)'),gearAtk=run('equippedAttack()'),gearDef=run('equippedDefense()');
   choose({compare:'0'});
+  choose({equipIndex:'1'});
+  assert.equal(run('JSON.stringify(state)'),gearState,'cannot equip an item from another class');
   const preview=run('gearChange(state.gear[0])');
   assert.equal(run('JSON.stringify(state)'),gearState,'preview does not change gear');
   choose({equipIndex:'0'});
   assert.equal(run('equippedAttack()')-gearAtk,preview.attack);
   assert.equal(run('equippedDefense()')-gearDef,preview.defense);
-  assert.ok(run("state.weapon==='bow' && !state.equipment.offhand && state.gear.some(g=>g.slot==='offhand')"));
+  assert.ok(run("state.weapon==='sword' && state.equipment.offhand && state.gear.some(g=>g.weapon==='bow')"));
   const inherit=run('state.equipment.weapon.inheritedAttack');
-  for(let i=0;i<2;i++)choose({equipIndex:String(run("state.gear.findIndex(g=>g.slot==='weapon')"))});
+  for(let i=0;i<2;i++)choose({equipIndex:String(run("state.gear.findIndex(g=>g.weapon==='sword')"))});
   assert.ok(inherit>0 && run('state.equipment.weapon.inheritedAttack')===inherit,'no duplicate inheritance');
   choose({unequip:'weapon'});
   assert.ok(run("!state.equipment.weapon && state.gear.length===3"));
-  console.log('Checked equipment comparison, set bonuses, switching weapons and inheritance');
+  console.log('Checked equipment comparison, set bonuses, class restrictions and inheritance');
   run(`enterZone('forest',1080,false);
     Object.assign(player,{x:1061,dir:1,platformId:0,vx:0,vy:0,animTime:0});
     camera=600;cameraY=0;state.weapon='sword';enemies=[];foregroundLandmarks=[];
@@ -560,6 +580,12 @@ async function main() {
   drawn.delete(run('occlusionCanvas'));
   run('draw()');
   assert.ok(drawn.has(run('occlusionCanvas')),'screen foreground reveals the covered feet');
+  const barrier=run('art.barriers');
+  for(const x of ['20','zoneWidth/2','zoneWidth-player.w-15']){
+    drawn.delete(barrier);
+    run(`player.x=${x};camera=targetCameraX();draw()`);
+    assert.equal(drawn.has(barrier),x!=='zoneWidth/2','barriers only at combat edges '+x);
+  }
   console.log('Checked occlusion depth, ties, jumps, overlapping props and screen foreground');
   document.documentElement.classList.add('game-only');
   run("enterZone('camp',110,false)");
@@ -634,5 +660,28 @@ async function main() {
   require('./test-progression.cjs')(harness);
   require('./test-combat-run.cjs')(harness);
   require('./test-draft.cjs')(harness);
+
+  // One local save, separate characters, one copy of each stored item.
+  let saved;
+  sandbox.localStorage.setItem=(key,value)=>{if(key==='dayless-v02')saved=JSON.parse(value);};
+  run("state=fresh();otherHeroes={};state.weapon='staff';state.level=27;state.playerName='星火';state.gold=701;enterZone('camp');state.gear=[createGear('weapon','rare','sword',1)];openPanel('warehouse')");
+  choose({storeGearIndex:'0'});
+  assert.equal(saved.warehouse.gear.length,1);
+  const sword=saved.warehouse.gear[0].id;
+  run("$('#panel').close();running=false;previewClass('sword');originInput.value='白刃';creator.onsubmit({preventDefault(){}})");
+  assert(run("state.weapon==='sword'&&state.level===1&&state.gold===0&&state.gear.length===0"));
+  assert(!saved.otherHeroes.staff.warehouse);
+  run("openPanel('warehouse')");
+  choose({withdrawGearIndex:'0'});
+  run("openPanel('inventory')");
+  choose({equipIndex:'0'});
+  assert.equal(saved.equipment.weapon.id,sword);
+  run("$('#panel').close();running=false;previewClass('staff');creator.onsubmit({preventDefault(){}});save(false)");
+  assert.equal(saved.playerName,'星火');
+  assert.equal(saved.level,27);assert.equal(saved.gold,701);
+  assert.equal(saved.otherHeroes.sword.equipment.weapon.id,sword);
+  assert(!saved.otherHeroes.sword.otherHeroes&&!saved.otherHeroes.sword.warehouse);
+  assert.equal(saved.warehouse.gear.length+saved.gear.length,0);
+  console.log('Checked independent heroes, shared storage and a single cross-class weapon transfer');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

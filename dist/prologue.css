@@ -1,0 +1,110 @@
+.dayless-story{
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;outline:0;cursor:pointer;
+  background:#130f11;color:#ffdea1;text-shadow:0 2px 3px #170e09;
+  font:600 clamp(12px,2.6cqh,22px)/1.4 "Songti SC",SimSun,serif;
+  user-select:none;touch-action:manipulation;
+}
+.dayless-story header{
+  position:absolute;inset:0 0 auto;height:11%;padding:0 3%;display:flex;justify-content:space-between;
+  align-items:center;letter-spacing:.16em;border-bottom:1px solid #d4a05350;
+}
+.dayless-story button{
+  cursor:pointer;color:inherit;font:inherit;letter-spacing:.09em;background:none;border:0;
+  padding:0 .4em;min-height:38px;text-shadow:inherit;
+}
+.dayless-story button:hover,.dayless-story button:focus-visible{color:#fff7dd;text-shadow:0 0 1em #ffaf44}
+.dayless-story .p-skip{color:#d5c3a9}
+.dayless-story .p-next{position:absolute;bottom:5%;right:3%}
+.dayless-story .p-progress{position:absolute;left:39%;right:39%;display:flex;gap:1cqh}
+.dayless-story .p-progress i{flex:1;height:max(2px,.4cqh);background:#4e3f34;transform:skewX(-36deg)}
+.dayless-story .p-progress .seen,.dayless-story .p-progress .now:after{background:#ecbd69}
+.dayless-story .p-progress .now:after{
+  content:"";display:block;height:100%;box-shadow:0 0 6px #ffa029;transform-origin:left;
+  animation:prologue-fill var(--p-duration) linear both;
+}
+.dayless-story .p-caption{position:absolute;bottom:0;height:28%;width:100%;text-align:center}
+.dayless-story .p-caption b{letter-spacing:.18em;color:#ffce75}
+.dayless-story .p-caption b:before,.dayless-story .p-caption b:after{
+  content:"";display:inline-block;width:9cqw;height:1px;vertical-align:middle;margin:0 .8em;background:linear-gradient(90deg,transparent,#ffce75);
+}
+.dayless-story .p-caption b:after{transform:rotate(180deg)}
+.dayless-story .p-caption p{
+  margin:1.15cqh auto 0;max-width:75%;white-space:pre-line;overflow-wrap:anywhere;
+  color:#fff4db;font-size:min(2.45cqw,3.85cqh);line-height:1.6;letter-spacing:.045em;
+}
+.dayless-story .p-scene{position:absolute;inset:11% 0 20%;overflow:hidden}
+.dayless-story .p-scene:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(transparent 73%,#130f11 100%),radial-gradient(ellipse 66% 80% at 50% 48%,transparent 49%,#120b0db5);
+}
+.dayless-story .p-scene>div{position:absolute;inset:0;animation:prologue-light var(--p-duration) ease both}
+.dayless-story .p-land{position:absolute;inset:0;background:center 56% / cover url(assets/camp-background-underground-ink-v4.fine.webp)}
+.dayless-story .p-lamps .p-land{animation:prologue-dawn 6s ease-out both}
+.dayless-story .p-lamps:after,.dayless-story .p-nest:after{
+  content:"";position:absolute;inset:0;animation:prologue-glow 1.6s alternate infinite ease-in-out;
+  background:radial-gradient(ellipse at 19% 54%,#ffa12855,transparent 22%),radial-gradient(ellipse at 77% 63%,#ff942e66,transparent 24%);
+}
+.dayless-story .p-nest .p-land,.dayless-story .p-road .p-land{
+  background:url(assets/ground-plane-underground-ink-v16.fine.webp) center 43cqh / 100% auto no-repeat,
+    url(assets/bg-far-underground-ink-v8.fine.webp) center top / cover;
+  filter:brightness(.54);
+}
+.dayless-story .p-nest .p-land{filter:brightness(.38) sepia(.65);box-shadow:inset 0 0 19cqh #570d21}
+.dayless-story .p-nest:before{
+  content:"";position:absolute;z-index:1;inset:0;background:center / cover url(assets/bg-mid-underground-ink-v11.fine.webp);
+  filter:brightness(.45);animation:prologue-push 6s ease-out both;
+}
+.dayless-story .p-nest:after{background:radial-gradient(ellipse at 52% 51%,#ff6b2d70,transparent 45%)}
+.dayless-story .p-scene i{
+  position:absolute;aspect-ratio:1;bottom:9%;background-size:400% auto;background-repeat:no-repeat;
+  animation:prologue-pose 1.2s steps(4) infinite;
+}
+.dayless-story .p-scene i:not(.p-firefly):before{
+  content:"";position:absolute;z-index:-1;inset:90% 9% -1%;
+  background:radial-gradient(ellipse,#120d0cd6,transparent 70%);
+}
+.dayless-story .p-scene .p-boss{
+  width:74cqh;left:calc(50% - 37cqh);bottom:3%;background-image:url(assets/boss-mycelial-broodnest-anim-ink-v3.fine.webp);
+  animation:prologue-pose 1s steps(4) infinite,prologue-push 5.6s both;
+}
+.dayless-story .p-road .p-land{animation:prologue-travel 5.5s linear both}
+.dayless-story .p-road .p-stone{
+  left:10%;width:24cqh;aspect-ratio:2/3;bottom:13%;background:center/contain no-repeat url(assets/cave-stone-active-v3.paper.webp);
+  animation:prologue-fade 5.5s linear both;
+}
+.dayless-story .p-road .p-hero{
+  width:32cqh;left:50%;bottom:10%;background-position-y:50%;
+  animation:prologue-pose .38s steps(4) infinite,prologue-run 5.5s linear both;
+}
+.dayless-story .p-road .p-firefly{
+  width:10cqh;left:82%;bottom:57%;background-image:url(assets/ambient-crystalwing-cavebug-sheet-ink-v2.fine.webp);
+  filter:drop-shadow(0 0 2cqh #ffc536) drop-shadow(0 0 .6cqh #fff289);
+  animation:prologue-glide .24s steps(3) infinite alternate,prologue-fly 5.5s linear both;
+}
+.dayless-story .p-return .p-land{background-position:center 82%;filter:brightness(.62)}
+.dayless-story .p-return .p-guide{
+  width:53cqh;right:51%;background-image:url(assets/npc-guide-idle-sheet-ink-v2.fine.webp);
+  animation:prologue-glide 1.3s steps(3) infinite alternate;
+}
+.dayless-story .p-return .p-hero{width:48cqh;left:51%;transform:scaleX(-1)}
+@keyframes prologue-fill{from{transform:scaleX(0)}}
+@keyframes prologue-light{0%,100%{opacity:0}10%,92%{opacity:1}}
+@keyframes prologue-pose{to{background-position-x:133.3333%}}
+@keyframes prologue-glide{to{background-position-x:100%}}
+@keyframes prologue-dawn{from{filter:brightness(.25);transform:scale(1.23)}}
+@keyframes prologue-glow{from{opacity:.42}to{opacity:1}}
+@keyframes prologue-push{to{transform:scale(1.18)}}
+@keyframes prologue-travel{from{transform:translateX(8%) scale(1.18)}to{transform:translateX(-8%) scale(1.18)}}
+@keyframes prologue-fade{
+  from{transform:translateX(25cqw);filter:drop-shadow(0 0 3cqh #ff9626)}
+  36%,to{filter:brightness(.26)}to{transform:translateX(-29cqw)}
+}
+@keyframes prologue-run{from{transform:translateX(-53cqw)}to{transform:translateX(25cqw)}}
+@keyframes prologue-fly{
+  0%{transform:translate(-60cqw,8cqh)}35%{transform:translate(-40cqw,-8cqh)}
+  70%{transform:translate(-22cqw,4cqh)}100%{transform:translate(4cqw,-6cqh)}
+}
+@media(prefers-reduced-motion:reduce){
+  .dayless-story .p-scene *,.dayless-story .p-scene :before,.dayless-story .p-scene :after,.dayless-story .p-progress .now:after{animation:none!important}
+  .dayless-story .p-road .p-hero{background-position-y:0}
+}

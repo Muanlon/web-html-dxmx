@@ -10,7 +10,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   };
   panel.open=false;
   run(`state=fresh();running=true;clearControls();enterZone('forest',900,false);enemies=[];
-    state.fieldKills.c1s1m1=FIELD_KILL_GOAL;state.activatedSupplyPoints.push('c1s1m1');markRecovery('event');
+    state.fieldKills.c1s1m1=FIELD_KILL_GOAL;markRecovery('elite');markRecovery('event');
     player.inv=120;player.vx=player.vy=0;player.dash=0;`);
   assert(!run("explorationSites.some(s=>s.kind==='trial')"));
   open();pick('enter');pick('chest');

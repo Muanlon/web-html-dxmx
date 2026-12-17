@@ -4,31 +4,31 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
     const id=map.id;
     state.fieldKills[id]=FIELD_KILL_GOAL;
     if(map.activity)state.mapActivities[id]={completed:true,progress:map.activity.goal};
-    state.activatedSupplyPoints.push(id);
     state.exploration[id]={event:true,secret:true,bonus:true,guardWins:1};
     state.recovery[id]={elite:true};
     if(!state.unlockedFieldMaps.includes(id))state.unlockedFieldMaps.push(id);
   }`;
   panel.close();
   run(finishMap);
-  run("state=fresh();state.unlockedFieldMaps.push('c1s2m1')");
+  run("state=fresh();state.unlockedFieldMaps.push('c1s2m1','c2s1m1');state.visitedFieldMaps.push('c1s2m1');state.fieldMapId='c1s2m1';restoreRoutes()");
   assert.equal(run("campTravelPanel().match(/data-atlas-chapter=/g).length"),5,'all chapter previews in camp');
-  assert(run(`campTravelPanel().includes('sealed" data-piece="c1s1m2"')&&campTravelPanel().includes('lit" data-piece="c1s2m1"')`),'shortcut colours only the unlocked piece');
+  assert(run("state.unlockedFieldMaps.length===1&&state.fieldMapId==='c1s1m1'&&state.visitedFieldMaps.includes('c1s2m1')"),'legacy shortcuts relock without erasing discoveries');
+  assert(run(`campTravelPanel().includes('sealed" data-piece="c1s2m1"')&&!campTravelPanel().includes('复苏捷径')`));
   assert(!run("atlasDestination(fieldMaps[1]).includes('data-field-map=')"),'locked pieces only preview');
   run("finishMap(fieldMaps[1]);state.fieldMapId='c1s1m2'");
   assert(run(`campTravelPanel().includes('data-endless="c1s1m2"')&&campTravelPanel().includes('data-field-map="c1s1m2"')`),'fully cleared maps keep both camp travel modes');
   run("state.zone='boss';state.activeBossChapter=3");
   assert(run(`campTravelPanel().includes('data-piece="c4s1m1"')&&!campTravelPanel().includes('data-piece="c1')`),'boss map follows the encounter, not the last field');
-  run(`state=fresh();running=true;clearControls();enterZone('forest',110,false,'c1s1m2');
-    damageEnemy(enemies[0],1e6);state.checkpoint=true;state.auto=true;state.autoMode='map'`);
+  run(`state=fresh();running=true;clearControls();state.unlockedFieldMaps.push('c1s1m2');enterZone('forest',110,false,'c1s1m2');
+    damageEnemy(enemies[0],1e6);state.auto=true;state.autoMode='map'`);
   assert(run("!state.run.queue.length&&!respawns.length&&runSlots().length===2"),'ordinary field has two usable skills and finite spawns, without draft cards');
   run("state.auto=false;state.mp=100;player.attackTime=0;player.attackCd=0;pressAction('attack')");
   assert(run("mapActivityState(activeFieldMap()).progress===1"),'skill activity is possible before unlocking endless');
   const start=()=>run(`handleJourneyAction({dataset:{endless:state.fieldMapId},hasAttribute:()=>false})`);
-  for(const omit of ['state.mapActivities.c1s1m2.completed=false','state.activatedSupplyPoints=[]','state.exploration.c1s1m2.event=false',
+  for(const omit of ['state.mapActivities.c1s1m2.completed=false','state.exploration.c1s1m2.event=false',
     'state.exploration.c1s1m2.secret=false','state.exploration.c1s1m2.bonus=false','state.exploration.c1s1m2.guardWins=0','state.recovery.c1s1m2.elite=false']){
     run(`state=fresh();finishMap(fieldMaps[1]);${omit};enterZone('forest',110,false,'c1s1m2')`);
-    assert.equal(run("recoveryPercent()"),100);
+    assert.equal(run("recoveryPercent()"),/event|secret|elite/.test(omit)?75:100);
     start();
     assert(run("!state.run.endless&&!state.auto&&!endlessUnlocked(activeFieldMap())"),'must complete '+omit);
   }
@@ -38,21 +38,24 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   assert(run("endlessUnlocked(activeFieldMap())&&routePage(activeFieldMap(),100).includes('data-endless=')"));
   querySelector('#openAtlas').onclick();
   assert.equal(panel.dataset.id,'campTravel');
-  assert(!/data-atlas-chapter=|data-field-map=|data-endless=/.test(querySelector('#panelBody').innerHTML),'field atlas only previews the current chapter');
+  assert.match(querySelector('#panelBody').innerHTML,/data-atlas-chapter="1"/);
+  assert.match(querySelector('#panelBody').innerHTML,/data-home/);
+  assert.doesNotMatch(querySelector('#panelBody').innerHTML,/data-locate|地图补给|data-panel-jump="checkpoint"/);
+  assert.match(querySelector('#panelBody').innerHTML,/atlas-position.*|hud-player-portrait/);
+  assert(run("atlasDestination(fieldMaps[0]).includes('data-field-map=')"),'other unlocked pieces allow direct travel');
   panel.close();
   start();
   assert(run("state.run.endless&&state.auto&&state.autoMode==='map'&&!runSlots().length"));
-  run("damageEnemy(enemies[0],1e6);enterZone('forest','checkpoint',false)");
+  run("damageEnemy(enemies[0],1e6);enterZone('forest',110,false)");
   assert(run('state.run.endless&&state.run.queue.length===1'),'same-map respawn keeps the pending draft');
   run("enterZone('forest',110,false,'c1s1m1',true)");
   assert(run('!state.run.endless&&!state.run.queue.length&&runSlots().length===2'),'a different map must qualify independently');
   run(`state.run.queue.push({age:1});delete state.run.endless;enterZone('forest',110,false)`);
   assert(run("!state.run.queue.length&&runSlots().length===2"),'old pending field cards cannot leak into ordinary exploration');
-  run("state=fresh();enterZone('forest',110,false,fieldMaps[17].id);state.fieldKills[state.fieldMapId]=7;damageEnemy(enemies[0],1e6)");
+  run("state=fresh();state.unlockedFieldMaps=fieldMaps.slice(0,18).map(m=>m.id);enterZone('forest',110,false,fieldMaps[17].id);state.fieldKills[state.fieldMapId]=7;damageEnemy(enemies[0],1e6)");
   assert(run("!recoverySteps(activeFieldMap())[0]&&!state.unlockedFieldMaps.includes(fieldMaps[18].id)"),'eight kills no longer open the next route');
   run("state.fieldKills[state.fieldMapId]=498;damageEnemy(enemies[1],1e6);enterZone('camp');enterZone('forest',110,false,fieldMaps[17].id)");
-  run("state.checkpoint=true");
-  assert(run("state.fieldKills[state.fieldMapId]===499&&!recoverySteps(activeFieldMap())[0]&&checkpointPanel().includes('499/500')"));
+  assert(run("state.fieldKills[state.fieldMapId]===499&&!recoverySteps(activeFieldMap())[0]&&fieldKillProgress(activeFieldMap())==='499/500'"));
   run("openPanel('missions')");
   assert.equal(panel.dataset.id,'journey','quest links open the journal');
   const journal=querySelector('#panelBody').innerHTML;
@@ -119,7 +122,7 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   const slots=run("JSON.stringify(runSlots())");
   run("state.hp=1;player.inv=player.shield=0;playerHit(1e6,player.x+60,'mush')");
   assert.equal(run("JSON.stringify(runSlots())"),slots);
-  run("state.quests.boss.status='active';state.visitedFieldMaps=['c1s1m1','c1s2m1','c1s3m1'];challengeBoss(0)");
+  run("state.quests.boss.status='active';chapterMaps(0).forEach(finishMap);challengeBoss(0)");
   assert(run("state.zone==='boss'&&enemies[0].type==='boss'"));
   assert.equal(run("JSON.stringify(runSlots())"),slots);
   run("enterZone('boss',110,false);finishMap(fieldMaps[1]);enterZone('forest',110,false,'c1s1m2',true)");
@@ -203,17 +206,15 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   run("enterZone('camp');state.run=null");
   for(let i=0;i<run('fieldMaps.length');i++){
     run(`finishMap(fieldMaps[${i}]);enterZone('forest',110,false,fieldMaps[${i}].id,true)`);
-    assert(run("platforms().length===1&&checkpointX()===zoneWidth/2&&checkpointY()===420&&insideTemporarySafeArea()&&clickableAt(checkpointX(),420-70)?.kind==='checkpoint'"),'ground centre '+i);
-    assert(run("explorationSites.every(s=>Math.abs(s.x-checkpointX())>safeRadius)"),'events clear the stone '+i);
-    assert(run(`enemies.length>=30&&enemies.length<=60&&enemies.every(e=>e.platformId===0&&
-      (e.x+e.w<=checkpointX()-safeRadius||e.x>=checkpointX()+safeRadius))`),'regular spawn bounds '+i);
+    assert(run("platforms().length===1&&player.x+player.w/2===zoneWidth/2&&player.y+player.h===420&&clickableAt(zoneWidth/2,350)?.kind!=='checkpoint'"),'ground centre without a stone '+i);
+    assert(run("enemies.some(e=>Math.abs(e.x-zoneWidth/2)<125)"),'centre is open to enemy spawns '+i);
+    assert(run("enemies.length>=30&&enemies.length<=60&&enemies.every(e=>e.platformId===0&&e.x>=0&&e.x+e.w<=zoneWidth)"),'regular spawn bounds '+i);
     run('for(const enemy of enemies)onCardKill(enemy)');
     assert.equal(run('state.run.queue.length'),2,'simultaneous kills keep only the two opening cards');
-    const initial=run('player.x=zoneWidth/2;enemies.pop();enemies.length');
+    const initial=run('enemies.pop();enemies.length');
     run('for(let n=enemies.length;n<=60;n++)spawnReinforcement()');
     assert(run(`enemies.length===60&&enemies.slice(${initial}).every(e=>e.platformId===0&&
-      Number.isFinite(e.x)&&Math.abs(e.x-player.x)>=140&&
-      (e.x+e.w<=checkpointX()-safeRadius||e.x>=checkpointX()+safeRadius))`),'safe reinforcement positions '+i);
+      e.x>=0&&e.x+e.w<=zoneWidth&&Math.abs(e.x-player.x)>=140)`),'reinforcement positions '+i);
   }
   run("channelState().eliteReady=true;spawnElite()");
   assert.equal(run("enemies.filter(e=>e.type==='elite').length"),1,'elite still spawns at the regular mob cap');

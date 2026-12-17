@@ -97,7 +97,6 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 .boss-bars,.elite-bars{border:1px solid var(--rim);background:#171411;box-sizing:border-box}.boss-bars span,.elite-bars span{border:0;border-radius:3px;background:transparent;box-shadow:none}.boss-bars i,.elite-bars i{box-shadow:none}.boss i{background:var(--ui-rust)}
 .quest-section.main{background:#65583d}.quest-section.side{background:#465744}.quest-section.bounty{background:#67403b}.quest-card.bounty{background:#624039}
 .paperdoll{background:#5b5043}.paperdoll-character{filter:none}.cost-chip,.paperdoll-slot{border:1px solid var(--rim);background:#3a332c;color:var(--ui-paper)}
-.paperdoll-weapons{position:absolute;z-index:2;left:7px;right:7px;bottom:7px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.paperdoll-weapons button{min-width:0;padding:5px 2px;border:1px solid var(--rim);border-radius:5px;background:#3a332c;color:var(--ui-paper);font:800 7px/1 inherit;cursor:pointer}.paperdoll-weapons button i{display:block;margin-bottom:3px;color:#d8c084;font-size:15px;font-style:normal}.paperdoll-weapons button.active{background:var(--ui-ochre);color:#fff5ce;box-shadow:inset 0 0 0 2px rgba(255,229,149,.24)}
 
 /* Align the right-side HUD cards and keep every outer corner visible. */
 .minimap{right:7px;width:224px;border:1px solid var(--rim);border-radius:7px}
@@ -124,8 +123,7 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 .inventory-layout button{font-family:inherit;cursor:pointer}
 .inventory-layout button:disabled{cursor:default}
 .inventory-layout button:focus-visible{outline:2px solid #ffdf9e;outline-offset:-2px}
-.inventory-shortcuts{position:absolute;top:0;height:var(--head);right:68px;display:flex;align-items:center;gap:8px}
-.inventory-shortcuts button,.inventory-filters button,.inventory-pack>footer button,.pack-bind button,.pack-actions button{padding:8px 15px;border:1px solid var(--rim);border-radius:6px;background:var(--copper);color:var(--ui-cream);font-weight:700}
+.inventory-filters button,.inventory-pack>footer button,.pack-bind button,.pack-actions button{padding:8px 15px;border:1px solid var(--rim);border-radius:6px;background:var(--copper);color:var(--ui-cream);font-weight:700}
 .inventory-character,.inventory-pack{display:flex;min-height:0;flex-direction:column;gap:var(--gap);padding:var(--gap);border:1px solid var(--rim);border-radius:9px;background:var(--paper-grain),linear-gradient(135deg,#453229,#2c2320);background-blend-mode:soft-light,normal}
 .inventory-character>header,.inventory-pack>footer,.character-summary,.pack-actions,.gear-delta{display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}
 .inventory-character>header button{border:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-cream);font-size:16px;font-weight:800;padding:5px}
@@ -143,9 +141,12 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 .character-summary{padding:9px 12px;background:#221c1bd9;border:1px solid var(--rim);border-radius:6px;color:#cfb99a}
 .character-summary b{margin-left:4px;color:#ffe4ac;font-size:16px}
 .character-summary strong,.inventory-pack>footer span{color:#f9c978}
-.inventory-character>.paperdoll-weapons{position:static;gap:var(--gap)}
-.inventory-character .paperdoll-weapons button{display:flex;gap:5px;align-items:center;justify-content:center;padding:5px 2px;font-size:13px;font-weight:800}
-.game-wrap .inventory-character .paperdoll-weapons button i{--size:32px;margin:0}
+.inventory-shortcuts{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:var(--gap)}
+.inventory-shortcuts [data-inventory-subpanel="talents"]{--art:100% 100%}
+.inventory-shortcuts [data-inventory-subpanel="codex"]{--art:83.3333% 66.6667%}
+.inventory-shortcuts [data-inventory-subpanel="battle"]{--art:0% var(--weapon-y)}
+.inventory-character .inventory-shortcuts button{display:flex;border:1px solid var(--rim);background:var(--copper);border-radius:5px;color:var(--ui-cream);min-width:0;gap:5px;align-items:center;justify-content:center;padding:5px 2px;font-size:13px;font-weight:800}
+.game-wrap .inventory-character .inventory-shortcuts button i{--size:32px;margin:0}
 .inventory-filters{display:flex;gap:5px}
 .inventory-filters button{flex:1;padding-inline:4px}
 .inventory-grid{--tile:77px;flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:calc(var(--tile) + 6px);align-content:start;overflow:auto;gap:6px;padding:7px;border:1px solid #8f6848;border-radius:7px;background:#1f1917;touch-action:pan-y}
@@ -465,7 +466,7 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
 :root,[data-weapon="sword"]{--weapon-y:0%;--gem:#91e1ca;--stone:#265454}
 [data-weapon="staff"]{--weapon-y:16.6667%;--gem:#c0cfff;--stone:#444074}
 [data-weapon="bow"]{--weapon-y:33.3333%;--gem:#ffda81;--stone:#704228}
-[data-action="attack"],.paperdoll-weapons button{--art:0% var(--weapon-y)}
+[data-action="attack"]{--art:0% var(--weapon-y)}
 .buff-skill{--art:16.6667% var(--weapon-y)}
 [data-skill="0"]{--art:33.3333% var(--weapon-y)}
 [data-skill="1"]{--art:50% var(--weapon-y)}
@@ -516,7 +517,7 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
 
 .game-wrap :is(.skill-dock,.mobile-controls) button:before,
 .game-wrap .skill.locked:after,.settings-button:before,.brand-mark:before,
-.game-wrap [data-item]:not([data-item=""]) i,.game-wrap .paperdoll-weapons button i,
+.game-wrap [data-item]:not([data-item=""]) i,.game-wrap .inventory-shortcuts button i,
 .warehouse-stacks article>span,#panel .talent-orb i,
 .enemy-buffs span:before,[data-quest-icon]:before,.buff-hud [data-buff]:not([data-buff="xp"]) i,.buff-hud [data-skill] i,
 :is(.shop-card,.visual-hero,.checkpoint-dialog,.visual-card:has([data-do])) .visual-icon:before{
@@ -524,7 +525,6 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
   background:var(--icon-sheet,url("assets/hud-icons.svg")) var(--art,0% 0%)/var(--sheet-size,700%) var(--sheet-size,700%) no-repeat;
   font-size:0;line-height:0;text-shadow:none;pointer-events:none;
 }
-.game-wrap .paperdoll-weapons button i{--size:35px;margin:0 auto 4px}
 .game-wrap [data-item]:not([data-item=""]) i{--size:24px;margin:auto}
 .game-wrap .quick-bind-slots [data-item] i{--size:20px}
 :is(.shop-card,.visual-hero,.checkpoint-dialog,.visual-card:has([data-do])) .visual-icon,
@@ -733,15 +733,24 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .chat-tabs button.active{background:linear-gradient(transparent,#d8954526)}
 .toast,.prompt{font-size:12px}
 #quickEquip{
-  position:absolute;z-index:8;left:50%;bottom:calc(var(--floor) + var(--tool) + 2 * var(--space));transform:translateX(-50%);
-  display:flex;align-items:center;gap:8px;overflow:hidden;padding:5px 9px 7px;border:1px solid var(--quality);border-radius:8px;
-  background:var(--paper-grain),#2d211cee;background-blend-mode:soft-light;color:var(--ui-cream);font-size:clamp(11px,1.8cqh,14px);text-align:left;touch-action:manipulation
+  position:absolute;z-index:9;right:var(--edge-right);top:calc(var(--menu-top) + var(--tool) + var(--space));width:clamp(198px,22cqw,286px);
+  display:grid;grid-template-columns:3.1em 1fr auto;align-items:center;gap:.45em;overflow:hidden;padding:.65em .75em 1em;
+  background:var(--paper-grain),linear-gradient(110deg,color-mix(in srgb,var(--quality) 18%,#241915),#211915);
+  background-blend-mode:soft-light;color:var(--ui-cream);border:1px solid var(--quality);border-radius:8px;box-shadow:0 3px 14px #10090799;
+  font-size:clamp(11px,1.95cqh,15px);text-align:left;line-height:1.35;cursor:pointer;touch-action:manipulation
 }
-#quickEquip .gear-art{width:2.6em}
-#quickEquip small{display:block;color:#93efbe;font-size:.92em}
-#quickEquip b{padding:5px 9px;border-radius:5px;background:linear-gradient(#ffe597,#e2a04d);color:#45260e}
-#quickEquip i{position:absolute;inset:auto 0 0;height:3px;background:var(--quality);transform-origin:left;animation:equip-time 5s linear forwards}
-@keyframes equip-time{to{transform:scaleX(0)}}
+.game-wrap:has(dialog[open]) #quickEquip{visibility:hidden}
+#quickEquip strong{color:var(--quality)}
+#quickEquip small{display:block;font-size:max(10px,.82em);color:#e0cbb3}
+#quickEquip>b{padding:.35em .52em;border-radius:5px;background:linear-gradient(#ffe597,#e2a04d);color:#45260e}
+#quickEquip .offer-stats{grid-column:1/-1;padding-top:.35em;border-top:1px solid #eed39747;font-weight:bold}
+#quickEquip .offer-stats strong{float:right;color:#90f9b5}
+#quickEquip .gear-trait{grid-column:1/-1;margin:0;font-size:max(10px,.85em);line-height:1.3}
+#quickEquip i{position:absolute;inset:auto 0 0;height:5px;background:#62eb90;transform-origin:left;transform:scaleX(var(--remaining))}
+.touch-input:not(.auto-active) #quickEquip{right:max(126px,calc(16cqw + .5 * var(--tool) + 6px),calc(3 * var(--tool) + 18px))}
+@container (max-height:360px){
+  #quickEquip{width:185px;grid-template-columns:2.5em 1fr auto;padding:.4em .5em .85em;gap:.26em}
+}
 .toast{top:25%;transition-property:opacity,transform}
 .game-wrap :is(.boss-hud,.elite-hud):not(.hidden)~.toast{top:var(--after-combat,28%)}
 @media(max-width:960px){
@@ -778,7 +787,7 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .panel-head h2{color:#ffe5b9}
 .panel-head button,.inventory-subpanel-dialog>header button{border:1px solid var(--rim);background:#211b1b99;border-radius:50%;width:34px;height:34px;line-height:1;color:var(--ui-paper)}
 .panel-body,.inventory-grid,.inventory-subpanel-body,.inventory-character{scrollbar-width:thin;scrollbar-color:#956b42 #211d19}
-#panel :is(.inventory-filters,.paperdoll-weapons,.system-tabs,.codex-tabs) button.active,
+#panel :is(.inventory-filters,.system-tabs,.codex-tabs) button.active,
 #panel .profile-name-form button{background:var(--gilt);color:var(--ui-ink);border-color:#f2cc81;box-shadow:0 2px 5px #160d0b45}
 #panel :is(.inventory-subpanel-dialog,.inventory-name-dialog){border-color:#bf915c}
 #panel :is(.settings-panel,.visual-card,.quest-card,.shop-card,.inventory-subpanel-body) p{font-size:11px}
@@ -871,8 +880,7 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   #panel[data-id="inventory"] .panel-head h2{font-size:16px}
   .inventory-pack .quick-bind-panel>header{font-size:10px;margin-bottom:2px}
   .inventory-pack .quick-bind-panel>header small{font-size:10px}
-  .inventory-shortcuts{right:54px}
-  .inventory-shortcuts button,.inventory-filters button,.inventory-pack>footer button{padding-block:6px;font-size:12px}
+  .inventory-filters button,.inventory-pack>footer button{padding-block:6px;font-size:12px}
   .inventory-character>header button,.character-summary b{font-size:13px}
   .inventory-character>header .character-title,.character-player-name span,.character-summary{font-size:11px}
   .inventory-character>header button{padding:3px}
@@ -882,8 +890,8 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .character-equip-slot i{width:min(18cqh,13cqw,31cqh - 15px)}
   .character-summary{padding:6px}
   .character-summary b{margin:0}
-  .inventory-character .paperdoll-weapons button{padding:3px 1px;font-size:11px;gap:2px}
-  .game-wrap .inventory-character .paperdoll-weapons button i{--size:23px}
+  .inventory-character .inventory-shortcuts button{padding:3px 1px;font-size:11px;gap:2px}
+  .game-wrap .inventory-character .inventory-shortcuts button i{--size:23px}
   .inventory-grid{--tile:60px;grid-template-columns:repeat(auto-fill,minmax(69px,1fr));gap:4px;padding:4px}
   .inventory-pack .quick-bind-slots button{padding:4px;gap:3px;min-height:32px}
   .inventory-pack .quick-bind-slots b,.inventory-cell b{font-size:10px}
@@ -905,8 +913,8 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .inventory-name-dialog{padding:10px}
 }
 @container (max-width:650px){
-  .inventory-character .paperdoll-weapons button{font-size:10px;gap:1px;white-space:nowrap}
-  .game-wrap .inventory-character .paperdoll-weapons button i{--size:15px}
+  .inventory-character .inventory-shortcuts button{font-size:10px;gap:1px;white-space:nowrap}
+  .game-wrap .inventory-character .inventory-shortcuts button i{--size:15px}
   .inventory-pack>footer button{padding-inline:6px;white-space:nowrap}
   .touch-input .inventory-pack .quick-bind-slots small{display:none}
 }
