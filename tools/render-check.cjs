@@ -27,7 +27,7 @@ function createCanvas(w,h) {
   return canvas;
 }
 const stage = createCanvas(1920, 1080);
-const elements = new Map([['#game',stage],['#miniMap',createCanvas(222,102)]]);
+const elements = new Map([['#game',stage],['#miniMap',createCanvas(224,104)]]);
 const noop = () => {};
 function querySelector(selector) {
   if (!elements.has(selector)) elements.set(selector, element());
@@ -209,7 +209,7 @@ function checkFootsteps() {
   advance(22);
   const atEdge=steps().length;
   assert(atEdge>atWall&&steps().at(-1)[2].zone==='forest');
-  for(const [,,{speed,volume}] of steps())assert.equal(volume,(.5+.3*speed)/2,'quieter footsteps at every speed');
+  for(const [,,{speed,volume}] of steps())assert.equal(volume,(.25+.15*speed)/3,'footsteps at one third of previous volume');
   advance(30);
   assert.equal(steps().length,atEdge,'no steps at the lane limit');
   run("clearControls();player.dashCd=0;doDodge(1)");advance(9);

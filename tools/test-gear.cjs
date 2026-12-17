@@ -1,6 +1,20 @@
 module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   Object.assign(panel,{show(){this.open=true;},close(){this.open=false;}});
+  const offer=querySelector('#quickEquip');
+  run(`state=fresh();state.weapon='sword';enterZone('camp');
+    const lootTest=attack=>({...createGear('weapon'),attack});
+    receiveGearDrop(lootTest(12));receiveGearDrop(lootTest(11));receiveGearDrop(lootTest(12));`);
+  assert(run("state.equipment.weapon.attack===12&&state.gear.length===2")&&!offer.onclick,'empty slot equipped, equal and worse items stored');
+  run("receiveGearDrop(lootTest(15));receiveGearDrop(lootTest(14));receiveGearDrop(lootTest(18));state.gear.reverse()");
+  assert(offer.innerHTML.includes('评分 +3'));
+  offer.onclick();
+  assert(run("state.equipment.weapon.attack===15&&state.gear.filter(g=>g.attack===12).length===2"),'swap by identity and store the old item');
+  assert(offer.innerHTML.includes('评分 +3'),'skip upgrades invalidated by the previous swap');
+  advance(299);
+  assert(offer.onclick);
+  advance(2);
+  assert(!offer.onclick&&run("state.equipment.weapon.attack===15&&state.gear.some(g=>g.attack===18)"),'timeout keeps the drop in the bag');
   const press=dataset=>run('handleGearAction({dataset:'+JSON.stringify(dataset)+'})');
   run("state=fresh();state.weapon='sword';openPanel('inventory');state.equipment.weapon=createGear('weapon','epic')");
   assert.equal(run("receiveGearDrop(createGear('weapon'))"),0,'auto-salvage defaults off');

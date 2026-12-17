@@ -708,7 +708,7 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .bar{box-shadow:0 1px 4px #140e105e}
 .buff-hud em,.minimap header span{font-size:9px}
 
-.minimap{height:104px}
+.minimap{height:104px;border:0;box-shadow:none;background:transparent}
 .minimap header{position:absolute;inset:14px 7px 3px;text-align:center;line-height:1.12;text-shadow:0 1px 3px #000,0 0 4px #00100f}
 .minimap header b{position:absolute;inset:auto 0 0;font-size:11px;color:var(--ui-cream)}
 .minimap header span{color:#a1e3d3;line-height:1}
@@ -722,6 +722,16 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
 .chat-window>header button{color:#fae3b9}
 .chat-tabs button.active{background:linear-gradient(transparent,#d8954526)}
 .toast,.prompt{font-size:12px}
+#quickEquip{
+  position:absolute;z-index:8;left:50%;bottom:calc(var(--floor) + var(--tool) + 2 * var(--space));transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;overflow:hidden;padding:5px 9px 7px;border:1px solid var(--quality);border-radius:8px;
+  background:var(--paper-grain),#2d211cee;background-blend-mode:soft-light;color:var(--ui-cream);font-size:clamp(11px,1.8cqh,14px);text-align:left;touch-action:manipulation
+}
+#quickEquip .gear-art{width:2.6em}
+#quickEquip small{display:block;color:#93efbe;font-size:.92em}
+#quickEquip b{padding:5px 9px;border-radius:5px;background:linear-gradient(#ffe597,#e2a04d);color:#45260e}
+#quickEquip i{position:absolute;inset:auto 0 0;height:3px;background:var(--quality);transform-origin:left;animation:equip-time 5s linear forwards}
+@keyframes equip-time{to{transform:scaleX(0)}}
 .toast{top:25%;transition-property:opacity,transform}
 .game-wrap :is(.boss-hud,.elite-hud):not(.hidden)~.toast{top:var(--after-combat,28%)}
 @media(max-width:960px){
