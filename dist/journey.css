@@ -78,8 +78,20 @@
   background:linear-gradient(90deg,#20140dd9,#20150f97 80%,#20150f69);
   font-size:clamp(11px,min(2.7cqh,1.34cqw),14px);font-weight:700;line-height:1.2;text-shadow:0 1px 2px #100906,0 0 4px #140b05
 }
-#trackedTasks>div{display:flex;align-items:center;justify-content:space-between;gap:5px;height:25%;white-space:nowrap}
+#trackedTasks>button{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1;max-height:38px;min-height:0;
+  padding:0 2px;border:0;border-radius:4px;cursor:pointer;background:transparent;
+  font:inherit;text-shadow:inherit;white-space:nowrap;touch-action:manipulation
+}
+#trackedTasks>button:is(:hover,:focus-visible){background:#ffdf9221}
+#trackedTasks>button:active{background:#ffdf9244}
+#trackedTasks .ready b{background:var(--gilt);padding:1px 5px;border-radius:4px;color:var(--ui-ink);text-shadow:none}
+#trackedTasks b{flex:none}
+[data-journal-task]:focus{outline:2px solid #ffcf77;outline-offset:-2px;box-shadow:inset 0 0 16px #ebac4829}
+[data-journal-task]{scroll-margin-top:46px}
 #trackedTasks span{overflow:hidden;text-overflow:ellipsis}
+#trackedTasks i{--size:1.2em;display:inline-block;vertical-align:-.23em;margin-right:3px}
+#prompt[data-quest-icon]{display:flex;align-items:center;gap:5px;--size:19px}
 #trackedTasks b{font-variant-numeric:tabular-nums}
 #trackedTasks .pending{color:#c6c5c5}
 #trackedTasks .active{color:#ffae51}
@@ -90,4 +102,95 @@
 @media(max-width:760px){
   .quest-controls{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-end;gap:10px}
   .quest-controls button{min-width:76px}
+}
+
+.j-icon{width:1.38em;height:1.38em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle;pointer-events:none}
+#panel .journal-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;padding-inline:4px}
+.j-actions .j-icon{margin-right:5px;vertical-align:-.3em}
+.j-objective,.j-trail,.j-trail span,.j-stages{display:flex;align-items:center;gap:10px}
+.j-objective>div{flex:1}
+.j-objective>i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#19120fd1;border:1px solid #ca9f62}
+.j-objective h3{font-size:17px}
+.j-trail{justify-content:space-evenly;color:#f5d695;gap:0;padding-block:4px}
+.j-trail span{gap:5px;font-weight:700}
+.j-trail span+span:before{content:"";width:7px;height:7px;border:solid #c59663;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:clamp(6px,2.7cqw,38px)}
+.journal .j-endless{padding:10px 13px}
+.j-endless .j-row{margin-bottom:7px}
+#panel .j-endless button:disabled{opacity:1;color:#c7b8a3;background:#241d19}
+.journal .j-goals{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#panel .j-goals button{
+  position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  min-height:68px;padding:5px 0;line-height:1.1;border-color:#c6ac7a3d;background:#18171680;color:#ead8b9
+}
+.j-goals .j-icon{width:24px;height:24px;color:#edbf72;filter:drop-shadow(0 2px 2px #100d09)}
+.j-goals small{letter-spacing:0;font-size:10px;font-variant-numeric:tabular-nums}
+#panel .j-goals .done{color:#a9efd0;background:#2450429e;border-color:#498a71}
+.j-goals .done .j-icon{color:#9fe5bf}
+.j-goals .done:after{content:"✓";position:absolute;top:0;right:3px;color:#9bf9c0}
+#panel .j-goals button:hover{border-color:#b6a16d}
+#panel .j-goals button[aria-pressed=true]{border-color:#f3c577;box-shadow:inset 0 0 13px #fcb94829;background-color:#81602b63;color:#ffe49a}
+.j-tip{padding-top:7px;color:#f8d59e;text-align:center}
+.j-tip:before{content:"✦";color:#ffd168;margin-right:6px}
+.j-rules{border:1px solid var(--rim);border-radius:7px;background:#291d1799;padding:0 12px}
+.j-rules summary{cursor:pointer;font-weight:700;line-height:36px;color:#ffe2b0}
+.j-rules .j-meter{display:inline-block;width:36%;margin:0 14px;vertical-align:middle}
+.j-rules .j-meter i{display:block}
+.journal>p:last-child{margin-bottom:0}
+[data-zone="forest"] .journal .j-lead{background-image:linear-gradient(90deg,#142522fa,#26201fe8 47%,#1d131b63),url("assets/bg-mid-underground-ink-v11.fine.webp")}
+.j-checks{display:flex;gap:3px 12px;flex-wrap:wrap}
+.j-stages{justify-content:space-between;gap:4px}
+#panel .j-stages button{flex:1;min-width:0;padding:5px 1px;font-size:12px;line-height:1.25;background:transparent;border-color:transparent}
+#panel .j-stages button[aria-pressed=true]{border-color:#edc181;background:#a77a413d}
+.j-current{margin-top:6px}
+.j-current .quest-card{grid-template-columns:minmax(0,1fr) auto}
+.j-current .quest-glyph{display:none}
+.j-current .quest-controls{grid-column:auto;flex-direction:column}
+.j-current .quest-card h3{font-size:15px}
+.j-current .quest-card p{margin:2px 0}
+.j-current .quest-state:has(+button){display:none}
+.j-plan [data-skill]{display:inline-block;width:23px;aspect-ratio:1;vertical-align:middle;margin-right:4px;background:url("assets/hud-icons.svg") var(--art)/700% 700% no-repeat}
+.j-rules .j-icon{vertical-align:-.32em}
+.j-rules+.j-rules,.quest-columns .j-rules{margin-top:8px}
+.j-stages i{display:grid;place-items:center;margin:0 auto 4px;width:38px;height:38px;border-radius:50%;border:1px solid currentColor;background:#211a15;--size:26px}
+.j-stages .locked{filter:grayscale(1);opacity:.64}
+#panel .j-stages .claimed,#panel .j-stages .ready{color:#a0ebc6}
+.j-stages :is(.available,.active,.ready) i{box-shadow:0 0 10px #e7ac4c70}
+.journal .j-missions p{margin:8px 0 0}
+@media(max-width:760px),(max-height:510px){
+  #panel .journal-tabs button{gap:3px;font-size:11px;padding-inline:2px}
+  #panel[data-id="journey"] .panel-head{padding:0 9px}
+  #panel[data-id="journey"] .panel-body{padding-top:6px}
+  .journal-tabs{position:absolute;top:0;left:10%;right:48px;height:39px;border:0;background:none}
+  .journal .j-lead{margin-bottom:4px}
+  .journal .j-lead .j-actions{margin:4px 0 0;padding:0}
+  .j-objective{gap:5px}
+  .j-objective>i{width:34px;height:34px;--size:23px}
+  .j-objective h3{font-size:14px}
+  .j-lead p{margin:2px 0}
+  .j-trail,.j-trail span{gap:3px;font-size:11px}
+  .j-trail span+span:before{margin-right:6px;width:5px;height:5px}
+  .journal .j-endless{margin:6px 0;padding:6px}
+  #panel .j-goals button{min-height:52px;font-size:10px;padding:3px 0;gap:1px}
+  .j-goals .j-icon{width:19px;height:19px}
+  .j-endless .j-row{margin-bottom:4px}
+  .j-tip{padding-top:4px}
+  #panel .j-stages button{font-size:10px}
+  .j-stages i{width:30px;height:30px;--size:21px}
+  .j-current .quest-card{padding:6px;gap:5px}
+  .j-current .quest-controls{gap:4px}
+  .j-current .quest-card h3{font-size:13px}
+  .j-current .quest-card p{font-size:11px}
+  .j-rules .j-meter{width:28%}
+}
+@container (max-width:730px){
+  #panel[data-id="journey"] .panel-head{height:45px;justify-content:flex-end}
+  #panel[data-id="journey"] .panel-head>div{display:none}
+  .journal-tabs{left:6px;height:45px;gap:3px}
+  #panel .journal-tabs button{flex-direction:column;line-height:1.1;gap:2px;font-size:10px}
+  .j-objective small{display:none}
+  .j-objective>i{width:28px;height:28px;--size:20px}
+  .j-trail span{font-size:10px}
+  .j-rules summary{line-height:30px}
+  .j-trail span+span:before{margin-right:0}
+  .j-trail .j-icon{width:14px}
 }

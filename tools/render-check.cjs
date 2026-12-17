@@ -239,9 +239,15 @@ async function main() {
   }));
   console.log('Decoded',paths.size,'assets');
   // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
+  run(read('atlas.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
   const openingState=run('JSON.stringify(state)'),openingSeed=seed;
+  assert(run(`chapterDefs.every((_,i)=>{
+    const maps=chapterMaps(i),atlas=campTravelPanel(maps[0]);
+    return !atlas.includes('#undefined')&&maps.every(m=>atlas.includes('data-piece="'+m.id+'"'));
+  })`),'each chapter renders all of its map pieces, including locked ones');
+  assert.equal(run("JSON.stringify(state)"),openingState,'previewing chapters must not change progress');
   for(const t of [.8,1.46,1.68,2.32,2.85]) {
     run('drawOpening('+t+')');
     assert(!querySelector('#startScreen').classList.contains('ready'));

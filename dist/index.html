@@ -20,12 +20,13 @@
   <link rel="preload" as="image" href="assets/cave-stone-inactive-v3.paper.webp">
   <link rel="preload" as="image" href="assets/cave-stone-active-v3.paper.webp">
   <link rel="stylesheet" href="base.css?v=52">
-  <link rel="stylesheet" href="style.css?v=130">
+  <link rel="stylesheet" href="style.css?v=131">
   <link rel="stylesheet" href="gear.css?v=3">
   <link rel="stylesheet" href="explore.css?v=2">
-  <link rel="stylesheet" href="journey.css?v=5">
+  <link rel="stylesheet" href="journey.css?v=7">
   <link rel="stylesheet" href="run-controls.css?v=4">
   <link rel="stylesheet" href="draft.css?v=4">
+  <link rel="stylesheet" href="atlas.css?v=3">
 </head>
 <body>
   <main class="shell">
@@ -38,7 +39,7 @@
       <div class="hud">
         <div class="bars">
           <div class="player-summary">
-            <button type="button" class="player-avatar-frame" data-panel="characterDetails" aria-label="查看角色详细属性" aria-haspopup="dialog" title="查看角色详细属性"><img src="assets/hud-player-portrait-ink-v2.fine.webp" alt=""></button>
+            <button type="button" class="player-avatar-frame" data-panel="characterDetails" aria-label="查看角色详细属性" aria-describedby="avatarLevel" aria-haspopup="dialog" title="查看角色详细属性"><img src="assets/hud-player-portrait-ink-v2.fine.webp" alt=""><span id="avatarLevel">Lv.1</span></button>
             <div class="player-vitals">
               <div class="hud-row"><span>HP</span><div class="bar hp"><i id="hpBar"></i></div><b id="hpText">100 / 100</b></div>
               <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
@@ -53,8 +54,12 @@
         <div id="trackedTasks" hidden></div>
       </aside>
       <aside class="minimap" aria-label="当前区域小地图">
+        <svg id="miniTerrain" viewBox="0 0 224 104" aria-hidden="true"></svg>
         <header><div><b id="miniMapZone">无昼前哨</b><span id="mapLevel">推荐 Lv.1–10</span></div></header>
         <canvas id="miniMap" width="224" height="104" aria-label="玩家、怪物、NPC与出口位置"></canvas>
+        <button type="button" id="openAtlas" aria-label="打开大地图" aria-haspopup="dialog" aria-controls="panel" title="打开大地图">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+        </button>
       </aside>
       <div id="mapRouteControls" class="map-route-controls hidden"><button id="prevMapBtn" type="button">‹ 上一地图</button><button id="nextMapBtn" type="button">下一地图 ›</button></div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">失序菌脉母巢</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="bossPoiseBar"></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="菌脉失序：周期施加负面状态" aria-label="菌脉失序">☠</span></div></div>
@@ -187,6 +192,7 @@
     }
   </script>
   <script src="audio.js?v=47"></script>
-  <script src="game.js?v=236"></script>
+  <script src="atlas.js?v=3"></script>
+  <script src="game.js?v=239"></script>
 </body>
 </html>

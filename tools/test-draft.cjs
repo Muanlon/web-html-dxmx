@@ -11,6 +11,14 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   }`;
   panel.close();
   run(finishMap);
+  run("state=fresh();state.unlockedFieldMaps.push('c1s2m1')");
+  assert.equal(run("campTravelPanel().match(/data-atlas-chapter=/g).length"),5,'all chapter previews in camp');
+  assert(run(`campTravelPanel().includes('sealed" data-piece="c1s1m2"')&&campTravelPanel().includes('lit" data-piece="c1s2m1"')`),'shortcut colours only the unlocked piece');
+  assert(!run("atlasDestination(fieldMaps[1]).includes('data-field-map=')"),'locked pieces only preview');
+  run("finishMap(fieldMaps[1]);state.fieldMapId='c1s1m2'");
+  assert(run(`campTravelPanel().includes('data-endless="c1s1m2"')&&campTravelPanel().includes('data-field-map="c1s1m2"')`),'fully cleared maps keep both camp travel modes');
+  run("state.zone='boss';state.activeBossChapter=3");
+  assert(run(`campTravelPanel().includes('data-piece="c4s1m1"')&&!campTravelPanel().includes('data-piece="c1')`),'boss map follows the encounter, not the last field');
   run(`state=fresh();running=true;clearControls();enterZone('forest',110,false,'c1s1m2');
     damageEnemy(enemies[0],1e6);state.checkpoint=true;state.auto=true;state.autoMode='map'`);
   assert(run("!state.run.queue.length&&!respawns.length&&runSlots().length===2"),'ordinary field has two usable skills and finite spawns, without draft cards');
@@ -28,6 +36,10 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   assert(!run("endlessUnlocked(activeFieldMap())"),'boss credit is chapter-specific');
   run("state.bossCleared.push(chapterDefs[0].id)");
   assert(run("endlessUnlocked(activeFieldMap())&&routePage(activeFieldMap(),100).includes('data-endless=')"));
+  querySelector('#openAtlas').onclick();
+  assert.equal(panel.dataset.id,'campTravel');
+  assert(!/data-atlas-chapter=|data-field-map=|data-endless=/.test(querySelector('#panelBody').innerHTML),'field atlas only previews the current chapter');
+  panel.close();
   start();
   assert(run("state.run.endless&&state.auto&&state.autoMode==='map'&&!runSlots().length"));
   run("damageEnemy(enemies[0],1e6);enterZone('forest','checkpoint',false)");

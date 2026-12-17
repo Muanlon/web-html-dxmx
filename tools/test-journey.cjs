@@ -44,6 +44,8 @@ module.exports=({run,advance,assert,querySelector})=>{
   const tracker=querySelector('#trackedTasks'),toggle=querySelector('#taskToggle');
   run("state=fresh();enterZone('camp',560,false)");
   assert(tracker.hidden&&!run('trackedRows().length'));
+  assert.equal(querySelector('#avatarLevel').textContent,'Lv.'+run('state.level'));
+  const tapTask=task=>tracker.onclick({target:{closest:()=>({dataset:{task}})}});
   run("toggleTaskPin({dataset:{track:'main',label:'追踪主线'},setAttribute(){}})");
   assert(!tracker.hidden);
   assert.match(tracker.innerHTML,/pending.*点亮前路.*未开始/);
@@ -55,9 +57,13 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(!run("enemies.some(e=>e.type==='elite')"));
   run("for(const e of enemies.slice(0,5))damageEnemy(e,1e6)");
   assert(run("drops.some(d=>d.kind==='gear')&&state.quests.scouting.status==='ready'"));
-  assert.match(tracker.innerHTML,/done.*点亮前路.*可提交/);
+  assert.match(tracker.innerHTML,/done.*点亮前路.*领奖/);
   run("for(const d of drops){d.x=player.x+player.w/2;d.y=player.y+player.h/2;d.vx=d.vy=d.collectAt=0;}update(1/60)");
-  run("claimQuest('scouting');acceptQuest('armament')");
+  const beforeClaim=run('state.gold');
+  tapTask('scouting');
+  assert.equal(run('state.gold'),beforeClaim+120);
+  assert(run("state.quests.scouting.status==='claimed'&&!$('#panel').open"));
+  run("acceptQuest('armament')");
   assert.match(tracker.innerHTML,/done.*战备成长/);
   assert.doesNotMatch(tracker.innerHTML,/点亮前路/);
   assert(run("state.quests.armament.status==='ready'"),'gear picked up before quest counts');

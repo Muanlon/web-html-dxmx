@@ -45,6 +45,8 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
     drops.push({kind:'supply',x:900,y:410});state.unlockedFieldMaps.push('c1s2m1');
     selectFieldMap('c1s2m1')`);
   assert.ok(run("state.supplyTasks.c1s1m1.status==='ready'&&!currentSupplyTask()"));
+  run("completeSupplyTask('c1s1m1');completeSupplyTask('c1s1m1')");
+  assert.ok(run("state.supplyTasks.c1s1m1.status==='completed'&&state.activatedSupplyPoints.join()==='c1s1m1'&&!state.checkpoint"),'deliver once, only on the tracked map');
   assert.ok(run("state.equipment.weapon?.quality==='rare'&&!state.gear.length&&!drops.length"));
   run("state.run.slots=[{id:0,level:1,evo:0},{id:1,level:1,evo:0}];enterZone('boss');spawnGear(enemies[0]);enterZone('camp');enterZone('camp')");
   assert.equal(run("state.fieldLoot"),2,'first weapon and boss loot are transferred once');
