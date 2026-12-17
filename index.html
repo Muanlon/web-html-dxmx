@@ -23,13 +23,14 @@
   <link rel="stylesheet" href="style.css?v=133">
   <link rel="stylesheet" href="gear.css?v=4">
   <link rel="stylesheet" href="explore.css?v=2">
-  <link rel="stylesheet" href="journey.css?v=9">
+  <link rel="stylesheet" href="journey.css?v=10">
   <link rel="stylesheet" href="run-controls.css?v=4">
-  <link rel="stylesheet" href="draft.css?v=4">
+  <link rel="stylesheet" href="draft.css?v=5">
   <link rel="stylesheet" href="atlas.css?v=5">
-  <link rel="stylesheet" href="creation.css?v=2">
+  <link rel="stylesheet" href="creation.css?v=3">
   <link rel="stylesheet" href="prologue.css?v=1">
   <link rel="stylesheet" href="tutorial.css?v=1">
+  <link rel="stylesheet" href="skills.css?v=1">
 </head>
 <body>
   <main class="shell">
@@ -48,7 +49,7 @@
               <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
             </div>
           </div>
-          <div id="buffHud" class="buff-hud" aria-label="已获得的战技和当前状态"></div>
+          <div id="buffHud" class="buff-hud" aria-label="已获得的技能和当前状态"></div>
         </div>
         <div class="hud-meta"><b id="zoneText">无昼前哨</b><span id="zoneGrade">地下安全层 · 菌光生态</span></div>
       </div>
@@ -93,8 +94,8 @@
         </div>
         <div class="mobile-utility" aria-label="辅助操作">
           <button type="button" class="settings-button" data-panel="settings">设置</button>
-          <button type="button" id="journeyBtn" title="行记 · 旅程、任务与营地">行记</button>
-          <button type="button" id="menuToggle" aria-expanded="false" aria-label="展开行记和设置"></button>
+          <button type="button" id="journeyBtn" title="任务、营地与战报">任务</button>
+          <button type="button" id="menuToggle" aria-expanded="false" aria-label="展开任务和设置"></button>
           <button type="button" data-panel="inventory">背包</button>
         </div>
         <button type="button" id="autoBtn">挂机</button>
@@ -140,7 +141,13 @@
       </div>
 
       <div id="firstRun" hidden>
-        <form id="createHero" autocomplete="off">
+        <section id="selectHero" aria-label="选择角色" hidden>
+          <h2><small>DAYLESS</small>选择角色</h2>
+          <div id="heroSlots" role="group" aria-label="角色槽位"></div>
+          <div id="heroOverview" aria-live="polite"></div>
+          <button type="button" id="enterHero">进入游戏</button>
+        </section>
+        <form id="createHero" autocomplete="off" hidden>
           <button id="creatorBack" type="button">‹  返回</button>
           <div class="origin-caption">
             <h2 id="originName"></h2>
@@ -148,13 +155,13 @@
           </div>
           <div class="origin-page">
             <header><span>职业固定 · 三个角色共享仓库</span><h2 id="originTitle">创建角色</h2></header>
-            <div class="origin-classes" role="group" aria-label="选择角色或创建新职业">
+            <div class="origin-classes" role="group" aria-label="选择职业">
               <button type="button" data-class="sword"><i></i>长剑士</button>
               <button type="button" data-class="staff"><i></i>法师</button>
               <button type="button" data-class="bow"><i></i>弓箭手</button>
             </div>
             <div id="originTraits"></div>
-            <div class="origin-heading"><b>战技演示</b><small>点击图标试放</small></div>
+            <div class="origin-heading"><b>技能演示</b><small>点击图标试放</small></div>
             <div id="originSkills" role="group" aria-label="选择演示技能"></div>
             <div id="originBrief" aria-live="polite"></div>
             <div class="origin-heading"><label id="originLabel" for="originInput">角色名字</label><small id="originLimit">最多 12 个字符</small></div>
@@ -182,7 +189,7 @@
         <b><span id="xpText">0 / 35</span> <span id="xpRateBadge" class="xp-rate-badge">地图经验 100%</span></b>
       </div>
 
-      <dialog id="draft" aria-label="选择战技"></dialog>
+      <dialog id="draft" aria-label="选择技能"></dialog>
       <dialog id="panel">
         <div class="panel-head"><div><small id="panelKicker">FIELD SYSTEM</small><h2 id="panelTitle">系统</h2></div><button id="closePanel" aria-label="关闭">×</button></div>
         <div id="panelBody" class="panel-body"></div>
@@ -214,8 +221,9 @@
 
   <script src="audio.js?v=47"></script>
   <script src="atlas.js?v=5"></script>
-  <script src="prologue.js?v=1"></script>
-  <script src="tutorial.js?v=3"></script>
-  <script src="game.js?v=242"></script>
+  <script src="prologue.js?v=2"></script>
+  <script src="tutorial.js?v=4"></script>
+  <script src="skills.js?v=1"></script>
+  <script src="game.js?v=243"></script>
 </body>
 </html>

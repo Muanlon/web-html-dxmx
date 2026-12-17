@@ -32,23 +32,24 @@
       }
       if (panel === 'journey') {
         if (action) {
-          const button = $(`[data-main="${main}"],[data-quest-${ready?'claim':'accept'}="${main}"]`);
+          const button = $(`[data-quest-${ready?'claim':'accept'}="${main}"]`);
           if (button) return [button, ready ? '领取奖励，解锁下一步' : first ? '接取主线，击败 5 只小怪' : '接取下一段主线'];
-          if ($(`[data-stage="${main}"]`)) return [$(`[data-stage="${main}"]`), '查看当前主线'];
+          const story = $(`[data-stage="${main}"]`) || $(`[data-mission="${main}"]`);
+          if (story) return [story, '查看当前主线'];
         }
         if (main && !state.trackedTasks.main && $('[data-track="main"]')) return [$('[data-track="main"]'), '追踪后，主线进度显示在左侧'];
         if (camp && first && status === 'active') {
-          const depart = $('.j-actions [data-field-map]');
-          return depart ? [depart, '出征，前往荧孢林径'] : [$('[data-journal="route"]'), '回到旅程，准备出征'];
+          const depart = $('.j-current [data-field-map],.j-current [data-resume-run]');
+          if (depart) return [depart, '出征，前往荧孢林径'];
+          return [$('[data-journal="missions"]'), '查看任务，准备出征'];
         }
         if (status === 'active' && main === 'boss' && $('[data-boss-challenge]')) return [$('[data-boss-challenge]'), '挑战母巢，解锁下一章'];
-        if (camp && !first && $('.j-lead') && once('camp')) return [$('[data-journal="camp"]'), '在营地页建设前哨，解锁常驻增益', 'camp'];
-        if ($('[data-plan="skill"]') && once('plan')) return [$('[data-plan="skill"]'), '选两招，普通出征时自动携带', 'plan'];
-        if ($('[data-endless]:enabled') && !state.run?.endless && once('endless')) return [$('[data-endless]'), '开启无限挂机，击杀掉落战技卡', 'endless'];
-        if (!camp && $('.j-current .active') && !action) {
-          if (first) return [$('#closePanel'), '回到战场，击败 5 只小怪'];
-          if (main === 'armament') return [$('#closePanel'), '回到战场，击杀并拾取一件装备'];
-          if (main === 'boss') return [$('[data-journal="route"]'), '去旅程查看首领挑战入口'];
+        if (camp && !first && $('.j-missions') && once('camp')) return [$('[data-journal="camp"]'), '在营地页建设前哨，解锁常驻增益', 'camp'];
+        if ($('[data-endless]:enabled') && !state.run?.endless && once('endless')) return [$('[data-endless]'), '开启无限挂机，击杀掉落技能卡', 'endless'];
+        if (!camp && $('.j-current.active [data-follow]') && !action) {
+          if (first) return [$('[data-follow]'), '回到战场，击败 5 只小怪'];
+          if (main === 'armament') return [$('[data-follow]'), '回到战场，拾取一件装备'];
+          if (main === 'boss') return [$('[data-panel-jump="campTravel"]'), '推进到章末后，在任务页挑战首领'];
         }
         if (!first && once('goals')) return [$('[data-goal][aria-pressed="true"]'), '点图标查看目标，六项全亮可开启无限', 'goals'];
       }
@@ -67,7 +68,7 @@
       if (state.tasksCollapsed && state.trackedTasks.main) return [$('#taskToggle'), '展开当前任务'];
       const task = $(`[data-task="${main}"]`);
       if (task) return [task, ready ? '任务完成！点这里直接领奖' : first ? '点开主线，查看第一项任务' : '点这里跟进下一段主线'];
-      return $('.mobile-utility.expanded') ? [$('#journeyBtn'), '打开行记，查看主线'] : [$('#menuToggle'), '展开菜单，找到行记'];
+      return $('.mobile-utility.expanded') ? [$('#journeyBtn'), '打开任务，查看主线'] : [$('#menuToggle'), '展开菜单，找到任务'];
     }
     if (state.jobPermit && !state.jobs[state.weapon] && once('job')) return [$('.player-avatar-frame'), '点击头像，进入职业成长完成转职', 'job'];
     if (camp) {
@@ -82,14 +83,14 @@
         const keys = ['up','left','down','right'].map(k=>keyName(state.keyBindings[k])).join(' ');
         return handheld ? [$('#mobileMoveStick'), '拖动摇杆，靠近敌人', 'move'] : [$('#openAtlas'), `按 ${keys} 移动，靠近敌人`, 'move'];
       }
-      return [$('[data-action="attack"]'), `长按${control('attack','攻击')}，就绪战技自动释放`];
+      return [$('[data-action="attack"]'), `长按${control('attack','攻击')}，就绪技能自动释放`];
     }
-    if (once('skills') && state.run?.slots.length) return [$('#buffHud [data-skill]'), '战技冷却结束，攻击时自动释放', 'skills'];
+    if (once('skills') && state.run?.slots.length) return [$('#buffHud [data-skill]'), '技能冷却结束，攻击时自动释放', 'skills'];
     if (!state.auto && !player.dashCd && once('dodge')) return [$('[data-action="dash"]'), `敌人蓄力时，按${control('dodge','闪避')}躲开攻击`, 'dodge'];
     if (main === 'armament' && !state.fieldLoot && once('drop')) return [$(state.auto?'#autoBtn':'[data-action="attack"]'), '点掉落提示穿戴装备，超时收入背包', 'drop'];
     if (state.fieldLoot && once('gear')) return [$('[data-panel="inventory"]'), '打开背包，查看穿戴和装备评分', 'gear'];
     if ($('#eliteHud:not(.hidden)') && once('elite')) return [$('#elitePoiseBar').parentElement, '打空硬直条，精英僵直时伤害更高', 'elite'];
-    if (main === 'boss' && once('regions')) return [$('#openAtlas'), '逐图推进到章末，再去行记挑战母巢', 'regions'];
+    if (main === 'boss' && once('regions')) return [$('#openAtlas'), '逐图推进到章末，再从任务页挑战母巢', 'regions'];
     if (main === 'jobTrial' && once('trial')) return [$('.player-avatar-frame'), '达到 100 级后，领取主线转职资格', 'trial'];
     if (once('auto') && !state.auto) return [$('#autoBtn'), '点一次挂机清怪，再点自动推进', 'auto'];
   }

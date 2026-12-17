@@ -57,6 +57,7 @@
 #draft .draft-card.replace{--tint:#b8defd;--ore:#407fac;--slate:#1f2a39}
 #draft .draft-card.evolve{--tint:#ffe488;--ore:#fa7d2d;--slate:#482021}
 #draft .draft-card.evolve + .draft-card.evolve:last-child{--tint:#94f6ef;--ore:#178e98;--slate:#13343b}
+#draft .draft-card.branch{--tint:#98edff;--ore:#15819d;--slate:#182f3b}
 #draft .draft-card.boost{--tint:#efceff;--ore:#864bbe;--slate:#31223e}
 .draft-card:before{
   content:"";position:absolute;inset:5px 5px auto;z-index:-1;height:55%;border-radius:7px 7px 0 0;
