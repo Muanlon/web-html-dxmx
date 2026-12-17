@@ -4,8 +4,8 @@
   --glyph:clamp(70px,min(10vw,var(--stage) * .15),108px);
   position:fixed;inset:0;margin:auto;border:0;padding:var(--space);
   transform:translateY(clamp(50% - 50dvh,var(--draft-offset,0px),50dvh - 50%));
-  width:min(928px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right));max-width:100%;
-  height:fit-content;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  width:min(928px,var(--panel-w));max-width:100%;
+  height:fit-content;max-height:min(var(--panel-h),var(--stage) * .85);
   overflow:auto;touch-action:pan-y;box-shadow:none;background:transparent;
   color:#fff0cd;text-align:center;font:14px/1.45 "Microsoft YaHei",sans-serif;
 }
@@ -124,8 +124,8 @@
   .draft-card{animation:deal .22s ease-out backwards}
   @keyframes deal{from{opacity:0;transform:translateY(10px)}}
 }
-@media(max-height:550px),(max-width:760px){
-  #draft{--glyph:clamp(44px,min(9vw,16dvh),74px);--space:clamp(6px,2.2dvh,12px);font-size:12px;line-height:1.35}
+@container (max-height:600px) or (max-width:860px){
+  #draft{--glyph:clamp(36px,min(8cqw,12cqh),74px);--space:clamp(5px,1.8cqh,12px);font-size:12px;line-height:1.35}
   #draft h2{font-size:20px}
   #draft p{margin-top:2px}
   .draft-timer{height:4px;margin-top:6px}
@@ -143,15 +143,15 @@
   #draft footer button{min-width:58px;min-height:34px;padding:4px 10px}
   #draft [data-pick=refresh]{min-width:90px}
 }
-@media(max-height:340px){
-  #draft{--glyph:44px}
+@container (max-height:400px){
+  #draft h2{font-size:18px}
   #draft header:has(.draft-timer) p{display:inline-block;font-size:11px;margin-inline:5px}
   #draft .draft-card{gap:4px}
-  .draft-emblem{margin-top:-12px}
-}
-@media(max-height:292px){
-  #draft{--glyph:38px;--space:5px;font-size:11px}
-  #draft .draft-card{gap:3px}
-  .draft-card>b{font-size:14px}
   .draft-detail{min-height:auto}
+}
+@container (max-height:340px){
+  #draft{--glyph:32px;--space:5px;font-size:11px}
+  #draft .draft-card{gap:3px;padding:6px 9px}
+  #draft footer button{min-height:30px}
+  .draft-card>b{font-size:14px}
 }
