@@ -1912,7 +1912,7 @@
     if(state.zone==='forest')advanceMapActivity(activeFieldMap(),'collect');
     if(d.kind==='supply'){advanceSupplyTask('collect');audio.sfx('coin',{volume:.5});burst(d.x,d.y,'#d8c477',7);}
     else if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}
-    else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}
+    else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});notify(salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:state.equipment[d.gear.slot]===d.gear?`已自动装备 · ${d.gear.name}`:`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`);addChatMessage('system',`装备掉落 · ${d.gear.name}`,'xp');}
     else if(d.kind==='mushroomCap'){state.inventory.mushroomCap++;trackYield('cap');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#d9a76f',7);notify('获得锻造材料 · 蘑菇盖');addChatMessage('system','材料掉落 · 蘑菇盖','xp');}
     else if(d.kind==='venom'){state.inventory.venom++;trackYield('venom');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#8fdb50',8);notify('获得锻造材料 · 毒液');addChatMessage('system','材料掉落 · 毒液','xp');}
     else{state.gold+=d.value;trackYield('gold',d.value);if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}
@@ -2723,7 +2723,7 @@
     const speed=Math.min(1,Math.hypot(player.x-startX,(player.laneOffset-startLane)/.62)/(240*dt));
     if(wasGrounded&&player.onGround&&!dashing&&player.hurtTime<=0&&player.attackTime<=.055&&speed>.1){
       const stride=player.stride??1.4,next=stride+(3+6*speed)*dt;
-      if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:.25+.15*speed});
+      if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:(.25+.15*speed)/3});
       player.stride=next%4;
     }else player.stride=null;
     player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.bowFocus>0?.25:player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));updateSafeProtection();
@@ -4287,10 +4287,33 @@
         </aside>
       </div></section>`;
   }
-  const warehouseStacks=[['iron','⛏','暗铁'],['spore','◉','腐化孢子'],['core','◆','异星晶核'],['potion','✚','生命药剂']];
+  const warehouseStacks={iron:'暗铁',spore:'腐化孢子',core:'异星晶核',potion:'生命药剂'};
   const packStackAmount=(id)=>id==='potion'?state.inventory.potion:state[id];
-  const warehouseGearCard=(gear,index,stored)=>{const q=gearQualities[gear.quality]||gearQualities.common;return `<article class="gear-card warehouse-gear" style="--quality:${q.color}"><div class="gear-icon">${gearArtHtml(gear)}</div><div><small>${q.name} · ${gearSlots[gear.slot]?.name||'装备'}${gear.enhance?` · +${gear.enhance}`:''}</small><h3>${gear.name}</h3><p>攻击 ${gearStat(gear,'attack')} · 防御 ${gearStat(gear,'defense')}</p></div><div class="gear-actions"><button ${stored?`data-withdraw-gear-index="${index}"`:`data-store-gear-index="${index}"`}>${stored?'取回背包':'存入仓库'}</button></div></article>`;};
-  const warehousePanel=()=>`<div class="warehouse-intro"><img src="assets/npc-warehouse-ink-v2.fine.webp" alt="仓管员罗德"><div><small>SHARED STORAGE</small><h3>仓管员 · 罗德</h3><p>营地与各处临时物资点共用同一仓库。材料按件存取，装备可直接在两侧移动。</p></div></div><div class="warehouse-stacks">${warehouseStacks.map(([id,glyph,name])=>`<article><span>${glyph}</span><div><b>${name}</b><small>背包 ${packStackAmount(id)} · 仓库 ${state.warehouse[id]}</small></div><button data-storage-stack="${id}" data-storage-action="store" ${packStackAmount(id)<=0?'disabled':''}>存入 1</button><button data-storage-stack="${id}" data-storage-action="withdraw" ${state.warehouse[id]<=0?'disabled':''}>取回 1</button></article>`).join('')}</div><div class="warehouse-columns"><section><h3>装备背包 · ${state.gear.length}</h3><div class="gear-grid">${state.gear.length?state.gear.map((gear,index)=>warehouseGearCard(gear,index,false)).join(''):'<p class="empty-gear">背包中没有可存放的装备。</p>'}</div></section><section><h3>仓库装备 · ${state.warehouse.gear.length}</h3><div class="gear-grid">${state.warehouse.gear.length?state.warehouse.gear.map((gear,index)=>warehouseGearCard(gear,index,true)).join(''):'<p class="empty-gear">仓库目前为空。</p>'}</div></section></div>`;
+  function warehouseSide(stored){
+    const gears=stored?state.warehouse.gear:state.gear,action=stored?'取回':'存入';
+    const stacks=Object.entries(warehouseStacks).map(([id,name])=>{
+      const count=stored?state.warehouse[id]:packStackAmount(id);
+      return `<button class="inventory-cell ${count?'':'empty'}" data-item="${id}" data-storage-stack="${id}" data-storage-action="${stored?'withdraw':'store'}" title="${action} 1 件${name}" ${count?'':'disabled'}>
+        <i></i><b>${name}</b><em>×${count}</em></button>`;
+    });
+    const cards=gears.map((gear,index)=>{
+      const q=gearQuality(gear);
+      return `<button class="inventory-cell gear" data-${stored?'withdraw':'store'}-gear-index="${index}" style="--quality:${q.color}" title="${action}${gear.name} · ${q.name} · ${gearSlots[gear.slot]?.name||'装备'}">
+        <i>${gearArtHtml(gear)}</i><b>${gear.name}</b><span>攻 ${gearStat(gear,'attack')} · 防 ${gearStat(gear,'defense')}</span>
+        ${improvesGear(gearChange(gear))?'<strong title="装备攻防提升">↑</strong>':''}<em>${premiumGear(gear)?'★':''}${gear.enhance?'+'+gear.enhance:''}</em>
+        ${gear.locked||plannedGear(gear)?`<small>${gear.locked?'锁':'方案'}</small>`:''}</button>`;
+    });
+    return `<section class="inventory-pack"><header><b>${stored?'仓库':'背包'}</b><span>${stored?'← 点击取回':'点击存入 →'}</span></header>
+      <div class="warehouse-items"><div class="warehouse-materials">${stacks.join('')}</div>
+        <h3>装备 · ${gears.length}</h3><div class="warehouse-equipment">${cards.join('')||'<p class="pack-empty">暂无装备</p>'}</div>
+      </div></section>`;
+  }
+  const warehousePanel=()=>`<div class="inventory-layout warehouse-columns">${warehouseSide(false)}${warehouseSide(true)}</div>`;
+  function refreshWarehouse(){
+    const offsets=$$('.warehouse-items').map(el=>el.scrollTop);
+    syncHud();save(false);openPanel('warehouse');
+    $$('.warehouse-items').forEach((el,i)=>el.scrollTop=offsets[i]);
+  }
   const checkpointPanel=()=>{const current=activeFieldMap(),previous=adjacentFieldMap(current,-1),next=adjacentFieldMap(current,1),nextUnlocked=next&&state.unlockedFieldMaps.includes(next.id),task=currentSupplyTask(),label=state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',activeNav=`<button data-checkpoint-action="refresh"><b>刷新状态</b><span>恢复全部生命与魔力，清除负面状态</span></button><button data-checkpoint-action="warehouse"><b>打开仓库</b><span>使用与营地相同的共享仓库</span></button><button data-checkpoint-action="next" ${next?'':'disabled'}><b>前往下一站</b><span>${next?nextUnlocked?next.name:`${next.name} · 解锁进度 ${fieldKillProgress(current)}`:'已到达本章终点'}</span></button><button data-checkpoint-action="previous" ${previous&&state.unlockedFieldMaps.includes(previous.id)?'':'disabled'}><b>返回上一站</b><span>${previous?previous.name:'已到达本章起点'}</span></button>`,taskNav=`<button disabled><b>${task?.status==='ready'?'任务完成 · 返回交互激活':'当前补给任务'}</b><span>${task?supplyTaskText(task):'点击石碑接取任务'}</span></button>${task?trackButton(current.id,'追踪补给'):''}`;return `<div class="checkpoint-dialog"><div>${visualIcon('碑',state.checkpoint?'#d6a947':'#6e746e')}<small>TEMPORARY SUPPLY POST</small><h3>${current.name} · ${label}</h3><p>${state.checkpoint?'脱战后提供保护 · 战斗中停手 2 秒可脱战':task?.status==='ready'?'任务已完成 · 关闭窗口后再次交互即可激活':'完成本关补给任务后再次交互激活'}</p></div><nav>${state.checkpoint?activeNav:taskNav}<button data-journal="route"><b>无限模式</b><span>${endlessUnlocked(current)?'已解锁 · 前往行记':'查看本图任务进度'}</span></button><button data-checkpoint-action="camp"><b>返回营地</b><span>结束当前探索并返回无昼前哨</span></button></nav></div>`;};
   const campTravelPanel=()=>`<div class="visual-hero">${visualIcon('碑','#d6a947')}<div class="visual-copy"><small>EXPEDITION MONUMENT</small><h3>选择出征地图</h3><p>选择地图即可普通出征。已清完任务的地图还可直接开启无限挂机。</p></div></div><div class="hunter-atlas">${chapterDefs.map((chapter,chapterIndex)=>{const unlocked=chapterMaps(chapterIndex).filter(map=>state.unlockedFieldMaps.includes(map.id));if(!unlocked.length)return'';return `<article class="hunter-chapter" style="--chapter:${chapter.accent}"><header><div><small>${chapter.style}</small><h3>${chapter.name}</h3></div><span>${unlocked.length} 张已解锁</span></header>${chapter.subs.map((sub,subIndex)=>{const maps=unlocked.filter(map=>map.sub===subIndex);if(!maps.length)return'';return `<section class="hunter-sub"><h4>${sub}</h4><div class="hunter-maps">${maps.map(map=>`<button data-field-map="${map.id}" class="${state.fieldMapId===map.id?'active':''} ${state.visitedFieldMaps.includes(map.id)?'visited':''}"><b>${map.name}</b><span>${map.orientation==='vertical'?'纵向':'横向'} · ${map.layers}层 · Lv.${map.minLevel}-${map.maxLevel}</span><em>${map.primary.name}为主 · ${map.secondary.name}</em></button>${endlessUnlocked(map)?`<button data-endless="${map.id}" class="visited"><b>∞ 无限挂机</b><span>${map.name}</span><em>战技三选一 · 材料与装备</em></button>`:''}`).join('')}</div></section>`;}).join('')}</article>`;}).join('')}</div>`;
   const jobUpgradeText=()=>state.weapon==='bow'?`大范围箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
@@ -4365,7 +4388,51 @@
     return gear.trait&&!gearAffix(gear.trait)&&!state.gear.some(sameTrait)&&!state.warehouse.gear.some(sameTrait);
   }
   const salvageTiers=gearQualityOrder.slice(0,3);
+  function equipFromBag(index){
+    const gear=state.gear[index],{old,next,switchTo}=gearChange(gear);
+    state.equipment[gear.slot]=next;state.gear.splice(index,1);if(old)state.gear.push(old);
+    if(switchTo)selectWeapon(switchTo,false);
+    collectGearCodex(next);audio.sfx('buff',{volume:.55});
+    notify(`已装备 · ${gear.name}${next!==gear?' · 旧装备附加属性已继承':''}`);
+  }
+  // Store the item in the bag first so saving or leaving during an offer cannot lose it.
+  const gearOffers=[];
+  function dropUpgrade(gear){
+    const {attack,defense,switchTo}=gearChange(gear);
+    return switchTo?0:attack+defense;
+  }
+  function showGearOffer(){
+    const button=$('#quickEquip');
+    while(gearOffers.length){
+      const gear=gearOffers[0],gain=dropUpgrade(gear);
+      if(!state.gear.includes(gear)||gain<=0){gearOffers.shift();continue;}
+      button.style.setProperty('--quality',gearQuality(gear).color);
+      button.innerHTML=`${gearArtHtml(gear)}<span>${gear.name}<small>评分 +${gain}</small></span><b>替换</b><i></i>`;
+      button.classList.remove('hidden');
+      const expires=performance.now()+5000;
+      const timer=setTimeout(next,5000);
+      function next(){gearOffers.shift();showGearOffer();}
+      button.onclick=()=>{
+        clearTimeout(timer);
+        const index=state.gear.indexOf(gear);
+        if(index>=0&&performance.now()<expires&&dropUpgrade(gear)>0){
+          equipFromBag(index);syncHud();save(false);
+        }
+        next();
+      };
+      return;
+    }
+    button.onclick=null;button.classList.add('hidden');
+  }
   function receiveGearDrop(gear){
+    if(!state.equipment[gear.slot]&&!gearChange(gear).switchTo){
+      state.equipment[gear.slot]=gear;return 0;
+    }
+    if(dropUpgrade(gear)>0){
+      state.gear.push(gear);
+      if(gearOffers.push(gear)===1)showGearOffer();
+      return 0;
+    }
     const needed=['armament','loot'].some(id=>state.quests[id].status==='active'&&!state.quests[id].gear);
     if(state.autoSalvage?.[gear.quality]&&salvageTiers.includes(gear.quality)&&!needed&&!protectedDrop(gear)){
       const amount=gearQualities[gear.quality].salvage;
@@ -4757,7 +4824,7 @@
     journey:journeyPanel,
     campTravel:()=>({k:'EXPEDITION MONUMENT',t:'出征石碑',h:campTravelPanel()}),
     checkpoint:()=>({k:'TEMPORARY SUPPLY POST',t:state.checkpoint?'临时物资点（已激活）':'临时物资点（未激活）',h:checkpointPanel()}),
-    warehouse:()=>({k:'CAMP STORAGE',t:'共享仓库',h:warehousePanel()}),
+    warehouse:()=>({k:'营地与临时物资点共用 · 每次存取一件',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>首章接取终幕主线并踏入三个分区即可挑战。复苏一张地图可直达下一分区，支线与小节奖励可独立领取。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
     settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`${soundSettingsPanel()}${touchLayoutPanel()}${fullscreenPanel()}${keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'近景资源可移动与缩放，中央物资点仅可缩放。修改后自动保存。':state.zone==='camp'?'NPC、站立平台与中央出征石碑均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:inventoryPanel()}),
@@ -4813,9 +4880,9 @@
     if(b.dataset.clearQuick!==undefined){const slot=clamp(+b.dataset.clearQuick,0,2),item=quickItemData[state.quickItems[slot]];state.quickItems[slot]=null;save(false);syncHud();notify(item?`已解除 ${item.name} 的快捷绑定`:`道具格 ${slot+1} 尚未绑定`);openPanel('inventory');return;}
     if(b.dataset.useItem){closeInventorySubpanel();useInventoryItem(b.dataset.useItem);return;}
     if(b.dataset.checkpointAction){const action=b.dataset.checkpointAction;if(action==='warehouse'){openPanel('warehouse');return;}if(action==='camp'){$('#panel').close();state.auto=false;enterZone('camp',110);return;}if(action==='refresh'){state.hp=state.maxHp;state.mp=state.maxMp;['weakness','lost','slow','armorBreak'].forEach(id=>player.buffs[id]=0);audio.sfx('buff',{volume:.55});notify('状态已刷新 · 生命、魔力与异常状态已恢复');syncHud();save(false);openPanel('checkpoint');return;}$('#panel').close();travelField(action==='next'?1:-1);return;}
-    if(b.dataset.storageStack){const id=b.dataset.storageStack,store=b.dataset.storageAction==='store',pack=packStackAmount(id),stored=state.warehouse[id];if(store&&pack>0){if(id==='potion')state.inventory.potion--;else state[id]--;state.warehouse[id]++;notify(`已存入 · ${warehouseStacks.find(item=>item[0]===id)[2]} ×1`);}else if(!store&&stored>0){state.warehouse[id]--;if(id==='potion')state.inventory.potion++;else state[id]++;notify(`已取回 · ${warehouseStacks.find(item=>item[0]===id)[2]} ×1`);}syncHud();save(false);openPanel('warehouse');return;}
-    if(b.dataset.storeGearIndex!==undefined){const gear=state.gear.splice(+b.dataset.storeGearIndex,1)[0];if(gear){state.warehouse.gear.push(gear);notify(`已存入仓库 · ${gear.name}`);}syncHud();save(false);openPanel('warehouse');return;}
-    if(b.dataset.withdrawGearIndex!==undefined){const gear=state.warehouse.gear.splice(+b.dataset.withdrawGearIndex,1)[0];if(gear){state.gear.push(gear);notify(`已取回背包 · ${gear.name}`);}syncHud();save(false);openPanel('warehouse');return;}
+    if(b.dataset.storageStack){const id=b.dataset.storageStack,store=b.dataset.storageAction==='store',pack=packStackAmount(id),stored=state.warehouse[id];if(store&&pack>0){if(id==='potion')state.inventory.potion--;else state[id]--;state.warehouse[id]++;notify(`已存入 · ${warehouseStacks[id]} ×1`);}else if(!store&&stored>0){state.warehouse[id]--;if(id==='potion')state.inventory.potion++;else state[id]++;notify(`已取回 · ${warehouseStacks[id]} ×1`);}refreshWarehouse();return;}
+    if(b.dataset.storeGearIndex!==undefined){const gear=state.gear.splice(+b.dataset.storeGearIndex,1)[0];if(gear){state.warehouse.gear.push(gear);notify(`已存入仓库 · ${gear.name}`);}refreshWarehouse();return;}
+    if(b.dataset.withdrawGearIndex!==undefined){const gear=state.warehouse.gear.splice(+b.dataset.withdrawGearIndex,1)[0];if(gear){state.gear.push(gear);notify(`已取回背包 · ${gear.name}`);}refreshWarehouse();return;}
     if(b.dataset.panelJump){openPanel(b.dataset.panelJump);return;}
     if(b.dataset.inventoryFilter){inventoryFilter=b.dataset.inventoryFilter;openPanel('inventory');return;}
     if(b.hasAttribute('data-inventory-sort')){sortGear();save(false);notify('背包已按部位、锁定与价值整理');openPanel('inventory');return;}
@@ -4853,11 +4920,7 @@
       state.gear.push(gear);state.equipment[slot]=null;closeInventorySubpanel();notify(`已卸下 · ${gear.name}`);
     }
     if(b.dataset.equipIndex!==undefined){
-      const index=+b.dataset.equipIndex,gear=state.gear[index],{old,next,switchTo}=gearChange(gear);
-      state.equipment[gear.slot]=next;state.gear.splice(index,1);if(old)state.gear.push(old);
-      if(switchTo)selectWeapon(switchTo,false);
-      collectGearCodex(next);audio.sfx('buff',{volume:.55});closeInventorySubpanel();
-      notify(`已装备 · ${gear.name}${next!==gear?' · 旧装备附加属性已继承':''}`);
+      equipFromBag(+b.dataset.equipIndex);closeInventorySubpanel();
     }
     if(b.dataset.sellIndex!==undefined){const index=+b.dataset.sellIndex,gear=state.gear[index];if(gear){state.gear.splice(index,1);state.gold+=gear.value;audio.sfx('coin');notify(`出售 ${gear.name} · 获得 ${gear.value} 金币`);}}
     if(b.dataset.salvageIndex!==undefined){const index=+b.dataset.salvageIndex,gear=state.gear[index];if(gear){const amount=gearQualities[gear.quality].salvage;state.gear.splice(index,1);state.iron+=amount;notify(`分解 ${gear.name} · 暗铁 +${amount}`);}}
