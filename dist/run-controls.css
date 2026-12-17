@@ -1,29 +1,8 @@
-/* Slot position stays fixed when a different skill takes over its icon. */
-.combat-keys{flex-direction:row}
-.touch-input .item-dock{left:auto;right:calc(var(--edge-right) + 1.9 * var(--tap));transform:translateX(50%);bottom:calc(var(--floor) + 3.82 * var(--tap));gap:calc(.2 * var(--tap));pointer-events:none}
-.touch-input .skill-dock{width:calc(5.24 * var(--tap));height:calc(3.56 * var(--tap))}
-.touch-input .skill-dock .attack{--x:.88;--y:.33;--d:1.64;--size:calc(.95 * var(--tap))}
-.touch-input .skill-dock [data-action="dash"]{--x:2.77;--y:.045;--d:1.2;--size:calc(.64 * var(--tap))}
-.touch-input .skill-dock [data-skill-slot="0"]{--x:2.58;--y:1.49;--d:1.22}
-.touch-input .skill-dock [data-skill-slot="1"]{--x:1.29;--y:2.29;--d:1.22}
-.touch-input .skill-dock .skill{border-radius:50%;--size:calc(.62 * var(--tap))}
+/* Place quick items just above the right thumb's attack and dodge buttons. */
+.touch-input .item-dock{left:auto;right:calc(var(--edge-right) + 2.42 * var(--tap));transform:translateX(50%);bottom:calc(var(--floor) + 2.28 * var(--tap));gap:calc(.2 * var(--tap));pointer-events:none}
 .touch-input .item-dock button{min-width:36px;pointer-events:auto}
-.touch-input .skill-dock .skill em{left:calc(.11 * var(--tap));top:calc(.16 * var(--tap));min-width:calc(.27 * var(--tap));line-height:calc(.29 * var(--tap));border-radius:50%}
 .touch-input .mobile-move{opacity:.44;transition:opacity .14s}
 .touch-input .mobile-move.active{opacity:1!important}
-.skill-dock .skill em{
-  position:absolute;top:2px;left:3px;z-index:2;min-width:11px;
-  background:#211813df;color:var(--gem);border-radius:3px;
-  font:800 9px/13px sans-serif;font-variant-numeric:tabular-nums
-}
-.game-wrap .skill-dock .skill.evolved{
-  border-color:#ffdc9d;box-shadow:inset 0 1px 5px #ffe29370,0 0 8px #ffaf4c8a
-}
-.skill-dock .skill.evolved em{background:var(--gilt);color:var(--ui-ink)}
-.game-wrap .skill-dock .skill.no-mana:not(.locked):after{left:50%;top:29%;transform:translateX(-50%)}
-.game-wrap.touch-input .skill-dock .skill.no-mana:not(.locked):after{left:auto;right:12%;top:15%;transform:none}
-.touch-input .skill-dock .skill.hidden{display:flex!important}
-.touch-input:not(.adjusting-controls) .skill-dock .skill.hidden{visibility:hidden;pointer-events:none}
 .game-wrap.adjusting-controls:before{content:"";position:absolute;inset:0;z-index:13;background:#100d18a6;touch-action:none}
 .game-wrap.adjusting-controls :is(.mobile-controls,.item-dock,.skill-dock){z-index:14;visibility:visible}
 .game-wrap.adjusting-controls :is(.mobile-move,.skill-dock button,.item-dock button,.mobile-utility button,#autoBtn){
@@ -34,11 +13,6 @@
   z-index:1;outline:2px solid #8cffdf;outline-offset:2px;box-shadow:0 0 12px #71f0bd80
 }
 .game-wrap.adjusting-controls :is(.mobile-move,button,#autoBtn).dragging{cursor:grabbing;filter:brightness(1.35)}
-.adjusting-controls .skill.hidden>*,
-.game-wrap.adjusting-controls .skill.hidden:before,
-.game-wrap.adjusting-controls .skill.hidden:after{display:none}
-.game-wrap.adjusting-controls .skill.hidden{font-size:10px;color:#ffe1a7;border-color:#cfb274;filter:none}
-.adjusting-controls .skill.hidden b{display:block}
 .adjusting-controls #panel{overflow:hidden;top:var(--edge-top);z-index:15;width:auto;height:auto;box-shadow:0 5px 16px #0e080980}
 .adjusting-controls .panel-head{display:none}
 .adjusting-controls #panelBody{

@@ -14,7 +14,7 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   run(`state=fresh();running=true;clearControls();enterZone('forest',110,false,'c1s1m2');
     damageEnemy(enemies[0],1e6);state.checkpoint=true;state.auto=true;state.autoMode='map'`);
   assert(run("!state.run.queue.length&&!respawns.length&&runSlots().length===2"),'ordinary field has two usable skills and finite spawns, without draft cards');
-  run("state.auto=false;state.mp=100;player.attackTime=0;player.attackCd=0;useSkill(runSlots()[0].id)");
+  run("state.auto=false;state.mp=100;player.attackTime=0;player.attackCd=0;pressAction('attack')");
   assert(run("mapActivityState(activeFieldMap()).progress===1"),'skill activity is possible before unlocking endless');
   const start=()=>run(`handleJourneyAction({dataset:{endless:state.fieldMapId},hasAttribute:()=>false})`);
   for(const omit of ['state.mapActivities.c1s1m2.completed=false','state.activatedSupplyPoints=[]','state.exploration.c1s1m2.event=false',
@@ -59,12 +59,17 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
     run(`state=fresh();state.weapon='${weapon}';running=true;clearControls();finishMap(fieldMaps[0]);enterZone('forest',1024,false,state.fieldMapId,true);player.inv=100`);
   };
   const pick=action=>run(`chooseCard('${action}')`);
+  const checkSkillIcons=()=>{
+    const icons=Array.from(querySelector('#buffHud').innerHTML.matchAll(/data-skill="(\d+)"/g),m=>m[1]);
+    assert.equal(icons.join(),run('runSlots().map(s=>s.id).join()'),'only acquired skills appear in slot order');
+  };
   const next=()=>{
     run('queueCard(enemies.at(-1))');advance(55);
     assert.ok(run("draftOpen()&&draftModel().choices.length===3"));
   };
   init();
-  run("state.unlockedSkills=4;state.jobs.bow=true;for(let i=0;i<5;i++){pressAction(i);useSkill(i)}");
+  checkSkillIcons();
+  run("state.unlockedSkills=4;state.jobs.bow=true;for(let i=0;i<5;i++)useSkill(i)");
   assert(run("!attacks.length&&!pendingAttacks.length&&!runSlots().length"));
   run("damageEnemy(enemies[0],1e6);damageEnemy(enemies[1],1e6);damageEnemy(enemies[2],1e6)");
   advance(8);run("draw()");advance(45);
@@ -77,8 +82,10 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   assert(run('draftModel().choices.some(c=>!'+JSON.stringify(before)+'.includes(c.id))'));
   pick(0);advance(1);
   assert(run("draftOpen()&&runSlots().length===1&&!draftModel().canRefresh&&draftModel().choices.every(c=>!runSkill(c.id))"));
+  checkSkillIcons();
   pick(1);advance(1);
   assert(run("runSlots().length===2&&!draftOpen()"));
+  checkSkillIcons();
   const old=run('runSlots()[0].id');
   for(let i=2;i<=5;i++){
     next();pick(0);
@@ -94,6 +101,7 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   assert.equal(run("runSlots()[0].id"),old);
   pick(swap.action);pick(0);pick(0);
   assert(run(`!runSkill(${old})&&runSkill(${swap.id}).level===5&&runSkill(${swap.id}).evo===1`));
+  checkSkillIcons();
   assert(Math.abs(run(`player.skillCd[${swap.id}]/skillCooldown(${swap.id})`)-ratio)<.000001);
   next();pick('skip');
   const slots=run("JSON.stringify(runSlots())");

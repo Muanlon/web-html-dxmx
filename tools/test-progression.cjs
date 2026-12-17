@@ -19,7 +19,7 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
   for(const dir of [-1,1])for(const mode of ['full','reduced']){
     run(`setupShot('bow',${dir*125},[2]);state.effectLevel='${mode}';player.dir=${dir};
       player.onGround=false;player.y-=94;player.dashCd=4;
-      enemies[0].mark='风印';enemies[0].markUntil=100;pressAction(2)`);
+      enemies[0].mark='风印';enemies[0].markUntil=100;pressAction('attack')`);
     assert.ok(run('attacks[0].laneY===420&&attacks[0].y+attacks[0].h===420'));
     assert.equal(run('attacks[0].x+attacks[0].w/2-player.x-player.w/2'),195*dir);
     const start=calls.length,landings=()=>calls.slice(start).filter(([api,id])=>api==='sfx'&&id==='rainLand').length;
@@ -34,7 +34,7 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
 
   for(const dir of [-1,1]){
     run(`setupShot('bow',105,[2]);player.dir=${dir};player.laneOffset=35*player.dir;
-      player.x=player.dir===1?zoneWidth-60:22;state.talents.bow.trap=3;pressAction(2);draw()`);
+      player.x=player.dir===1?zoneWidth-60:22;state.talents.bow.trap=3;pressAction('attack');draw()`);
     assert.ok(run('attacks[0].x>=0&&attacks[0].x+attacks[0].w<=zoneWidth'));
     assert.ok(run('attacks[0].arrows.every(p=>p.y>=385&&p.y<=455&&Math.abs(p.y-attacks[0].laneY)<=RAIN_REACH)'));
     assert.equal(run("rainDepth(attacks[0]).radius"),23);

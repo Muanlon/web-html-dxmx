@@ -27,7 +27,7 @@ function createCanvas(w,h) {
   return canvas;
 }
 const stage = createCanvas(1920, 1080);
-const elements = new Map([['#game',stage],['#miniMap',createCanvas(222,72)]]);
+const elements = new Map([['#game',stage],['#miniMap',createCanvas(222,102)]]);
 const noop = () => {};
 function querySelector(selector) {
   if (!elements.has(selector)) elements.set(selector, element());
@@ -328,7 +328,7 @@ async function main() {
   console.log('Checked 3 basic attacks, 15 skills and events:',[...heard].join(', '));
   for (const name of ['zone','skyPulse','starPulse','step','dash','land','playerHit','blocked']) assert.ok(heard.has(name),name);
   timers.clear();
-  run("setupShot('sword',80);player.attackCd=.1;pressAction('attack')");
+  run("setupShot('sword',80,[]);player.attackCd=.1;pressAction('attack')");
   advance(10);
   assert.ok(run('enemies[0].hp<5000 && queuedAction===null'),'buffered attack');
   const before=calls.length;
@@ -362,21 +362,42 @@ async function main() {
     advance(8);run('draw()');advance(10);
     assert.equal(run('player.hurtTime'),0,'recovered');
   }
-  run("setupShot('bow',218);state.auto=true;state.mp=60;player.buffCd=5;player.skillCd[0]=.1;pressAction(0)");
+  run("setupShot('bow',218);state.auto=true;state.mp=60;player.attackCd=player.skillCd[0]=.1;pressAction('attack')");
   advance(11);
-  assert.ok(run("player.skillCd[0]>0 && !player.skillCd[4] && attacks.some(a=>a.kind==='pierce')"),'manual skill precedes auto');
-  run("state.auto=false;setupShot('bow',220);heldAttack=1;player.attackCd=player.skillCd[0]=.04;pressAction(0)");
+  assert.ok(run("player.skillCd[0]>0 && !player.skillCd[1] && attacks.some(a=>a.kind==='pierce')"),'buffered attack precedes auto');
+  run("state.auto=false;setupShot('bow',220);heldAttack=1;player.attackCd=player.skillCd[0]=.04;pressAction('attack')");
   advance(6);
-  assert.ok(run("attacks.length===1 && attacks[0].kind==='pierce' && !pendingAttacks.length"),'hold respects manual skill');
-  run("clearControls();setupShot('staff',300);keys[state.keyBindings.left]=true;pressAction('attack')");
+  assert.ok(run("attacks.length===1 && attacks[0].kind==='pierce' && !pendingAttacks.length"),'hold does not double-cast a buffered attack');
+  run("clearControls();setupShot('staff',300,[]);keys[state.keyBindings.left]=true;pressAction('attack')");
   advance(4);
   assert.ok(run("attacks[0].dir===-1 && player.dir===-1"),'turn and fire');
-  run("clearControls();setupShot('bow',220);player.skillCd[0]=.1;pressAction(0);selectWeapon('staff',false)");
+  run("clearControls();setupShot('bow',220);player.attackCd=.1;pressAction('attack');selectWeapon('staff',false)");
   advance(12);
-  assert.ok(run('!queuedAction && !attacks.length'),'cancel queued skill on weapon switch');
-  run("setupShot('bow',218);state.mp=13;player.skillCd[0]=.12;player.skillCd[1]=.08;pressAction(0);pressAction(1)");
+  assert.ok(run('!queuedAction && !attacks.length'),'cancel queued attack on weapon switch');
+  run("setupShot('bow',218,[1,0]);state.mp=13;player.attackCd=player.skillCd[0]=.12;pressAction('attack')");
   for(let i=0;i<6;i++)run('update(.029)');
-  assert.ok(run('player.skillCd[0]>0 && !player.skillCd[1]'),'no queue loss at 34 fps or to an unaffordable skill');
+  assert.ok(run('player.skillCd[0]>0 && !player.skillCd[1]'),'buffer survives 34 fps and skips an unaffordable first slot');
+  run("player.shield=10;player.buffs.attack=5;renderBuffs()");
+  assert.match(querySelector('#buffHud').innerHTML,/data-skill="1" class="no-mana".*data-skill="0" class="cooling".*data-buff="shield".*data-buff="attack"/);
+  run("player.shield=player.buffs.attack=0;player.skillCd.fill(0);state.mp=100;renderBuffs()");
+  assert.equal((querySelector('#buffHud').innerHTML.match(/class="ready"/g)||[]).length,2);
+  run("setupShot('bow',218);state.mp=0;pressAction('attack')");
+  advance(5);
+  assert.ok(run("attacks[0].kind==='arrow' && !player.skillCd.some(Boolean)"),'insufficient MP falls back to a basic attack');
+  for(const input of ['heldAttack=1','keys[state.keyBindings.attack]=true','state.auto=true']){
+    run(`setupShot('bow',218,[1,0]);${input}`);
+    const start=calls.length;
+    advance(8);
+    assert.ok(run('player.skillCd[1]>0 && !player.skillCd[0] && player.attackCd>0'),input+' respects slot order and attack cadence');
+    advance(52);
+    const casts=calls.slice(start).filter(([api])=>api==='skill'||api==='attack').map(([api,,id])=>api==='skill'?id:'attack');
+    assert.deepEqual(casts,[1,0,'attack'],input+' cycles ready skills before basic attacks');
+    run('clearControls();state.auto=false');
+  }
+  run("setupShot('bow',218);player.x=checkpointX();player.safeProtected=true;pressAction('attack')");
+  assert.ok(run('inTemporarySafeZone()&&!player.skillCd.some(Boolean)&&!pendingAttacks.length&&state.mp===state.maxMp'));
+  run("player.safeProtected=false;player.attackCd=0;player.buffs.lost=1;pressAction('attack');player.buffs.lost=0");
+  assert.ok(run('!player.skillCd.some(Boolean)&&!pendingAttacks.length&&state.mp===state.maxMp'));
   run("setupShot('staff',55);doAttack()");
   advance(8);
   assert.ok(run("!attacks.length && effects.some(f=>f.kind==='impactMagic'&&f.stopped)"),'orb dissipates at target cap');
@@ -545,7 +566,7 @@ async function main() {
   }
   console.log('Checked mobile viewport changes and camera clearance');
   const auto=querySelector('#autoBtn');
-  run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:1}");
+  run("state.auto=false;mobileInput.axis=1;mobileStickPointer=4;heldAttack=5;queuedAction={id:'attack'}");
   auto.onclick();
   assert.ok(run("state.auto && state.autoMode==='map' && gameWrap.classList.contains('auto-active')"));
   assert.ok(run("!mobileInput.axis && mobileStickPointer===null && heldAttack===null && !queuedAction"),'auto releases held inputs');

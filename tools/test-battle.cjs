@@ -27,16 +27,16 @@ module.exports=({run,advance,assert})=>{
   for(const [weapon,range,first,second,mark] of [
     ['sword',64,0,1,'剑痕'],['bow',110,0,2,'风印'],['staff',170,0,3,'凝霜'],['staff',112,3,2,'灼热']
   ]){
-    run(`setupShot('${weapon}',${range},[${first},${second}]);pressAction(${first})`);
-    advance(first===3?42:23);run('draw()');
+    run(`setupShot('${weapon}',${range},[${first},${second}]);pressAction('attack')`);
+    advance(first===3?42:31);run('draw()');
     assert.equal(run('enemies[0].mark'),mark);
-    run(`pressAction(${second})`);advance(second===3?42:16);
+    run("pressAction('attack')");advance(second===3?42:16);
     assert.ok(run("!enemies[0].mark&&effects.some(f=>f.kind==='battleCue')"),weapon+' consumes a mark');
   }
   // The alternative mark follow-ups now occupy a separate two-slot build.
   for(const [weapon,skill,mark,hits] of [['sword',2,'剑痕',2],['bow',1,'风印',4]]){
-    run(`setupShot('${weapon}',64,[0,${skill}]);pressAction(0)`);advance(23);
-    run(`pressAction(${skill})`);advance(25);
+    run(`setupShot('${weapon}',64,[0,${skill}]);pressAction('attack')`);advance(31);
+    run("pressAction('attack')");advance(25);
     assert.equal(run('enemies[0].mark'),mark);
     assert.equal(run('comboCount'),hits);
   }
@@ -99,7 +99,7 @@ module.exports=({run,advance,assert})=>{
   assert.ok(run('enemies[1].hp<5000&&enemies[0].hp===5000'),'attacker wins overlapping hit boxes');
   for(const [weapon,skill] of [['bow',2],['staff',1],['staff',3]]){
     run(`flank('${weapon}',false,-17);state.run.slots=[{id:${skill},level:1,evo:0}]`);
-    advance(1);run(`pressAction(${skill})`);advance(43);
+    advance(1);run("pressAction('attack')");advance(43);
     assert.ok(run('enemies[1].hp<5000'),'point-blank counter '+weapon+' '+skill);
   }
   for(const [dx,dy,priority] of [[-100,0,true],[-101,0,false],[-100,12,false]]){

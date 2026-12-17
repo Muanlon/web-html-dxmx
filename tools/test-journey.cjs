@@ -10,7 +10,7 @@ module.exports=({run,advance,assert,querySelector})=>{
       return points;
     }`);
   for(const dir of [-1,1])for(const storm of [0,3]){
-    run(`setupShot('bow',120,[2]);player.dir=${dir};state.effectLevel=player.dir<0?'reduced':'full';state.talents.bow.storm=${storm};pressAction(2)`);
+    run(`setupShot('bow',120,[2]);player.dir=${dir};state.effectLevel=player.dir<0?'reduced':'full';state.talents.bow.storm=${storm};pressAction('attack')`);
     const {maxLife:life,arrows,delay}=run("attacks.find(a=>a.kind==='rain')");
     assert.equal(arrows.length,storm?27:9);
     assert.equal(arrows[0].land,delay);
@@ -41,17 +41,31 @@ module.exports=({run,advance,assert,querySelector})=>{
   }
   console.log('Checked 72 staggered arrow trajectories, per-arrow 500 ms hold, both directions and continuous storm rain');
 
-  run("state=fresh();enterZone('camp',560,false);acceptQuest('scouting');selectFieldMap('c1s1m1');useCheckpoint();$('#panel').close()");
+  const tracker=querySelector('#trackedTasks'),toggle=querySelector('#taskToggle');
+  run("state=fresh();enterZone('camp',560,false)");
+  assert(tracker.hidden&&!run('trackedRows().length'));
+  run("toggleTaskPin({dataset:{track:'main',label:'追踪主线'},setAttribute(){}})");
+  assert(!tracker.hidden);
+  assert.match(tracker.innerHTML,/pending.*点亮前路.*未开始/);
+  toggle.onclick();assert(tracker.hidden);toggle.onclick();
+  run("acceptQuest('scouting');selectFieldMap('c1s1m1');useCheckpoint();$('#panel').close()");
+  assert.match(tracker.innerHTML,/active.*点亮前路.*0\/5/);
+  run("state.trackedTasks[state.fieldMapId]=true;renderTrackedTasks()");
+  assert.equal(run('trackedRows().length'),2);
   assert(!run("enemies.some(e=>e.type==='elite')"));
   run("for(const e of enemies.slice(0,5))damageEnemy(e,1e6)");
   assert(run("drops.some(d=>d.kind==='gear')&&state.quests.scouting.status==='ready'"));
+  assert.match(tracker.innerHTML,/done.*点亮前路.*可提交/);
   run("for(const d of drops){d.x=player.x+player.w/2;d.y=player.y+player.h/2;d.vx=d.vy=d.collectAt=0;}update(1/60)");
   run("claimQuest('scouting');acceptQuest('armament')");
+  assert.match(tracker.innerHTML,/done.*战备成长/);
+  assert.doesNotMatch(tracker.innerHTML,/点亮前路/);
   assert(run("state.quests.armament.status==='ready'"),'gear picked up before quest counts');
   run("claimQuest('armament');acceptQuest('elite')");
   assert.equal(run("enemies.filter(e=>e.type==='elite').length"),1);
   run("damageEnemy(enemies.find(e=>e.type==='elite'),1e6);advanceSupplyTask('collect');advanceSupplyTask('collect');advanceSupplyTask('collect');useCheckpoint();$('#panel').close()");
   assert(run("state.activatedSupplyPoints.length===1&&state.quests.elite.status==='ready'"));
+  assert.match(tracker.innerHTML,/已完成/);
   run("claimQuest('elite');acceptQuest('boss');markRecovery('event');draw()");
   assert.equal(run('recoveryPercent()'),100);
   assert.equal(run('mapXpMultiplier()'),1.1);

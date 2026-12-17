@@ -55,3 +55,39 @@
 .journal .j-plan .j-actions{margin-top:8px}
 #panel .j-plan button[aria-pressed=true]{color:#abffe3;border-color:#7dc7a6;background:linear-gradient(#294e45,#18352f)}
 .journal .j-grid b{color:#ffe3aa}
+
+/* Left edge task list. Only the vertical tab toggles it. */
+#taskTracker{
+  position:absolute;left:var(--edge-left);top:max(25cqh,calc(var(--edge-top) + 108px * var(--bars-scale)));
+  z-index:6;display:flex;align-items:stretch;height:clamp(78px,25cqh,126px);
+  user-select:none;-webkit-user-select:none;touch-action:none
+}
+.hud:has(.buff-hud>span:nth-child(8))~#taskTracker{top:max(25cqh,calc(var(--edge-top) + 144px * var(--bars-scale)));height:clamp(70px,22.5cqh,126px)}
+#taskToggle{
+  writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center;
+  width:clamp(26px,7cqh,36px);padding:0;border:1px solid #fac47e;border-radius:7px;
+  font-size:clamp(12px,3cqh,15px);letter-spacing:.2em;font-weight:800;line-height:1;
+  color:#ffe5ac;text-shadow:0 1px 2px #210f07;cursor:pointer;touch-action:manipulation;
+  background:var(--paper-grain),linear-gradient(90deg,#5e412c,#322019);background-blend-mode:soft-light;
+  box-shadow:inset 1px 0 0 #ffde9244,0 2px 4px #1d10096b
+}
+#taskToggle[aria-expanded=true]{border-radius:7px 2px 2px 7px;color:var(--ui-ink);background:var(--gilt);text-shadow:none}
+#trackedTasks:not([hidden]){
+  display:flex;flex-direction:column;justify-content:center;width:clamp(calc(13em + 21px),18.6cqw,220px);
+  border-radius:0 7px 7px 0;padding:3px 7px;cursor:default;
+  background:linear-gradient(90deg,#20140dd9,#20150f97 80%,#20150f69);
+  font-size:clamp(11px,min(2.7cqh,1.34cqw),14px);font-weight:700;line-height:1.2;text-shadow:0 1px 2px #100906,0 0 4px #140b05
+}
+#trackedTasks>div{display:flex;align-items:center;justify-content:space-between;gap:5px;height:25%;white-space:nowrap}
+#trackedTasks span{overflow:hidden;text-overflow:ellipsis}
+#trackedTasks b{font-variant-numeric:tabular-nums}
+#trackedTasks .pending{color:#c6c5c5}
+#trackedTasks .active{color:#ffae51}
+#trackedTasks .done{color:#85efa2}
+.quest-controls{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+#panel .journal .quest-controls button{padding-inline:6px}
+#panel [data-track][aria-pressed=true]{color:#a9f5d2;border-color:#79b696;background:linear-gradient(#285046,#152e29)}
+@media(max-width:760px){
+  .quest-controls{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-end;gap:10px}
+  .quest-controls button{min-width:76px}
+}

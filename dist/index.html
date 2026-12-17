@@ -20,11 +20,11 @@
   <link rel="preload" as="image" href="assets/cave-stone-inactive-v3.paper.webp">
   <link rel="preload" as="image" href="assets/cave-stone-active-v3.paper.webp">
   <link rel="stylesheet" href="base.css?v=52">
-  <link rel="stylesheet" href="style.css?v=125">
+  <link rel="stylesheet" href="style.css?v=127">
   <link rel="stylesheet" href="gear.css?v=2">
   <link rel="stylesheet" href="explore.css?v=2">
-  <link rel="stylesheet" href="journey.css?v=4">
-  <link rel="stylesheet" href="run-controls.css?v=3">
+  <link rel="stylesheet" href="journey.css?v=5">
+  <link rel="stylesheet" href="run-controls.css?v=4">
   <link rel="stylesheet" href="draft.css?v=4">
 </head>
 <body>
@@ -44,14 +44,17 @@
               <div class="hud-row"><span>MP</span><div class="bar mp"><i id="mpBar"></i></div><b id="mpText">100 / 100</b></div>
             </div>
           </div>
-          <div id="buffHud" class="buff-hud" aria-label="当前增益"></div>
-          <div id="xpRateBadge" class="xp-rate-badge">地图经验 100%</div>
+          <div id="buffHud" class="buff-hud" aria-label="已获得的战技和当前状态"></div>
         </div>
         <div class="hud-meta"><b id="zoneText">无昼前哨</b><span id="zoneGrade">地下安全层 · 菌光生态</span></div>
       </div>
+      <aside id="taskTracker" aria-label="任务追踪">
+        <button id="taskToggle" type="button" aria-expanded="false" aria-controls="trackedTasks">当前任务</button>
+        <div id="trackedTasks" hidden></div>
+      </aside>
       <aside class="minimap" aria-label="当前区域小地图">
         <header><div><b id="miniMapZone">无昼前哨</b><span id="mapLevel">推荐 Lv.1–10</span></div></header>
-        <canvas id="miniMap" width="222" height="72" aria-label="玩家、怪物、NPC与出口位置"></canvas>
+        <canvas id="miniMap" width="222" height="102" aria-label="玩家、怪物、NPC与出口位置"></canvas>
       </aside>
       <div id="mapRouteControls" class="map-route-controls hidden"><button id="prevMapBtn" type="button">‹ 上一地图</button><button id="nextMapBtn" type="button">下一地图 ›</button></div>
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">失序菌脉母巢</span><div id="bossBars" class="boss-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="bossPoiseBar"></i></span></div><div class="enemy-buffs"><span title="首领减伤 65%" aria-label="首领减伤 65%">◆</span><span title="三层生命" aria-label="三层生命">▤</span><span title="菌脉失序：周期施加负面状态" aria-label="菌脉失序">☠</span></div></div>
@@ -128,9 +131,7 @@
 
       <div class="skill-dock" aria-label="战斗操作">
         <div class="combat-keys">
-          <button class="skill hidden" data-skill-slot="0"><kbd>1</kbd><em></em><b></b><span></span></button>
-          <button class="skill hidden" data-skill-slot="1"><kbd>2</kbd><em></em><b></b><span></span></button>
-          <button class="attack" data-action="attack"><kbd>J</kbd><b>普攻</b></button>
+          <button class="attack" data-action="attack"><kbd>J</kbd><b>攻击</b></button>
           <button data-action="dash"><kbd>K</kbd><b>闪避</b></button>
         </div>
       </div>
@@ -141,7 +142,7 @@
       </div>
       <div class="xp-dock">
         <div class="xp-track"><i id="xpBar"></i><span></span><span></span><span></span><span></span></div>
-        <b id="xpText">0 / 35 EXP</b>
+        <b><span id="xpText">0 / 35</span> <span id="xpRateBadge" class="xp-rate-badge">地图经验 100%</span></b>
       </div>
 
       <dialog id="draft" aria-label="选择战技"></dialog>
@@ -185,6 +186,6 @@
     }
   </script>
   <script src="audio.js?v=46"></script>
-  <script src="game.js?v=231"></script>
+  <script src="game.js?v=233"></script>
 </body>
 </html>
