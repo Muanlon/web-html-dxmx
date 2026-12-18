@@ -20,7 +20,7 @@ module.exports=({run,advance,assert})=>{
   assert(run('state.hp===50+Math.ceil(state.maxHp*.04)&&attacks[0].group.shatter&&attacks[0].w>350'));
   action('equip');action('slot',1);action('confirm');
   assert.equal(run("runSlots().map(s=>s.id).join()"),'0,1');
-  run("finishMap(fieldMaps[0]);enterZone('forest',110,false,fieldMaps[0].id,true)");
+  run("finishMap(fieldMaps[0]);finishLine(0);enterZone('forest',110,false,fieldMaps[0].id,true)");
   assert(run('inEndless()&&!runSlots().length'));
   action('equip');assert(run('treeView.pick===null'));
   run('state.run.slots=[0,2].map(id=>({id,level:5,evo:1}));state.run.queue=[{age:1}];updateDraft(0)');

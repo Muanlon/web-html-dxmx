@@ -696,6 +696,7 @@ async function main() {
   require('./test-combat-run.cjs')(harness);
   require('./test-draft.cjs')(harness);
   require('./test-skills.cjs')(harness);
+  require('./test-infinity.cjs')(harness);
 
   // One local save, separate characters, one copy of each stored item.
   let saved;

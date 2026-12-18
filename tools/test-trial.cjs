@@ -69,7 +69,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   run("enterZone('forest',900,false)");
   assert(run("explorationSites.filter(s=>s.kind==='trial').length===1"));
   assert(!run("endlessUnlocked(activeFieldMap())"),'guard alone is insufficient');
-  run("advanceMapActivity(activeFieldMap(),'hunt',5);markRecovery('elite');enterZone('forest',110,false,state.fieldMapId,true)");
+  run("advanceMapActivity(activeFieldMap(),'hunt',5);markRecovery('elite');state.bossCleared=['verdant'];state.endlessQuests.verdant={step:3};enterZone('forest',110,false,state.fieldMapId,true)");
   assert(run("inEndless()&&state.run.rolls===draftRolls()+1"));
   run("enterZone('camp');enterZone('forest',110,false,state.fieldMapId,true)");
   assert(run("state.run.rolls===draftRolls()"),'only the first endless run gets the chest bonus');

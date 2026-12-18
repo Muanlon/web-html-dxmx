@@ -52,6 +52,11 @@
 }
 .journal .j-endless{margin:10px 0;border-color:#76bb9566;background:linear-gradient(120deg,#19332f,#29241f)}
 .journal .j-endless .j-row{margin-top:0}
+.infinity-chain ol{list-style:none;display:flex;gap:4px;margin:7px 0;padding:0}
+.infinity-chain li{flex:1;text-align:center;padding:5px 0;border-radius:4px;color:#b6aca0;background:#130e0b66;border-bottom:2px solid #64584a}
+.infinity-chain li.now{background:#73503080;color:#ffda88;border-color:#ffbe61}
+.infinity-chain li.done{color:#99efd6;border-color:#62d6b0}
+.infinity-chain .j-tip strong,#trackedTasks [data-task^="infinity:"]{color:#9af2da}
 .journal .j-endless p{margin:7px 0 0;color:#ccb899}
 .journal .j-grid b{color:#ffe3aa}
 

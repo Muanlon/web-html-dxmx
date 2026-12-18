@@ -49,7 +49,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert.equal(querySelector('#panelTitle').textContent,'任务');
   assert.doesNotMatch(tasks,/旅程|行记|data-journal="route"/);
   assert.equal((tasks.match(/data-mission=/g)||[]).length,3);
-  assert.equal((tasks.match(/data-endless=/g)||[]).length,1);
+  assert.equal((tasks.match(/data-infinity-guide=/g)||[]).length,1);
   assert.match(tasks,/data-quest-accept="scouting"/);
   assert.match(tasks,/data-section-claim="0"/);
   assert.match(run("missionFocus('gather')"),/data-quest-accept="gather"/);
@@ -66,7 +66,10 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert.match(tracker.innerHTML,/悬赏·异变追猎令.*荧露入口.*主线·点亮前路.*击败 5 只.*支线/);
   assert.equal((tracker.innerHTML.match(/data-task=/g)||[]).length,7,'all rows present for scrolling');
   run("channelState().bounty=null;state.trackedTasks={scouting:true};renderTrackedTasks()");
-  run("acceptQuest('scouting');selectFieldMap('c1s1m1')");
+  const follow=id=>tracker.onclick({target:{closest:()=>({dataset:{task:id}})}});
+  follow('scouting');
+  assert(run("state.zone==='forest'&&state.fieldMapId==='c1s1m1'&&state.auto&&regularMob(player.autoTarget)&&!$('#panel').open"),'tap to accept, travel and start fighting');
+  run('state.auto=false');
   assert.match(tracker.innerHTML,/active.*点亮前路.*0\/5/);
   assert.match(run("missionFocus()"),/data-follow/);
   assert.equal(run('trackedRows().length'),1);
@@ -84,6 +87,9 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(run("state.quests.armament.status==='claimed'"),'gear pickup advances the main quest without a tap');
   assert(run("state.quests.elite.status==='active'"),'next stage accepted automatically');
   assert.equal(run("enemies.filter(e=>e.type==='elite').length"),1);
+  follow('elite');
+  assert(run("state.auto&&player.autoTarget.type==='elite'"));
+  run('state.auto=false');
   run("damageEnemy(enemies.find(e=>e.type==='elite'),1e6);markRecovery('secret')");
   assert(run("state.quests.elite.status==='claimed'"));
   assert.doesNotMatch(tracker.innerHTML,/已完成|data-task="c1s1m1"/);
@@ -97,6 +103,8 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(run("state.unlockedFieldMaps.join()==='c1s1m1,c1s1m2'&&!bossRequirements(0).ready"),'full restoration cannot skip ahead');
   run("enterZone('forest',110,false,'c1s2m1');challengeBoss(0)");
   assert(run("state.fieldMapId==='c1s1m1'&&state.zone==='forest'"),'locked maps and chapter boss cannot be entered early');
+  follow('boss');
+  assert(run("state.fieldMapId==='c1s1m2'&&clickMoveTarget?.site&&!state.auto"),'chapter objective walks to an exploration site on the next unlocked map');
   run("for(const m of chapterMaps(0).slice(1)){selectFieldMap(m.id);if(m!==chapterMaps(0).at(-1))markRecovery('event')}");
   assert(run("!bossRequirements(0).ready&&!state.unlockedFieldMaps.includes('c2s1m1')"),'visiting the last map is insufficient');
   run("markRecovery('event')");
@@ -110,7 +118,7 @@ module.exports=({run,advance,assert,querySelector})=>{
     assert(run("enemies[0].type==='boss'&&runSlots().length===2"));
     advance(30);run("damageEnemy(enemies[0],1e6)");
   };
-  run("challengeBoss(0)");winBoss();
+  follow('boss');winBoss();
   assert(run("state.liberated&&state.quests.boss.status==='claimed'&&state.unlockedFieldMaps.includes('c2s1m1')"));
   run("enterZone('camp',560);state.gold=1e5;state.iron=1e4;state.core=50;state.rescued=true");
   assert(run("state.quests.jobTrial.status==='active'"));
@@ -150,6 +158,8 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert(offer.hidden&&run("state.fieldMapId==='c2s1m1'&&channelState().bounty.status==='active'&&!state.tasksCollapsed"));
   assert.match(tracker.innerHTML,/悬赏·.*主线·.*支线·/);
   assert(run("temporaryHunt()&&enemies.length===1&&!explorationSites.length&&!state.visitedFieldMaps.includes('c2s1m1')"));
+  follow('bounty');
+  assert(run("state.auto&&player.autoTarget.type==='elite'&&channelState().bounty.returnMap==='c1s1m1'"),'tracking an accepted elite preserves the return path');
   run("state.auto=true;state.autoMode='progress';markRecovery('event');updateAutoProgress(10);draw()");
   assert(run("state.unlockedFieldMaps.length===1&&!state.recovery.c2s1m1&&!canResume(state.run)"));
   run("damageEnemy(enemies.find(e=>e.type==='elite'),1e6);refreshQuests()");
