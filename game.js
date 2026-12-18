@@ -6419,6 +6419,7 @@
     }
     const scale=Math.min(rect.width/W,rect.height/H);
     gameWrap.style.setProperty('--ui-scale',scale.toFixed(4));
+    gameWrap.style.setProperty('--window-scale',Math.min(1,rect.width/1405,rect.height/788).toFixed(4));
     if(handheld){resetMobileStick();applyTouchLayout(rect);}
     // One framing rule, including room for the largest control layout at either edge.
     controlLeft=Math.ceil(Math.min(W*.32,W*.13+130));
