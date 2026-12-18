@@ -260,6 +260,7 @@ function checkCampStart() {
 
 async function main() {
   const paths=new Set((game+read('index.html')+read('style.css')).match(/assets\/[\w.-]+\.(?:webp|png)/g));
+  paths.add('assets/forge-ores.svg');
   for(const [,atlas] of game.matchAll(/atlas:'([\w.-]+\.(?:webp|png))'/g)) paths.add('assets/'+atlas);
   await Promise.all([...paths].map(async src=>{
     images[src]=await loadImage(path.join(dist,src));
@@ -274,6 +275,7 @@ async function main() {
   run(read('helm.js'));
   run(read('gear-effects.js'));
   run(read('weapons.js'));
+  run(read('enhancement.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
   const openingState=run('JSON.stringify(state)'),openingSeed=seed;
@@ -697,6 +699,7 @@ async function main() {
   require('./test-draft.cjs')(harness);
   require('./test-skills.cjs')(harness);
   require('./test-infinity.cjs')(harness);
+  require('./test-enhance.cjs')(harness);
 
   // One local save, separate characters, one copy of each stored item.
   let saved;

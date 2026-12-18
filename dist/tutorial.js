@@ -2,7 +2,7 @@
   let tip, focus, current, until;
   const panelTips = [
     ['build', '[data-build]', '按需建设前哨，材料足够时可修建'],
-    ['forge', '[data-enhance-slot]', '用暗铁强化已穿戴的装备'],
+    ['forge', '[data-enhance-slot]:enabled', '点强化查看材料产地，找布隆合成高阶材料'],
     ['storage', '[data-storage-stack]:enabled', '点物品存取，所有角色共用仓库'],
     ['hotbar', '[data-bind-quick]:enabled', '绑定到快捷栏，战斗中点按使用'],
     ['feat', '[data-feat]:enabled', '成就已达成，点这里领取奖励'],

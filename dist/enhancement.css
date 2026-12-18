@@ -1,0 +1,97 @@
+.grade-0{--grade:#96dfc7}
+.grade-1{--grade:#8bcbff}
+.grade-2{--grade:#f4be69}
+.ore-icon{
+  display:block;flex:none;width:36px;height:36px;background:url("assets/forge-ores.svg") no-repeat;
+  background-size:400% 200%;filter:drop-shadow(0 2px 2px #160f0c)
+}
+.ore-icon:is(.grade-1,.grade-2){filter:drop-shadow(0 0 4px var(--grade))}
+.inventory-cell.ore-cell{border-color:color-mix(in srgb,var(--grade) 55%,#302321)}
+.ore-cell b,.ore-cell small{color:var(--grade)}
+.ore-cell small{position:absolute;left:3px;top:2px;font-size:10px}
+#panel [data-subpanel="smith"] .inventory-subpanel-dialog{width:min(620px,100%);max-height:100%}
+.smith-panel{max-width:640px;margin:auto}
+.forge-nav,.forge-target,.ore-source,.forge-cost,.fusion>div:first-child{
+  display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+#panel :is(.forge-nav,.tempering,.fusion){font-size:13px;color:#ffedcb;font-variant-numeric:tabular-nums}
+#panel :is(.forge-nav,.tempering,.fusion) :is(button,select){
+  min-width:0;min-height:34px;padding:5px 12px;border:1px solid #a77c50;border-radius:6px;white-space:nowrap;
+  font-family:inherit;font-size:12px;font-weight:700;background:linear-gradient(#6e4e39,#493124);color:#ffe6bc;cursor:pointer
+}
+#panel :is(.forge-nav,.tempering,.fusion) button:disabled{opacity:.52;cursor:default}
+#panel :is(.forge-nav,.tempering) button.primary{background:var(--gilt);color:#311e11;border-color:#ffda87}
+#panel .forge-nav{margin-bottom:10px;color:#d7bd9e;font-size:12px}
+.smith-home{padding:10px 14px;border:1px solid var(--rim);border-radius:7px;background:#261b18b0}
+.smith-home b,.forge-target b{font-size:16px;color:var(--quality,#ffce84)}
+#panel :is(.smith-home,.forge-cost,.ore-source) small{display:block;font-size:12px;margin-top:3px;color:#e5cfac}
+.tempering,.fusion{display:grid;gap:12px}
+.forge-target,.forge-cost,.fusion-grades>div{
+  border:1px solid #ac80566e;border-radius:7px;background:#201713a8;padding:12px
+}
+.forge-target{background:radial-gradient(ellipse at top left,#78543285,transparent 75%),#211a18ad}
+.forge-target>i{display:block;width:62px;aspect-ratio:1;flex:none;background:#261e1c;border:1px solid var(--quality);border-radius:7px}
+.forge-target>div,.forge-cost>div{flex:1}
+.forge-target>div>div{display:flex;gap:20px;align-items:center;margin-top:5px;color:#d2b797}
+.forge-target span b{color:#fff0d4;font-size:1em}
+.forge-target span strong,.forge-cost strong.enough{color:#94e4bf;margin-left:4px}
+.forge-target>strong{font-size:25px;color:#ffd783;text-shadow:0 0 14px #ffa72695}
+.forge-track,.fusion-grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.forge-track>div,.fusion-grades>div,.forge-cost b{color:var(--grade)}
+.forge-track small{font-size:12px}
+.forge-track>div>div{display:flex;gap:3px;margin-top:5px}
+.forge-track i{flex:1;height:7px;transform:skewX(-15deg);background:#110c0a;box-shadow:inset 0 0 0 1px #d7a46549}
+.forge-track .lit{background:var(--grade);box-shadow:0 0 6px color-mix(in srgb,var(--grade) 60%,transparent)}
+.forge-cost strong{color:#ff9380}
+.ore-source{padding:0 3px}
+.ore-source b{display:block;margin-top:3px}
+.forge-max{color:#ffce76;text-align:center;padding:12px}
+.fusion>div:first-child small{color:#e7c394}
+#panel .fusion select{background:#31221c}
+.fusion nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#panel .fusion nav button{display:grid;justify-items:center;gap:4px;padding:5px 0;background:#231916bd;border-color:#9668427a}
+#panel .fusion nav [aria-pressed="true"]{border-color:#f4cb72;background:#674226;box-shadow:inset 0 0 12px #fbb15845}
+.fusion-grades>div{display:flex;flex-direction:column;gap:6px;text-align:center;align-items:center;padding:10px 3px}
+.fusion-grades small{color:#ebdcc4}
+.fusion-grades strong{margin:auto}
+.fusion-grades>div>div{display:grid;width:100%;gap:4px}
+#panel .fusion-grades button{padding-inline:2px}
+#panel .fusion-grades button+button{background:#34251d}
+@container (max-height:550px){
+  #panel :is(.forge-nav,.tempering,.fusion){font-size:11px}
+  #panel :is(.forge-nav,.tempering,.fusion) :is(button,select){font-size:11px;min-height:28px;padding:3px 6px}
+  .tempering,.fusion{gap:6px}
+  #panel .forge-nav{margin-bottom:5px}
+  .forge-target,.forge-cost{padding:5px 8px}
+  .forge-target>i{width:40px}
+  .forge-target b,.smith-home b{font-size:13px}
+  .forge-target>div>div,.ore-source b{margin-top:1px}
+  #panel :is(.smith-home,.forge-cost,.ore-source) small,.forge-track small{font-size:10px;margin:0}
+  .forge-track>div>div{margin-top:2px}
+  .forge-track i{height:5px}
+  .fusion-grades>div{padding:4px;gap:3px}
+  .fusion .ore-icon{width:24px;height:24px}
+  .fusion-grades .ore-icon{display:none}
+  #panel .fusion nav button{gap:1px;padding:2px}
+  #panel .fusion-grades button{min-height:26px;font-size:10px}
+  .fusion-grades>div>div{grid-template-columns:1fr 1fr}
+  @container (max-width:680px){
+    #panel .fusion-grades button{padding-inline:1px;font-size:9px}
+  }
+}
+@container (max-width:660px){
+  .fusion nav small{display:none}
+  .forge-cost,.forge-target{gap:5px}
+  .forge-cost .ore-icon{width:26px;height:26px}
+  .forge-target>div>div{gap:10px}
+}
+@container (max-height:370px){
+  #panel [data-subpanel="smith"] .inventory-subpanel-dialog{position:relative}
+  [data-subpanel="smith"] header small,[data-subpanel="smith"] .forge-nav span{display:none}
+  [data-subpanel="smith"] .forge-nav{position:absolute;top:6px;left:50%;transform:translateX(-50%)}
+  .fusion,.tempering{gap:4px}
+  .forge-target,.forge-cost{padding:3px 6px}
+  .fusion-grades>div{padding:2px;gap:2px}
+  #panel .ore-source small{display:inline;margin-right:6px}
+  .ore-source b{display:inline}
+}

@@ -18,17 +18,21 @@ window.DaylessGearFX=(()=>{
   const qualities=['#ffeac3','#64fcad','#57bcff','#c277ff','#ffc341'];
   // Stamp a narrow rim from the actual weapon alpha, then diffuse its light outwards.
   // No pixel reads: this works for local files as well as the deployed game.
-  function weapon(mask,rank){
+  function weapon(mask,rank,enhance){
     const light=document.createElement('canvas'),w=mask.width;
     light.width=light.height=w;
-    const c=light.getContext('2d'),color=qualities[rank]||qualities[0],radius=1.4+.54*rank;
+    const c=light.getContext('2d'),color=qualities[rank]||qualities[0],radius=1.4+.54*rank+.115*enhance;
     for(let i=0;i<8;i++)c.drawImage(mask,radius*Math.cos(tau*i/8),radius*Math.sin(tau*i/8));
     c.globalCompositeOperation='source-in';
     c.fillStyle=color;c.fillRect(0,0,w,w);
     c.globalCompositeOperation='destination-over';
     c.shadowColor=color;
-    for(const blur of [5+2*rank,10+5*rank]){
+    for(const blur of [5+2*rank+.41*enhance,10+5*rank+enhance]){
       c.shadowBlur=blur;c.drawImage(mask,0,0);
+    }
+    if(enhance){
+      c.globalAlpha=enhance/18;c.shadowBlur=19+rank*3+enhance*1.3;c.drawImage(mask,0,0);
+      c.globalAlpha=1;
     }
     c.shadowBlur=0;c.globalCompositeOperation='destination-out';c.drawImage(mask,0,0);
     return light;
@@ -72,39 +76,72 @@ window.DaylessGearFX=(()=>{
     c.save();c.globalAlpha*=.22;c.lineWidth=10;c.stroke();c.restore();
     c.lineWidth=3;c.stroke();glow(c,x,end,y?23:14,color,.85);gem(c,x,end,y?10:7,light,true);
   }
-  function suit(c,id,rank,t){
+  function suit(c,id,rank,t,enhance,front){
     if(!sets[id])return;
-    const [color,light,shape,inlay]=sets[id],pulse=Math.sin(t*2.6),r=104+rank*12,h=19+rank*1.6;
-    c.shadowBlur=0;c.lineJoin='round';c.globalAlpha*=.68+.08*rank;
-    glow(c,0,-102,146+rank*13,color,.29+.062*rank+.038*pulse);
-
-    // Keep every ring centred at the plant point even while brightness pulses.
+    const [color,light,shape,inlay]=sets[id],pulse=Math.sin(t*2.6),power=enhance/18;
+    const r=116+rank*10+power*24,h=19+rank*1.6+power*3;
+    c.lineJoin='round';c.globalAlpha*=Math.min(1,.8+.05*rank+.17*power);
+    if(front){
+      // The near rim and an arc of light float over the boots, clear of the face and weapon.
+      c.globalCompositeOperation='screen';
+      c.beginPath();c.ellipse(0,0,r,h,0,0,Math.PI);
+      c.lineWidth=7+power*5;c.strokeStyle=color+'7a';c.stroke();
+      c.lineWidth=3;c.strokeStyle=light;c.stroke();
+      const y=-62-power*18+pulse*4,ry=32+power*8;
+      const ribbon=c.createLinearGradient(-r,0,r,0);
+      ribbon.addColorStop(0,light);ribbon.addColorStop(.5,color+'61');ribbon.addColorStop(1,light);
+      c.beginPath();c.ellipse(0,y,r*.9,ry,0,0,Math.PI);
+      c.lineWidth=3+power*2;c.strokeStyle=ribbon;c.stroke();
+      glow(c,0,y+ry,22+power*16,color,.7);gem(c,0,y+ry,8+rank+power*6,light,true);
+      if(rank>=2||enhance>=6){
+        c.beginPath();c.ellipse(0,0,r-14,h-6,0,0,tau);c.lineWidth=2;c.stroke();
+        for(let i=0;i<12;i++){
+          const a=i*tau/12+t*.26;
+          gem(c,(r-7)*Math.cos(a),(h-3)*Math.sin(a),i%3?2:4,light);
+        }
+      }
+      if(rank>=3||enhance>=6)for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        streak(c,0,r,h,t*2.1,1.3+power*.55,color,light);
+        if(enhance>=12){
+          const f=t*.58%1;c.save();c.globalAlpha*=Math.sin(f*Math.PI);
+          streak(c,y,r*.9,ry,Math.PI/2*(1-f),-.86,color,light);c.restore();
+        }
+        if(enhance===18){
+          // Curl the crest down to the central gem, leaving the upper silhouette clear.
+          c.globalAlpha*=.82+.12*pulse;
+          c.translate(0,y+ry);
+          c.beginPath();c.moveTo(0,0);
+          c.bezierCurveTo(90,11,r,-9,r*.94,-91);
+          c.bezierCurveTo(r*.81,-25,78,-9,0,0);
+          c.fillStyle=ribbon;c.fill();
+          gem(c,r*.73,-21,10+pulse*3,light,true);
+          gem(c,r*.51,-11,5-pulse*2,light);
+        }
+        c.restore();
+      }
+      return;
+    }
+    glow(c,0,-102,146+rank*13+power*38,color,.29+.062*rank+.038*pulse+.24*power);
     c.save();c.scale(1,h/r);glow(c,0,0,r*1.32,color,.76+.1*pulse);c.restore();
-    c.beginPath();c.ellipse(0,0,r,h,0,0,tau);
+    c.beginPath();c.ellipse(0,0,r,h,0,Math.PI,tau);
     c.lineWidth=7;c.strokeStyle=color+'65';c.stroke();
     c.lineWidth=2.6;c.strokeStyle=light;c.stroke();
-    if(rank>=2){
-      c.beginPath();c.ellipse(0,0,r-14,h-6,0,0,tau);c.lineWidth=2;c.stroke();
-      for(let i=0;i<12;i++){
-        const a=i*tau/12+t*.26;
-        gem(c,(r-7)*Math.cos(a),(h-3)*Math.sin(a),i%3?2:4,light);
-      }
-    }
-    const size=.56+.115*rank;
+    const size=.76+.06*rank+.09*power;
     const ink=c.createLinearGradient(34,-8,85,-156);
     ink.addColorStop(0,color+'2c');ink.addColorStop(.52,color+'d5');ink.addColorStop(1,light);
     const accent=c.createLinearGradient(8,-16,85,-112);
     accent.addColorStop(0,light+'7c');accent.addColorStop(.56,'#fff9d4');accent.addColorStop(1,light);
     for(const side of [-1,1]){
-      c.save();c.scale(side,1);c.translate(51,-35-rank*4);
+      c.save();c.scale(side,1);c.translate(58-rank*2,-52-rank*3-power*17);
       c.rotate(pulse*.037);c.scale(size,size);
-      glow(c,82,-90,103,color,.47+.06*pulse);
-      c.globalAlpha*=.57+rank*.09;
+      glow(c,82,-90,103,color,.47+.06*pulse+.22*power);
+      c.globalAlpha*=Math.min(1,.77+rank*.055+.16*power);
       c.strokeStyle='#23132776';c.lineWidth=6;c.stroke(shape);
       c.fillStyle=ink;c.fill(shape);c.strokeStyle=light;c.lineWidth=2.6;c.stroke(shape);
       c.fillStyle=accent;c.fill(inlay);
-      if(rank>=3){
-        const v=((t*.64)%1)*310-60;
+      if(rank>=3||enhance>=6){
+        const v=((t*(.64+.21*power))%1)*310-60;
         const band=c.createLinearGradient(0,31-v,21,-31-v);
         band.addColorStop(0,'#fff8bd00');band.addColorStop(.54,'#fffbdcae');band.addColorStop(1,'#fff8bd00');
         c.globalCompositeOperation='lighter';c.fillStyle=band;c.fill(shape);c.strokeStyle=band;c.lineWidth=5;c.stroke(shape);
@@ -112,7 +149,7 @@ window.DaylessGearFX=(()=>{
       c.restore();
     }
     c.globalCompositeOperation='lighter';
-    for(let i=0;i<5+rank*3;i++){
+    for(let i=0;i<5+rank*3+Math.floor(enhance/3);i++){
       const f=(t*.34+i*.618)%1,angle=t*.83+i*2.4;
       const x=Math.cos(angle)*(r+9*Math.sin(i)),y=-8-f*(108+rank*27)+Math.sin(angle)*12;
       const radius=(4+rank)*Math.sin(f*Math.PI);
@@ -121,13 +158,10 @@ window.DaylessGearFX=(()=>{
       }else gem(c,x,y,radius,i%2?light:color,id!=='crystal'&&id!=='rift');
       if(i%3===0)glow(c,x,y,14+radius,color,.52);
     }
-    if(rank>=3)for(const side of [-1,1]){
-      c.save();c.scale(side,side);streak(c,0,r,h,t*2.1,1.3,color,light);c.restore();
-      if(rank===4){
-        const phase=(t*.48)%1;
-        c.save();c.scale(side,1);c.globalAlpha*=Math.sin(phase*Math.PI);
-        streak(c,-124,170,150,1.28-2.78*phase,-1.05,color,light);c.restore();
-      }
+    if(rank===4||enhance>=12)for(const side of [-1,1]){
+      const phase=(t*.48)%1;
+      c.save();c.scale(side,1);c.globalAlpha*=Math.sin(phase*Math.PI);
+      streak(c,-124,r+12,150+power*23,1.28-2.78*phase,-1.05,color,light);c.restore();
     }
   }
   return {weapon,suit};
