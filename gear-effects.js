@@ -16,51 +16,22 @@ window.DaylessGearFX=(()=>{
     c.fillStyle=color;c.fill();c.restore();
   }
   const qualities=['#ffeac3','#64fcad','#57bcff','#c277ff','#ffc341'];
-  // Use the weapon's local transform, including the flipped bow and root blade.
-  function weapon(c,job,shape,rank,t){
-    const [x,y,tx,ty,ex,ey]=shape;
-    const color=qualities[rank]||qualities[0],pulse=.5+.5*Math.sin(t*4);
-    c.shadowBlur=0;c.globalCompositeOperation='lighter';
-    for(let i=0;i<(job===2?2:1);i++){
-      const dx=(i?ex:tx)-x,dy=(i?ey:ty)-y,len=Math.hypot(dx,dy);
-      c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
-      const head=job===2?len*.69:job===1?len-33:len-7;
-      const phase=(t*.68+.36*i)%1;
-      const arc=job===2?(i?1:-1)*14:0;
-      if(job===2)c.rotate(Math.atan2(arc,head));
-      if(rank>0){
-        glow(c,head,0,20+rank*5+pulse*5,color,.54+rank*.055);
-        const edge=c.createLinearGradient(18,0,len,0);
-        edge.addColorStop(0,color+'00');edge.addColorStop(.68,color+'bd');edge.addColorStop(1,'#fff9ce');
-        c.beginPath();c.moveTo(18,0);c.quadraticCurveTo(head*.62,arc*.48,head,0);
-        c.strokeStyle=edge;c.lineWidth=3.5+rank*1.65;c.globalAlpha*=.58;c.stroke();
-        c.lineWidth=2.2;c.strokeStyle='#fff4ce';c.stroke();
-      }
-      // Silver glint, then green pulse, blue shards, twin violet streamers, solar sparks.
-      const along=24+(head-24)*phase;
-      gem(c,along,phase*(1-phase)*arc,(8+rank*1.6)*Math.sin(phase*Math.PI),'#fff8cf',true);
-      if(rank>=2){
-        for(let j=0;j<rank;j++){
-          const f=(t*.8+j/rank)%1;
-          gem(c,head-22+33*f,Math.sin(t*3+j*4)*17,(2+rank)*Math.sin(f*Math.PI),color,rank>2);
-        }
-      }
-      if(rank>=3){
-        for(const side of [-1,1]){
-          const a=side*(15+6*Math.sin(5*t+side));
-          c.fillStyle=color;c.beginPath();c.moveTo(22,side*4);
-          c.bezierCurveTo(head*.64,a+arc*.28,head-14,a*1.6,head+13,0);
-          c.quadraticCurveTo(head-6,a*2.5+arc*.28,22,side*4);c.fill();
-        }
-        gem(c,head,0,9+5*pulse,'#fff8cb',true);
-      }
-      if(rank===4){
-        c.translate(head,0);if(job===2)c.scale(.72,.72);c.rotate(t*1.4);c.strokeStyle='#ffe797';c.lineWidth=2.5;
-        c.beginPath();c.rect(-13,-13,26,26);c.stroke();
-        for(let j=0;j<4;j++){gem(c,25,0,6,'#ffae37',true);c.rotate(tau/4);}
-      }
-      c.restore();
+  // Stamp a narrow rim from the actual weapon alpha, then diffuse its light outwards.
+  // No pixel reads: this works for local files as well as the deployed game.
+  function weapon(mask,rank){
+    const light=document.createElement('canvas'),w=mask.width;
+    light.width=light.height=w;
+    const c=light.getContext('2d'),color=qualities[rank]||qualities[0],radius=1.4+.54*rank;
+    for(let i=0;i<8;i++)c.drawImage(mask,radius*Math.cos(tau*i/8),radius*Math.sin(tau*i/8));
+    c.globalCompositeOperation='source-in';
+    c.fillStyle=color;c.fillRect(0,0,w,w);
+    c.globalCompositeOperation='destination-over';
+    c.shadowColor=color;
+    for(const blur of [5+2*rank,10+5*rank]){
+      c.shadowBlur=blur;c.drawImage(mask,0,0);
     }
+    c.shadowBlur=0;c.globalCompositeOperation='destination-out';c.drawImage(mask,0,0);
+    return light;
   }
 
   // One side of each set's crest, in local coordinates above the sole.

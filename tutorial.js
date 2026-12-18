@@ -72,8 +72,7 @@
     if (line) {
       const step = line.dataset.step, key = line.dataset.task + step;
       if (once(key)) {
-        const hints = {accept:'点击接取本章无限任务，自动前往目标', enter:'无限图已解锁，点这里查看整章地图', live:'击败普通怪，每30只出精英，每100只出首领'};
-        return [line, hints[step] || '点击任务自动前往，按进度切换目标', key];
+        return [line, step === 'accept' ? '点击接取本章无限任务，自动前往目标' : '点击任务自动前往，按进度切换目标', key];
       }
       if (state.run?.endless || !action) return;
     }

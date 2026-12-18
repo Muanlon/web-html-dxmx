@@ -731,6 +731,12 @@
           if(chest){state.run.rolls++;delete state.exploration[chest.id].chestRoll;}
         }
       }
+      if(same&&endless){
+        // Snap pre-v247 saves to the new intervals without skipping a pending wave at a boundary.
+        const run=state.run;
+        run.eliteDue=Math.ceil(run.eliteDue/ELITE_INTERVAL)*ELITE_INTERVAL;
+        run.bossDue=Math.ceil(run.bossDue/BOSS_INTERVAL)*BOSS_INTERVAL;
+      }
       state.run.fromCards=cardBuild(state.run);
       Object.assign(state.run,{zone,map:mapId,endless,chapter:field?fieldMapById(mapId).chapter:state.activeBossChapter,rank:huntRank});
       for(const card of state.run.queue)card.age=1;
@@ -1263,10 +1269,12 @@
   if(window.ResizeObserver)new ResizeObserver(updateTaskScroll).observe(taskList);
   function renderTrackedTasks(){
     const list=taskList,closed=state.tasksCollapsed;
+    const rows=closed&&!inEndless()?'':trackedRows().join('');
+    $('#taskTracker').style.display=inEndless()&&!rows?'none':'';
     list.hidden=closed;
     $('#taskToggle').setAttribute('aria-expanded',String(!closed));
     if(closed)return;
-    const html=trackedRows().join('')||'<div class="pending">在任务中选择追踪</div>';
+    const html=rows||'<div class="pending">在任务中选择追踪</div>';
     if(html!==taskMarkup){
       const previous=list.firstElementChild?.dataset.task;
       list.innerHTML=html;taskMarkup=html;
@@ -1421,10 +1429,24 @@
     $('[data-action="attack"] kbd').textContent=keyName(state.keyBindings.attack);$$('[data-action="attack"]').forEach(button=>button.title='攻击时优先释放就绪技能 · 长按连续攻击');$('[data-action="dash"] kbd').textContent=keyName(state.keyBindings.dodge);
     $$('.item-dock [data-quick-slot]').forEach((button,index)=>{const id=state.quickItems[index],item=quickItemData[id],count=quickItemCount(id);button.dataset.item=id||'';button.classList.toggle('empty',!item||count<=0);button.querySelector('kbd').textContent=keyName(state.keyBindings[`item${index+1}`]);button.querySelector('i').textContent=item?.glyph||'＋';button.querySelector('b').textContent=item?.name||`道具 ${index+1}`;button.querySelector('em').textContent=count;button.title=item?`${item.name} · ${item.desc} · 剩余 ${count}`:`道具格 ${index+1} · 请在背包中绑定`;});
     const autoBtn=$('#autoBtn'),endless=inEndless();
+    $('#killProgress').hidden=!endless;
+    if(endless){
+      renderKillMeter('elite',ELITE_INTERVAL);
+      renderKillMeter('boss',BOSS_INTERVAL);
+    }
     autoBtn.classList.toggle('active',state.auto);
     autoBtn.textContent=!state.auto?'挂机':endless?'无限中':state.autoMode==='progress'?'刷图中':'挂机中';
     autoBtn.title=endless?(state.auto?'停止挂机，保留无限模式技能':'继续无限挂机 · 收集材料与装备'):state.auto?(state.autoMode==='progress'?'清图后自动推进 · 点击停止':'当前图清怪 · 点击切换自动推进'):'点击自动清怪 · 在任务页查看无限模式';
     gameWrap.classList.toggle('auto-active',state.auto);
+  }
+  function renderKillMeter(type,limit){
+    const run=state.run,remaining=run[type+'Due']-run.defeated;
+    const count=clamp(limit-remaining,0,limit),meter=$('#'+type+'Meter');
+    const label=$('#'+type+'Kills'),text=count+'/'+limit;
+    if(label.textContent===text)return;
+    label.textContent=text;
+    meter.style.setProperty('--fill',100*count/limit+'%');
+    meter.classList.toggle('ready',remaining<=0);
   }
   function renderBuffs(){
     const duration=id=>Math.ceil(id==='defense'?Math.max(player.buffs.defense,player.buffs.talentGuard):player.buffs[id]);
@@ -1437,8 +1459,17 @@
       const label=`${runSkillName(slot)} Lv.${level} · ${cost} MP · ${cd?'冷却 '+cd+' 秒':status==='no-mana'?'魔力不足':'就绪'}`;
       return `<span data-skill="${id}" class="${status}${evo?' evolved':''}" title="${label}" aria-label="${label}"><i></i><em>${text}</em></span>`;
     }).join('');
-    const signature=skills+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
-    $('#buffHud').innerHTML=skills+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒"><i>${glyph}</i><em>${duration(id)}</em></span>`).join('');
+    const attack=runBoost('attack'),passive=runBoost('passive');
+    const boosts=[
+      [comboCount>=10,'haste',comboBonuses[10],'5%'],
+      [comboCount>=20,'recharge',comboBonuses[20],'15%'],
+      [comboCount>=30,'critical',comboBonuses[30],'8%'],
+      [comboBurst>0,'burst',comboBonuses[75],Math.ceil(comboBurst)+'s'],
+      [attack,'blade','锋刃淬炼 · 普攻伤害 +'+8*attack+'%',8*attack+'%'],
+      [passive,'echo','余韵 · 被动持续 +'+passive+' 秒','+'+passive+'s']
+    ].filter(([active])=>active).map(([,id,label,value])=>`<span data-buff="${id}" title="${label}" aria-label="${label}"><i></i><em>${value}</em></span>`).join('');
+    const signature=skills+boosts+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
+    $('#buffHud').innerHTML=skills+boosts+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒"><i>${glyph}</i><em>${duration(id)}</em></span>`).join('');
   }
   function eliteTimerText(){
     const line=channelState(),bounty=line.bounty;let text=bounty?.status==='available'?'精英已出现 · 接取并传送':'精英线索：当前无悬赏';if(bounty?.status==='active'){const left=Math.max(0,line.eliteExpiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);text=`目标：${bounty.location||'位置确认中'} · ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
@@ -1471,10 +1502,11 @@
     [['斩断电弧','hunt',12,1],['巡视雷脉','patrol',8],['引雷矿石','iron',48]],
     [['星核采样','spore',50],['校准星轨','patrol',10],['终域决战','hunt',18,2]]
   ];
-  const endlessUnlocked=map=>{
-    const id=chapterDefs[map.chapter].id;
-    return state.bossCleared.includes(id)&&state.endlessQuests[id]?.step===infinityLines[map.chapter].length;
+  const chapterEndlessReady=i=>{
+    const id=chapterDefs[i].id;
+    return state.bossCleared.includes(id)&&state.endlessQuests[id]?.step===infinityLines[i].length;
   };
+  const endlessUnlocked=map=>chapterEndlessReady(map.chapter);
   function infinityObjective(i){
     const def=chapterDefs[i],q=state.endlessQuests[def.id],maps=chapterMaps(i);
     const [title,type,goal,sub]=infinityLines[i][q?.step||0];
@@ -1486,7 +1518,8 @@
     return {title,type,goal,map,count,where,target,match:e=>regularMob(e)&&(!hunt||e.profileId===map.primary.id)};
   }
   function announceInfinity(i,text,sub){
-    state.tasksCollapsed=false;state.tutorial??={};
+    if(!chapterEndlessReady(i))state.tasksCollapsed=false;
+    state.tutorial??={};
     combatBanner={text,sub,time:4};
     addChatMessage('system',chapterDefs[i].name+' · '+text+' · '+sub,'xp');
   }
@@ -1513,14 +1546,7 @@
       const text=!map?'先完成上一章':!req.main?'跟随主线，接取首领任务':req.ready?'挑战'+def.boss:'前往'+map.name;
       return {title:'主线·'+name,progress:req.visited+'/'+maps.length,text,action:!req.main?'查看主线':req.ready?'挑战首领':'前往探索',map};
     }
-    if(inEndless()&&combatChapter()===i){
-      const eta=type=>{
-        const left=state.run[type+'Due']-state.run.defeated;
-        return left>0?'还差'+left+'只':enemies.some(e=>!e.dead&&e.type===type)?'已出现':'待出场';
-      };
-      return {title:'无限·'+name,progress:'击败 '+state.run.defeated,text:'精英'+eta('elite')+' · 首领'+eta('boss'),action:'切换普通图'};
-    }
-    if(endlessUnlocked(maps[0]))return {title:'无限·'+name,progress:'已解锁',text:'点击整章地图传送 · 持续刷怪掉卡',action:'打开无限图'};
+    if(chapterEndlessReady(i))return {title:'无限·'+name,progress:'已完成',text:'本章无限地图已解锁',action:inEndless()&&combatChapter()===i?'切换普通图':'打开无限图'};
     const obj=infinityObjective(i);
     return {title:'无限·'+name+' '+(q?q.step+1:1)+'/3',progress:q?obj.count+'/'+obj.goal:'接取',text:obj.where+' · '+obj.target+(q?'':' ×'+obj.goal),action:q?'前往目标':'接取并前往',obj};
   }
@@ -1544,12 +1570,12 @@
   function addChapterGuides(add){
     const current=combatChapter();
     for(const i of new Set([current,...chapterDefs.keys()])){
-      const def=chapterDefs[i],q=state.endlessQuests[def.id],here=inEndless()&&i===current;
+      const def=chapterDefs[i],q=state.endlessQuests[def.id];
       if(!state.bossCleared.includes(def.id)){
         if(!i||!state.unlockedFieldMaps.includes(chapterMaps(i)[0].id))continue;
-      }else if(q?.entered&&!here)continue;
+      }else if(chapterEndlessReady(i))continue;
       const g=chapterGuide(i);
-      const hint=here?'live':g.obj?(q?'step'+q.step:'accept'):q?'enter':'story';
+      const hint=g.obj?(q?'step'+q.step:'accept'):'story';
       add('',g.title,'active',g.progress,'› '+g.text,'boss','infinity:'+i,hint);
     }
   }
@@ -2043,7 +2069,7 @@
     }
     if(guardTrial)drawGuardTrial();
   }
-  const ELITE_INTERVAL=30,BOSS_INTERVAL=100;
+  const ELITE_INTERVAL=300,BOSS_INTERVAL=1000;
   let monsterCycle=[];
   function nextChapterMonster(){
     if(!monsterCycle.length){
@@ -5417,9 +5443,9 @@
   }
   function infinityPanel(i){
     const def=chapterDefs[i],q=state.endlessQuests[def.id],cleared=state.bossCleared.includes(def.id);
-    const g=chapterGuide(i),ready=endlessUnlocked(chapterMaps(i)[0]);
+    const g=chapterGuide(i),ready=chapterEndlessReady(i);
     let hint='逐关推进，击败'+def.boss+'后接取无限任务';
-    if(ready)hint='普攻起步，拾取技能卡 · 每击败 '+ELITE_INTERVAL+' 只普通怪出现精英，每 '+BOSS_INTERVAL+' 只出现章节首领';
+    if(ready)hint='在章节地图切换普通探索与无限模式';
     else if(g.obj){
       if(g.obj.type==='patrol')hint=def.subs.map((name,j)=>name+' '+(q?.counts[j]||0)+'/'+g.obj.goal).join('　');
       else hint=g.obj.type==='hunt'?'指定地点 · '+g.obj.map.name:'仅统计本步新获得的材料，不消耗库存';
@@ -5551,7 +5577,6 @@
       const start=!inEndless()||combatChapter()!==map.chapter;
       collectPendingDrops();state.auto=false;syncAutoReport();
       $('#panel').close();clearControls();state.auto=start;state.autoMode='map';
-      if(start){state.endlessQuests[chapterDefs[map.chapter].id].entered=true;state.tasksCollapsed=false;}
       enterZone('forest',110,false,start?chapterMaps(map.chapter)[0].id:id,start);
       notify(start?'无限挂机已开启 · 全章怪物循环出现':'已结束无限模式 · 返回普通探索');
       return true;
@@ -5956,7 +5981,7 @@
     enterZone('camp',560);
     followMainQuest();refreshQuests();
     if(state.continuation)notify('任务 · 可继续上次出征');
-    if(state.bossCleared.some(id=>!state.endlessQuests[id]?.entered)){
+    if(chapterDefs.some(({id},i)=>state.bossCleared.includes(id)&&!chapterEndlessReady(i))){
       state.tutorial??={};
       state.tasksCollapsed=false;renderTrackedTasks();
     }

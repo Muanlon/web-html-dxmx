@@ -20,7 +20,7 @@
   <link rel="preload" as="image" href="assets/cave-stone-inactive-v3.paper.webp">
   <link rel="preload" as="image" href="assets/cave-stone-active-v3.paper.webp">
   <link rel="stylesheet" href="base.css?v=52">
-  <link rel="stylesheet" href="style.css?v=134">
+  <link rel="stylesheet" href="style.css?v=135">
   <link rel="stylesheet" href="gear.css?v=4">
   <link rel="stylesheet" href="explore.css?v=2">
   <link rel="stylesheet" href="journey.css?v=11">
@@ -103,6 +103,10 @@
 
       <aside id="bountyOffer" aria-label="精英悬赏" aria-live="polite" hidden></aside>
       <section id="chatWindow" class="chat-window compact" aria-label="聊天窗口">
+        <div id="killProgress" role="group" aria-label="无限模式 · 普通怪击杀进度" hidden>
+          <span id="eliteMeter"><i data-quest-icon="elite" aria-hidden="true"></i>精英<b id="eliteKills"></b></span>
+          <span id="bossMeter"><i data-quest-icon="boss" aria-hidden="true"></i>首领<b id="bossKills"></b></span>
+        </div>
         <header><button id="chatToggle" type="button" aria-label="恢复完整聊天高度">+</button></header>
         <nav class="chat-tabs" aria-label="聊天频道">
           <button type="button" class="active" data-chat-channel="all">综合</button>
@@ -222,13 +226,13 @@
   <script src="audio.js?v=47"></script>
   <script src="atlas.js?v=6"></script>
   <script src="prologue.js?v=2"></script>
-  <script src="tutorial.js?v=6"></script>
+  <script src="tutorial.js?v=7"></script>
   <script src="skills.js?v=1"></script>
   <script src="boots.js?v=2"></script>
   <script src="armor.js?v=1"></script>
   <script src="helm.js?v=1"></script>
-  <script src="gear-effects.js?v=2"></script>
-  <script src="weapons.js?v=2"></script>
-  <script src="game.js?v=246"></script>
+  <script src="gear-effects.js?v=3"></script>
+  <script src="weapons.js?v=3"></script>
+  <script src="game.js?v=247"></script>
 </body>
 </html>
