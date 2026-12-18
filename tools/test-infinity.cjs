@@ -1,5 +1,6 @@
 module.exports=({run,assert,querySelector})=>{
-  const tracker=querySelector('#trackedTasks');
+  const tracker=querySelector('#trackedTasks'),meters=querySelector('#killProgress');
+  const progress=()=>['elite','boss'].map(type=>querySelector('#'+type+'Kills').textContent).join(' ');
   for(let i=0;i<5;i++){
     const follow=()=>tracker.onclick({target:{closest:()=>({dataset:{task:'infinity:'+i}})}});
     const teleport=()=>run("handleJourneyAction({dataset:{endless:chapterMaps(testChapter)[0].id}})");
@@ -34,14 +35,32 @@ module.exports=({run,assert,querySelector})=>{
     }
     assert(run("chapterMaps(testChapter).every(endlessUnlocked)&&campTravelPanel().includes('data-atlas-toggle')"),'unlock chapter '+i);
     assert(run("!campTravelPanel(anchor,true).includes('data-piece=')&&campTravelPanel(anchor,true).includes('data-endless=')"));
+    const chapterTask=new RegExp('data-task="infinity:'+i+'"');
+    assert.doesNotMatch(tracker.innerHTML,chapterTask);
+    assert(meters.hidden);
     run("globalThis.beforeLine=JSON.stringify([state.recovery,state.fieldKills,state.mapActivities,state.bossCleared,state.exploration,channelState().bounty])");
     teleport();
     assert(run("inEndless()&&state.auto&&!explorationSites.length&&maps.forest.name.includes('无限')"));
     assert(run(`chapterMaps(testChapter).flatMap(m=>[m.primary,m.secondary]).every(p=>enemies.some(e=>e.profileId===p.id))`),'entire chapter pool');
+    assert.doesNotMatch(tracker.innerHTML,chapterTask);
+    assert(!meters.hidden);
+    assert.equal(progress(),'0/300 0/1000');
     if(i===0){
+      run("Object.assign(state.run,{defeated:2999,eliteDue:3000,bossDue:3000});damageEnemy(enemies[0],1e9)");
+      assert.equal(progress(),'300/300 1000/1000');
+      assert(run("enemies.some(e=>e.type==='boss')&&!enemies.some(e=>e.type==='elite')"));
+      run("damageEnemy(enemies.find(e=>e.type==='boss'),1e9)");
+      assert.equal(progress(),'300/300 0/1000');
+      run("damageEnemy(enemies.find(e=>e.type==='elite'),1e9)");
+      assert.equal(progress(),'0/300 0/1000');
+      run("Object.assign(state.run,{defeated:87,eliteDue:90,bossDue:100,attack:2,passive:3});beginInCamp();resumeRun()");
+      assert.equal(progress(),'87/300 87/1000');
+      assert.match(querySelector('#buffHud').innerHTML,/锋刃淬炼 · 普攻伤害 \+16%.*余韵 · 被动持续 \+3 秒/);
+      run("enterZone('camp')");
+      teleport();
       const waves=run(`(()=>{
         const result=[],profiles=new Set();
-        for(let n=1;n<=200;n++){
+        for(let n=1;n<=2000;n++){
           const mob=enemies.find(e=>!e.dead&&regularMob(e));
           damageEnemy(mob,1e9);respawns.pop();spawnReinforcement();
           profiles.add(enemies.at(-1).profileId);
@@ -51,26 +70,31 @@ module.exports=({run,assert,querySelector})=>{
             damageEnemy(threat,1e9);
           }
           enemies=enemies.filter(e=>!e.dead);
-          if(n===97){
+          if(n===997){
             state=JSON.parse(JSON.stringify(state));beginInCamp();resumeRun();
           }
         }
         return profiles.size+' '+result.join();
       })()`);
-      assert.equal(waves,'9 30elite,60elite,90elite,100boss,120elite,150elite,180elite,200boss');
+      assert.equal(waves,'9 300elite,600elite,900elite,1000boss,1200elite,1500elite,1800elite,2000boss');
       run("enterZone('camp')");
       teleport();
     }
-    run("state.run.defeated=29;damageEnemy(enemies[0],1e9);globalThis.eliteWave=enemies.find(e=>e.type==='elite')");
+    run("state.run.defeated=299;damageEnemy(enemies[0],1e9);globalThis.eliteWave=enemies.find(e=>e.type==='elite')");
     assert(run("eliteWave&&selectAutoTarget()===eliteWave&&respawns.length===1"));
-    run("state.run.defeated=99;state.run.eliteDue=90;damageEnemy(enemies[1],1e9)");
+    assert.equal(progress(),'300/300 300/1000');
+    run("state.run.defeated=999;state.run.eliteDue=900;damageEnemy(enemies[1],1e9)");
     assert(!run("enemies.some(e=>e.type==='boss')"),'do not overlap the two warning bars');
+    assert.equal(progress(),'300/300 1000/1000');
     run("damageEnemy(eliteWave,1e9);globalThis.bossWave=enemies.find(e=>e.type==='boss')");
     assert(run("bossWave.displayName===chapterDefs[testChapter].boss&&enemies.filter(e=>regularMob(e)&&!e.dead).length>=28"));
     run("damageEnemy(bossWave,1e9)");
-    assert(run("inEndless()&&state.run.bossDue===200&&state.run.eliteDue===120&&state.run.queue.length>0"));
+    assert(run("inEndless()&&state.run.bossDue===2000&&state.run.eliteDue===1200&&state.run.queue.length>0"));
     assert(run("beforeLine===JSON.stringify([state.recovery,state.fieldKills,state.mapActivities,state.bossCleared,state.exploration,channelState().bounty])"),'no field or bounty rewards from infinite waves');
+    assert.equal(progress(),'100/300 0/1000');
+    assert.doesNotMatch(tracker.innerHTML,chapterTask);
     run("selectFieldMap(anchor.id)");
+    assert(meters.hidden);
     assert(run("!inEndless()&&!state.auto&&!respawns.length&&runSlots().length===2"));
   }
   run("state=fresh();enterZone('camp')");

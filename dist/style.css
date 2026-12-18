@@ -231,6 +231,25 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
   width:var(--chat-width);height:132px
 }
 .chat-window.compact{height:clamp(26px,calc(40px * var(--ui-scale)),38px)}
+.chat-window:has(#killProgress:not([hidden])){overflow:visible}
+#killProgress:not([hidden]){
+  position:absolute;bottom:calc(100% + 5px);inset-inline:-1px;display:grid;grid-template-columns:1fr 1.12fr;
+  gap:4px;pointer-events:none;font-size:clamp(10px,1.6cqh,12px);font-weight:750;font-variant-numeric:tabular-nums
+}
+#killProgress span{
+  --tint:#ffc165;position:relative;display:flex;align-items:center;justify-content:center;gap:4px;
+  height:clamp(21px,3.6cqh,26px);padding:0 3px 2px;white-space:nowrap;overflow:hidden;
+  background:#201612df;border:1px solid #be8f5266;border-radius:6px;color:var(--tint)
+}
+#killProgress #bossMeter{--tint:#ff9381}
+#killProgress i{--size:clamp(14px,2.2cqh,17px)}
+#killProgress b{color:#fff3d9}
+#killProgress span:after{
+  content:"";position:absolute;inset:auto 0 0;height:3px;
+  background:linear-gradient(to right,var(--tint) var(--fill),#f6dab428 var(--fill))
+}
+#killProgress .ready{border-color:var(--tint);box-shadow:inset 0 0 9px #ffa14c55}
+@container (max-width:640px){#killProgress i{display:none}}
 .chat-window.compact .chat-tabs{display:none}
 .chat-window.compact>header{top:50%;height:34px;transform:translateY(-50%)}
 .chat-window.compact>header button{width:34px;height:34px;font-size:18px;line-height:1;border-radius:6px;background:#ffcd861a}
@@ -478,6 +497,12 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
 [data-action="dash"]{--art:33.3333% 50%}
 .settings-button{--art:83.3333% 50%}
 [data-id="shop"] .visual-hero{--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:66.6667% 33.3333%}
+[data-buff="haste"]{--art:33.3333% 50%}
+[data-buff="recharge"]{--art:16.6667% 50%}
+[data-buff="critical"]{--art:83.3333% 33.3333%}
+[data-buff="burst"]{--art:100% var(--weapon-y)}
+[data-buff="blade"]{--art:0% var(--weapon-y)}
+[data-buff="echo"]{--art:16.6667% 16.6667%}
 [data-buff="shield"]{--art:0% 100%}
 .buff-hud [data-buff="shield"] em{color:#bcffdf}
 [data-item="potion"],.shop-card:has([data-buy="potion"]),.warehouse-stacks article:has([data-storage-stack="potion"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:0% 0%}

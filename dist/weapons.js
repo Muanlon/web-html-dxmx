@@ -70,13 +70,15 @@ window.DaylessWeapons=(()=>{
   };
   const pad=48,cell=362,jobs={sword:0,staff:1,bow:2};
   const slots=['weapon','offhand','helmet','charm','armor','boots'];
-  let cachedKey,frames=[];
+  let cachedKey,weaponAtlas,frames=[],lights=[];
+  const mask=document.createElement('canvas');
+  mask.width=mask.height=320;
   function polygon(c,points){
     c.beginPath();c.moveTo(points[0],points[1]);
     for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
     c.closePath();
   }
-  function drawWeapon(c,atlas,job,shape,pose,rank,t){
+  function drawWeapon(c,atlas,job,shape,pose){
     const [gx,gy,tx,ty,ex,ey,ax,ay,bx,by,weight]=shape;
     const [x,y]=pose.grip,dx=pose.tip[0]-x,dy=pose.tip[1]-y;
     const flip=job===2?-1:1;
@@ -89,10 +91,6 @@ window.DaylessWeapons=(()=>{
     }
     c.save();
     c.translate(x,y);c.rotate(angle);c.scale(flip*scale,scale);c.translate(-gx,-gy);
-    if(!atlas){
-      window.DaylessGearFX.weapon(c,job,shape,rank,t);
-      c.restore();return;
-    }
     if(job===2)c.globalCompositeOperation='destination-over';
     if(pose.string){
       // Draw the stretched string through the pulling hand, below the arrow.
@@ -165,7 +163,7 @@ window.DaylessWeapons=(()=>{
   // The visible hero, afterimages and occlusion share one outfit cache.
   function frame(sheet,weapon,index,equipment,getAtlas){
     const key=weapon+slots.map(slot=>'|'+(equipment[slot]?.setId||'')).join('');
-    if(cachedKey!==key){cachedKey=key;frames=[];}
+    if(cachedKey!==key){cachedKey=key;frames=[];lights=[];}
     if(frames[index])return frames[index];
     const atlases={};
     for(const slot of slots){
@@ -195,16 +193,35 @@ window.DaylessWeapons=(()=>{
     if(atlases.armor)window.drawDaylessArmor(c,weapon,index,equipment.armor,atlases.armor);
     if(atlases.helmet)window.drawDaylessHelm(c,weapon,index,equipment.helmet,atlases.helmet);
     accessories(c,weapon,index,atlases.offhand,atlases.charm);
-    if(atlases.weapon)drawWeapon(c,atlases.weapon,job,anchors[equipment.weapon.setId][job],pose);
+    weaponAtlas=atlases.weapon;
+    if(weaponAtlas)drawWeapon(c,weaponAtlas,job,anchors[equipment.weapon.setId][job],pose);
     if(weapon!=='bow'&&atlases.weapon)pose.hand.forEach(restore);
     if(weapon==='bow'&&pose.string)restore(pose.hand[0]);
     frames[index]=sprite;
     return sprite;
   }
   function shine(c,weapon,index,set,rank,t){
-    if(!anchors[set])return;
-    const job=jobs[weapon];
-    drawWeapon(c,null,job,anchors[set][job],poses[weapon][index],rank,t);
+    if(!weaponAtlas||!anchors[set])return;
+    const job=jobs[weapon],pose=poses[weapon][index];
+    const x=pose.grip[0]-mask.width/2,y=pose.grip[1]-mask.height/2;
+    // Mirror the sprite's exact transform and drawn bowstring. Cache only the
+    // current outfit's poses; its glows stay out of shadows and occlusion masks.
+    if(lights[index]?.rank!==rank){
+      const m=mask.getContext('2d');
+      m.setTransform(1,0,0,1,-x,-y);m.clearRect(x,y,mask.width,mask.height);
+      drawWeapon(m,weaponAtlas,job,anchors[set][job],pose);
+      const light=window.DaylessGearFX.weapon(mask,rank),g=light.getContext('2d');
+      g.globalCompositeOperation='destination-out';
+      if(weapon==='bow')g.drawImage(frames[index],-x-pad,-y-pad);
+      else{
+        g.translate(-x,-y);
+        for(const hand of pose.hand){polygon(g,hand);g.fill();}
+      }
+      lights[index]={light,rank};
+    }
+    c.save();c.shadowBlur=0;c.globalCompositeOperation='screen';
+    c.globalAlpha*=(.54+.092*rank)*(.92+.08*Math.sin(4*t));
+    c.drawImage(lights[index].light,x,y);c.restore();
   }
   return {frame,pad,drawBase,shine};
 })();

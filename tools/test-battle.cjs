@@ -62,6 +62,7 @@ module.exports=({run,advance,assert})=>{
   reach(20);run('player.skillCd[0]=2;update(.1)');
   assert.ok(run('Math.abs(player.skillCd[0]-1.885)<1e-6'));
   reach(30);assert.ok(Math.abs(run('criticalChance()')-crit-.08)<1e-6);
+  assert.match(run("renderBuffs();$('#buffHud').innerHTML"),/攻速 \+5%.*技能恢复 \+15%.*暴击 \+8%/);
   const power=run("attackPower()");
   reach(50);assert.equal(run("player.buffs.swordFury"),6);
   assert.equal(run("attackPower()"),Math.round(power*1.25));run('testContact(enemies[0])');
