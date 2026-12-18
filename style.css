@@ -131,7 +131,7 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 .character-player-name span{color:#f7c76e;font-size:13px}
 .inventory-character-stage{position:relative;isolation:isolate;flex:1;container-type:size;display:grid;grid-template-columns:auto auto;grid-template-rows:repeat(3,1fr);justify-content:space-between;align-items:center;padding:6px 10px;overflow:hidden;border:1px solid var(--rim);border-radius:7px;background:radial-gradient(ellipse at 50% 54%,#52726055,#1c1515db 79%),url('assets/camp-background-underground-ink-v4.fine.webp') center/cover}
 .inventory-character-stage:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 31% 5% at 50% calc(50% + min(40cqh,27cqw)),#160e0eca,transparent),radial-gradient(ellipse at center,#edd49436,transparent 62%)}
-.inventory-character-art{position:absolute;z-index:-1;left:50%;top:50%;width:min(96cqh,66cqw);aspect-ratio:1;transform:translate(-50%,-50%);background:0 0/400% 300% no-repeat;filter:drop-shadow(0 0 9px #ffdaa170) drop-shadow(0 6px 5px #241513)}
+.inventory-character-art{position:absolute;z-index:-1;left:50%;top:50%;width:min(100cqh,73cqw);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 0 9px #ffdaa170) drop-shadow(0 6px 5px #241513)}
 .character-equip-slot,.inventory-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #826545;border-radius:8px;background:linear-gradient(150deg,#49362e,#261f20);color:var(--ui-cream);padding:2px;min-width:0;gap:2px}
 .character-equip-slot{width:min(31cqh,19cqw,84px);height:min(31cqh,88px);font-size:12px}
 .character-equip-slot i{width:min(21cqh,15cqw,58px);aspect-ratio:1;display:block;flex:none}
@@ -885,7 +885,6 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .inventory-character>header .character-title,.character-player-name span,.character-summary{font-size:11px}
   .inventory-character>header button{padding:3px}
   .inventory-character-stage{padding:2px 6px}
-  .inventory-character-art{width:min(94cqh,66cqw)}
   .character-equip-slot{width:clamp(34px,19cqw,31cqh);font-size:10px;line-height:1;gap:0;padding:0}
   .character-equip-slot i{width:min(18cqh,13cqw,31cqh - 15px)}
   .character-summary{padding:6px}
