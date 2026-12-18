@@ -48,6 +48,7 @@ function element() {
   };
 }
 Object.assign(stage,element());
+elements.set('.inventory-character-art',Object.assign(createCanvas(420,420),element()));
 let panelClick,canvasClick;
 stage.addEventListener=(name,handler)=>{if(name==='click')canvasClick=handler;};
 querySelector('#panelBody').addEventListener=(name,handler)=>{if(name==='click')panelClick=handler;};
@@ -82,6 +83,31 @@ function render(name) {
   const file=path.join(dist,'../design-previews','dayless-'+name+(width===1920?'':'-'+width)+'.webp');
   fs.writeFileSync(file,stage.toBuffer('image/webp',92));
   console.log(name,stage.width,stage.height,run('({x:player.x,y:player.y+player.h,camera,zone:state.zone})'));
+}
+
+function checkEquipmentFrames() {
+  const {drawHeroCell,art,equipmentSets,gearSlotOrder}=run('({drawHeroCell,art,equipmentSets,gearSlotOrder})');
+  const c=makeCanvas(128,128).getContext('2d');
+  for(const [weapon,body] of Object.entries({sword:art.hero,staff:art.staffHero,bow:art.bowHero})){
+    function pixels(equipment,i){
+      c.clearRect(0,0,128,128);
+      drawHeroCell(c,{weapon,equipment},i<12?body:art.heroResponse,i,7,7,114);
+      return c.getImageData(0,0,128,128).data;
+    }
+    const bare=pixels({},0);
+    for(const set of equipmentSets){
+      const kit={};
+      for(const slot of gearSlotOrder){
+        kit[slot]={setId:set.id,quality:'rare'};
+        assert.notDeepEqual(pixels({[slot]:kit[slot]},0),bare,weapon+' '+set.id+' '+slot);
+      }
+      for(let i=0;i<16;i++){
+        const dressed=pixels(kit,i);
+        assert.notDeepEqual(dressed,pixels({},i),weapon+' '+set.id+' pose '+i);
+      }
+    }
+  }
+  console.log('Checked individual gear slots and all 336 full outfits in motion');
 }
 
 function checkEnemyFacing() {
@@ -243,9 +269,15 @@ async function main() {
   // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
   run(read('atlas.js'));
   run(read('skills.js'));
+  run(read('boots.js'));
+  run(read('armor.js'));
+  run(read('helm.js'));
+  run(read('gear-effects.js'));
+  run(read('weapons.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
   const openingState=run('JSON.stringify(state)'),openingSeed=seed;
+  checkEquipmentFrames();
   assert(run(`chapterDefs.every((_,i)=>{
     const maps=chapterMaps(i),atlas=campTravelPanel(maps[0]);
     return !atlas.includes('#undefined')&&maps.every(m=>atlas.includes('data-piece="'+m.id+'"'));
@@ -555,11 +587,13 @@ async function main() {
   const order=run(`(function(foot,jump=0){
     player.laneOffset=foot-420;player.y=foot-player.h-jump;player.onGround=!jump;
     const paint=ctx.drawImage,enemy=drawEnemy,result=[];
+    const pose=playerArtFrame();
+    const hero=window.DaylessWeapons.frame(art.hero,state.weapon,4*pose.row+pose.frame,state.equipment,gearSheet);
     drawEnemy=e=>result.push(e.name);
     ctx.drawImage=function(image,...args){
       if(image===art.decor)result.push('grass');
       if(image===art.detail)result.push('rock');
-      if(image===art.hero)result.push('hero');
+      if(image===hero)result.push('hero');
       if(image===occlusionCanvas)result.push('mask');
       return paint.call(this,image,...args);
     };

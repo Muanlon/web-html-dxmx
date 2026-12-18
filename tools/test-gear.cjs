@@ -2,6 +2,23 @@ module.exports=({run,advance,assert,querySelector})=>{
   const panel=querySelector('#panel');
   Object.assign(panel,{show(){this.open=true;},close(){this.open=false;}});
   const offer=querySelector('#quickEquip');
+  const {suitEffect,equipmentSets,gearSlotOrder,gearQualityOrder}=run('({suitEffect,equipmentSets,gearSlotOrder,gearQualityOrder})');
+  for(const set of equipmentSets){
+    const kit=Object.fromEntries(gearSlotOrder.map(slot=>[slot,{setId:set.id,quality:'legendary'}]));
+    for(const slot of gearSlotOrder){
+      const piece=kit[slot];
+      kit[slot]=null;
+      assert.equal(suitEffect(kit),null,'missing '+slot);
+      kit[slot]={setId:set.id==='core'?'trail':'core',quality:'legendary'};
+      assert.equal(suitEffect(kit),null,'mixed sets have no aura');
+      kit[slot]=piece;
+      for(const [rank,quality] of gearQualityOrder.entries()){
+        piece.quality=quality;
+        assert.equal(suitEffect(kit).rank,rank,set.id+' limited by '+slot);
+        assert.equal(suitEffect(kit).id,set.id);
+      }
+    }
+  }
   run(`state=fresh();state.weapon='staff';state.autoSalvage={common:true};
     enterZone('camp');state.equipment.armor=createGear('armor','epic','bow');
     enforceGearClass();receiveGearDrop(createGear('weapon','common','sword'));`);
@@ -29,8 +46,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   run(`state=fresh();state.weapon='sword';enterZone('camp');state.auto=true;
     const lootTest=attack=>({...createGear('weapon'),attack});
     collectDrop({kind:'gear',gear:lootTest(12),x:200,y:100,color:'#fff'});`);
-  assert(offer.onclick&&offer.innerHTML.includes('穿戴')&&run("!state.equipment.weapon&&state.gear.length===1"),'first item requires confirmation');
-  offer.onclick();
+  assert(!offer.onclick,'an empty slot never needs confirmation');
   assert(run("state.auto&&state.equipment.weapon.attack===12&&!state.gear.length"),'equip without leaving auto combat');
   run("state.auto=false;receiveGearDrop(lootTest(11));receiveGearDrop(lootTest(12))");
   assert(run("state.gear.length===2")&&!offer.onclick,'equal and worse items stored without prompts');
@@ -45,8 +61,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   advance(2);
   assert(!offer.onclick&&run("state.equipment.weapon.attack===15&&state.gear.some(g=>g.attack===18)"),'timeout keeps the drop in the bag');
   run("receiveGearDrop(createGear('helmet'))");
-  advance(211);
-  assert(!offer.onclick&&run("!state.equipment.helmet&&state.gear.some(g=>g.slot==='helmet')"),'first item timeout also keeps the slot empty');
+  assert(!offer.onclick&&run("state.equipment.helmet&&!state.gear.some(g=>g.slot==='helmet')"),'a second empty slot equips independently');
   const press=dataset=>run('handleGearAction({dataset:'+JSON.stringify(dataset)+'})');
   run("state=fresh();state.weapon='sword';openPanel('inventory');state.equipment.weapon=createGear('weapon','epic')");
   assert.equal(run("receiveGearDrop(createGear('weapon'))"),0,'auto-salvage defaults off');
@@ -58,6 +73,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   assert.equal(run("receiveGearDrop({...createGear('weapon'),locked:true})"),0);
   assert.equal(run("receiveGearDrop({...createGear('weapon','rare'),trait:'echo'})"),0);
   assert.equal(run("receiveGearDrop(createGear('armor'))"),0,'new slot upgrade protected');
+  assert(!offer.onclick&&run("state.equipment.armor.quality==='common'"),'auto wear precedes auto salvage');
   run("state.quests.armament.status='active'");
   assert.equal(run("receiveGearDrop(createGear('weapon'))"),0,'quest drop protected');
   press({gearAction:'lock',i:'0'});

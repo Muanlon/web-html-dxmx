@@ -43,7 +43,7 @@ module.exports=({run,advance,assert,querySelector,calls})=>{
     state.fieldKills.c1s1m1=4;spawnGear(enemies[0]);
     markRecovery('event');selectFieldMap('c1s1m2')`);
   assert.ok(run("state.fieldMapId==='c1s1m2'&&!('supplyTasks' in state)"));
-  assert.ok(run("!state.equipment.weapon&&state.gear.some(g=>g.slot==='weapon'&&g.quality==='rare')&&!drops.length"));
+  assert.ok(run("state.equipment.weapon?.quality==='rare'&&!state.gear.includes(state.equipment.weapon)&&!drops.length"));
   run("state.run.slots=[{id:0,level:1,evo:0},{id:1,level:1,evo:0}];enterZone('boss');spawnGear(enemies[0]);enterZone('camp');enterZone('camp')");
   assert.equal(run("state.fieldLoot"),2,'first weapon and boss loot are transferred once');
 

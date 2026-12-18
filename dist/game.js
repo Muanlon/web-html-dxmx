@@ -2152,7 +2152,7 @@
     d.picked=true;
     if(state.zone==='forest')advanceMapActivity(activeFieldMap(),'collect');
     if(d.kind==='potion'){if(state.quests.loot.status==='active')state.quests.loot.potions=(state.quests.loot.potions||0)+1;usePotion(d.potion);}
-    else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});addChatMessage('system',salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:`获得${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`,'xp');}
+    else if(d.kind==='gear'){const salvaged=receiveGearDrop(d.gear);state.fieldLoot++;recordLoot(d.gear,salvaged);collectGearCodex(d.gear);burst(d.x,d.y,d.color,5+gearQualityOrder.indexOf(d.gear.quality)*4);if(state.quests.armament.status==='active')state.quests.armament.gear=(state.quests.armament.gear||0)+1;if(state.quests.loot.status==='active')state.quests.loot.gear=(state.quests.loot.gear||0)+1;audio.sfx('level',{volume:.55});addChatMessage('system',salvaged?`自动分解 · ${d.gear.name} · 暗铁 +${salvaged}`:`${state.equipment[d.gear.slot]===d.gear?'自动穿戴':'获得'}${gearQualities[d.gear.quality].name}装备 · ${d.gear.name}`,'xp');}
     else if(d.kind==='mushroomCap'){state.inventory.mushroomCap++;trackYield('cap');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#d9a76f',7);notify('获得锻造材料 · 蘑菇盖');addChatMessage('system','材料掉落 · 蘑菇盖','xp');}
     else if(d.kind==='venom'){state.inventory.venom++;trackYield('venom');audio.sfx('coin',{volume:.55});burst(d.x,d.y,'#8fdb50',8);notify('获得锻造材料 · 毒液');addChatMessage('system','材料掉落 · 毒液','xp');}
     else{state.gold+=d.value;trackYield('gold',d.value);if(state.quests.loot.status==='active')state.quests.loot.gold=(state.quests.loot.gold||0)+d.value;audio.sfx('coin',{volume:.65});burst(d.x,d.y,'#ffd55d',5);}
@@ -4233,7 +4233,43 @@
     const t=player.leapTime/.38;
     return 4*28*t*(1-t);
   }
-  function drawHeroFrame(c,heroArt,row,frame,bottom){
+  const gearEffectTime=()=>reduceMotion?1.2:performance.now()*.001;
+  function suitEffect(equipment){
+    const id=equipment?.weapon?.setId;
+    if(!id)return null;
+    let rank=gearQualityOrder.length-1;
+    for(const slot of gearSlotOrder){
+      const piece=equipment[slot];
+      if(piece?.setId!==id)return null;
+      rank=Math.min(rank,Math.max(0,gearQualityOrder.indexOf(piece.quality)));
+    }
+    return {id,rank};
+  }
+  function drawSuit(c,hero,x,y,size){
+    const suit=suitEffect(hero.equipment);
+    if(!suit)return;
+    c.save();c.translate(x,y);c.scale(size/362,size/362);
+    window.DaylessGearFX.suit(c,suit.id,suit.rank,gearEffectTime());
+    c.restore();
+  }
+  function drawHeroCell(c,hero,sheet,index,x,y,size,lit=false){
+    const {weapon,equipment}=hero;
+    const dressed=equipment&&gearSlotOrder.some(slot=>equipment[slot]?.setId);
+    const sprite=dressed&&window.DaylessWeapons.frame(sheet,weapon,index,equipment,gearSheet);
+    if(!sprite){
+      window.DaylessWeapons.drawBase(c,sheet,weapon,index,x,y,size);
+      return;
+    }
+    const margin=window.DaylessWeapons.pad*size/362;
+    c.drawImage(sprite,x-margin,y-margin,size+2*margin,size+2*margin);
+    const gear=equipment.weapon;
+    if(lit&&gear){
+      c.save();c.translate(x,y);c.scale(size/362,size/362);
+      window.DaylessWeapons.shine(c,weapon,index,gear.setId,gearQualityOrder.indexOf(gear.quality),gearEffectTime());
+      c.restore();
+    }
+  }
+  function drawHeroFrame(c,heroArt,row,frame,bottom,lit=false){
     // Body and occlusion use the same planted foot and the same animation clock.
     const elapsed=player.releaseAt-player.attackTime,air=leapHeight();
     let pose=-1,dx=0;
@@ -4248,15 +4284,11 @@
     }
     c.translate(dx,-air);
     if(pose>=0&&art.heroResponse.naturalWidth){
-      const sheet=art.heroResponse,job=state.weapon==='sword'?0:state.weapon==='staff'?1:2;
       const anchor=[202,123,139,150][pose];
-      c.drawImage(sheet,pose*362,job*362,362,362,-anchor*.31,-107,112,112);
+      drawHeroCell(c,state,art.heroResponse,12+pose,-anchor*.31,-107,112,lit);
       return;
     }
-    const fw=heroArt.naturalWidth/4,fh=heroArt.naturalHeight/3,size=114,width=size*fw/fh;
-    const seam=heroArt===art.staffHero&&(frame===1||frame===2)?-7:0;
-    const top=row===2?seam:0,sh=fh+(row===1?seam:-top);
-    c.drawImage(heroArt,frame*fw,row*fh+top,fw,sh,-width/2,size*(top/fh-bottom),width,size*sh/fh);
+    drawHeroCell(c,state,heroArt,row*4+frame,-57,-114*bottom,114,lit);
   }
   function playerArtFrame(){
     let row=0,frame=Math.floor(player.animTime*4)%4;
@@ -4270,10 +4302,12 @@
   const currentHeroArt=()=>state.weapon==='staff'?art.staffHero:state.weapon==='bow'?art.bowHero:art.hero;
   function drawPlayer(){
     const {row,frame,bottom}=playerArtFrame();ctx.save();const footY=player.y+player.h;ctx.translate(player.x+player.w/2,footY);ctx.scale(player.dir,1);drawPersistentBuffAura();
-    drawGroundShadow(0,2,25-leapHeight()*.19,6,.3-leapHeight()*.005);ctx.shadowBlur=5;ctx.shadowColor='rgba(33,25,19,.55)';
+    drawGroundShadow(0,2,25-leapHeight()*.19,6,.3-leapHeight()*.005);
+    drawSuit(ctx,state,0,0,114);
+    ctx.shadowBlur=5;ctx.shadowColor='rgba(33,25,19,.55)';
     if(player.hurtTime>.18)ctx.filter='brightness(1.23) saturate(.82)';
     const heroArt=currentHeroArt();
-    if(heroArt.complete&&heroArt.naturalWidth){drawHeroFrame(ctx,heroArt,row,frame,bottom);}else{ctx.fillStyle='#56c89a';ctx.fillRect(-16,-52,32,52);}
+    if(heroArt.complete&&heroArt.naturalWidth){drawHeroFrame(ctx,heroArt,row,frame,bottom,true);}else{ctx.fillStyle='#56c89a';ctx.fillRect(-16,-52,32,52);}
     ctx.shadowBlur=0;ctx.restore();
   }
   function enemyTellRange(e){return e.type==='boss'?118:e.type==='moth'?82:Math.max(58,e.w*.82);}
@@ -4779,11 +4813,12 @@
   let offerLeft=0;
   function dropUpgrade(gear){
     const change=gearChange(gear);
-    return !change.restricted&&(!change.old||change.attack+change.defense>0)?change:null;
+    return !change.restricted&&change.old&&change.attack+change.defense>0?change:null;
   }
   function tickGearOffer(elapsed){
     offerLeft-=elapsed;
-    if(offerLeft<=0){gearOffers.shift();showGearOffer();return;}
+    const gear=gearOffers[0];
+    if(offerLeft<=0||!state.gear.includes(gear)||!dropUpgrade(gear)){gearOffers.shift();showGearOffer();return;}
     $('#quickEquip').style.setProperty('--remaining',offerLeft/offerDuration);
   }
   function showGearOffer(){
@@ -4791,13 +4826,13 @@
     while(gearOffers.length){
       const gear=gearOffers[0],change=dropUpgrade(gear);
       if(!state.gear.includes(gear)||!change){gearOffers.shift();continue;}
-      const {old,next,attack,defense}=change,quality=gearQuality(gear);
+      const {next,attack,defense}=change,quality=gearQuality(gear);
       offerLeft=offerDuration;
       button.style.setProperty('--quality',quality.color);
       button.style.setProperty('--remaining',1);
       button.innerHTML=`${gearArtHtml(gear)}
         <span><strong>${gear.name}</strong><small>${quality.name} · Lv.${gear.levelReq} · ${gearSlots[gear.slot].name}</small></span>
-        <b>${old?'替换':'穿戴'}</b>
+        <b>替换</b>
         <span class="offer-stats">攻击 ${gearStat(next,'attack')}　防御 ${gearStat(next,'defense')}<strong>评分 ${attack+defense>0?'+':''}${attack+defense}</strong></span>
         ${gearTraitHtml(gear)}<i></i>`;
       button.classList.remove('hidden');
@@ -4813,6 +4848,11 @@
     button.onclick=null;button.classList.add('hidden');
   }
   function receiveGearDrop(gear){
+    if(!state.equipment[gear.slot]&&!foreignJob(gear)){
+      state.equipment[gear.slot]=gear;
+      syncHud();
+      return 0;
+    }
     if(dropUpgrade(gear)){
       state.gear.push(gear);
       if(gearOffers.push(gear)===1)showGearOffer();
@@ -4986,7 +5026,7 @@
         <header><button class="character-player-name" data-open-name-editor title="修改角色名字"><span data-stat="level">Lv.${state.level}</span> ${icon.glyph} ${name}</button>
           <button class="character-title" data-inventory-subpanel="titleSelector" title="更换称号">${title} ›</button></header>
         <div class="inventory-character-stage">
-          <div class="inventory-character-art" style="background-image:url('assets/hero-${state.weapon}-ink-v4.fine.webp')"></div>
+          <canvas class="inventory-character-art" width="420" height="420" aria-label="当前装备外观"></canvas>
           ${gearSlotOrder.map(characterEquipSlot).join('')}
         </div>
         <button class="character-summary" data-inventory-subpanel="characterDetails"><span>攻击 <b data-stat="attack">${attackPower()}</b></span><span>防御 <b data-stat="defense">${defensePower()}</b></span><strong>详细属性 ›</strong></button>
@@ -5015,7 +5055,8 @@
   function characterDetailsPanel(tab='characterDetails'){
     const stats=characterStats(),tabs=[['characterDetails','战斗属性'],['growth','职业成长'],['appearance','个人资料']];
     const row=(key,label)=>`<div>${label}<b data-stat="${key}">${stats[key]}</b></div>`;
-    const sets=equipmentSets.map(set=>{const n=Object.values(state.equipment).filter(g=>g?.setId===set.id).length;return n?`<span>${set.name}　${n}/6</span>`:'';}).join('');
+    const suit=suitEffect(state.equipment);
+    const sets=equipmentSets.map(set=>{const n=Object.values(state.equipment).filter(g=>g?.setId===set.id).length;return n?`<span>${set.name}　${n}/6${suit?.id===set.id?' · '+gearQualities[gearQualityOrder[suit.rank]].name+'光效':''}</span>`:'';}).join('');
     return `<div class="character-details-panel"><nav class="inventory-filters">${tabs.map(([id,label])=>`<button data-inventory-subpanel="${id}" class="${tab===id?'active':''}">${label}</button>`).join('')}</nav>
       ${tab==='appearance'?identityPanel():tab==='growth'?jobPanel()+routePanel():`<div class="stat-vitals">${row('hp','生命')}${row('mp','魔力')}</div>
       <div class="stat-columns"><section><h4>当前战斗属性</h4>${row('attack','攻击力')}${row('defense','防御力')}${row('crit','暴击率')}${row('critDamage','暴击伤害')}${row('shield','护盾值')}${row('reduction','天赋减伤')}</section>
@@ -5025,6 +5066,13 @@
   function syncInventory(){
     const grid=$('.inventory-grid');
     if(!grid)return;
+    const preview=$('.inventory-character-art'),body=currentHeroArt();
+    if(preview&&body.naturalWidth){
+      const c=preview.getContext('2d');
+      c.clearRect(0,0,420,420);
+      drawSuit(c,state,210,371,362);
+      drawHeroCell(c,state,body,0,29,49,362,true);
+    }
     const stamp=[state.gear.length,...Object.values(state.inventory),state.iron,state.spore,state.core].join('/');
     if(grid.dataset.pack!==stamp){
       if(grid.dataset.pack){
@@ -5595,7 +5643,11 @@
     const frame=age<.26?2:age<.66?3:Math.floor(clock*3)%4,row=age<.66?2:0;
     if(hero.naturalWidth){
       const w=hero.naturalWidth/4,h=hero.naturalHeight/3,size=selecting?315:264;
-      ctx.drawImage(hero,frame*w,row*h,w,h,x-size*w/h/2,y-size*.887,size*w/h,size);
+      if(selecting){
+        const selected=heroSlot(selectedSlot);
+        drawSuit(ctx,selected,x,y,size);
+        drawHeroCell(ctx,selected,hero,frame,x-size/2,y-size*.887,size,true);
+      }else ctx.drawImage(hero,frame*w,row*h,w,h,x-size*w/h/2,y-size*.887,size*w/h,size);
     }
     if(t>=0&&t<4)drawSkillDemo(id,i,t,x,y);
     ctx.restore();

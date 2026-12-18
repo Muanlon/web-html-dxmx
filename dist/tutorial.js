@@ -87,7 +87,7 @@
     }
     if (once('skills') && state.run?.slots.length) return [$('#buffHud [data-skill]'), '技能冷却结束，攻击时自动释放', 'skills'];
     if (!state.auto && !player.dashCd && once('dodge')) return [$('[data-action="dash"]'), `敌人蓄力时，按${control('dodge','闪避')}躲开攻击`, 'dodge'];
-    if (main === 'armament' && !state.fieldLoot && once('drop')) return [$(state.auto?'#autoBtn':'[data-action="attack"]'), '点掉落提示穿戴装备，超时收入背包', 'drop'];
+    if (main === 'armament' && !state.fieldLoot && once('drop')) return [$(state.auto?'#autoBtn':'[data-action="attack"]'), '空位自动穿戴，评分更高时点提示替换', 'drop'];
     if (state.fieldLoot && once('gear')) return [$('[data-panel="inventory"]'), '打开背包，查看穿戴和装备评分', 'gear'];
     if ($('#eliteHud:not(.hidden)') && once('elite')) return [$('#elitePoiseBar').parentElement, '打空硬直条，精英僵直时伤害更高', 'elite'];
     if (main === 'boss' && once('regions')) return [$('#openAtlas'), '逐图推进到章末，再从任务页挑战母巢', 'regions'];
