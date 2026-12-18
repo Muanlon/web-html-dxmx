@@ -72,7 +72,7 @@ window.DaylessWeapons=(()=>{
   const slots=['weapon','offhand','helmet','charm','armor','boots'];
   let cachedKey,weaponAtlas,frames=[],lights=[];
   const mask=document.createElement('canvas');
-  mask.width=mask.height=320;
+  mask.width=mask.height=384;
   function polygon(c,points){
     c.beginPath();c.moveTo(points[0],points[1]);
     for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
@@ -200,28 +200,42 @@ window.DaylessWeapons=(()=>{
     frames[index]=sprite;
     return sprite;
   }
-  function shine(c,weapon,index,set,rank,t){
+  function shine(c,weapon,index,set,rank,t,enhance=0){
     if(!weaponAtlas||!anchors[set])return;
     const job=jobs[weapon],pose=poses[weapon][index];
     const x=pose.grip[0]-mask.width/2,y=pose.grip[1]-mask.height/2;
     // Mirror the sprite's exact transform and drawn bowstring. Cache only the
     // current outfit's poses; its glows stay out of shadows and occlusion masks.
-    if(lights[index]?.rank!==rank){
-      const m=mask.getContext('2d');
+    const m=mask.getContext('2d');
+    if(lights[index]?.rank!==rank||lights[index].enhance!==enhance){
       m.setTransform(1,0,0,1,-x,-y);m.clearRect(x,y,mask.width,mask.height);
       drawWeapon(m,weaponAtlas,job,anchors[set][job],pose);
-      const light=window.DaylessGearFX.weapon(mask,rank),g=light.getContext('2d');
+      const light=window.DaylessGearFX.weapon(mask,rank,enhance),g=light.getContext('2d');
       g.globalCompositeOperation='destination-out';
       if(weapon==='bow')g.drawImage(frames[index],-x-pad,-y-pad);
       else{
         g.translate(-x,-y);
         for(const hand of pose.hand){polygon(g,hand);g.fill();}
       }
-      lights[index]={light,rank};
+      lights[index]={light,rank,enhance};
     }
+    const light=lights[index].light;
     c.save();c.shadowBlur=0;c.globalCompositeOperation='screen';
-    c.globalAlpha*=(.54+.092*rank)*(.92+.08*Math.sin(4*t));
-    c.drawImage(lights[index].light,x,y);c.restore();
+    c.globalAlpha*=Math.min(1,.54+.092*rank+.015*enhance)*(.92+.08*Math.sin(4*t));
+    c.drawImage(light,x,y);
+    if(enhance>=6){
+      // Reuse the scratch canvas for a sweep confined to the visible rim.
+      const [ax,ay]=pose.end,[bx,by]=pose.tip,phase=(t*(.48+.02*enhance))%1;
+      const dx=bx-ax,dy=by-ay,q=phase*1.64-.32;
+      m.save();m.setTransform(1,0,0,1,-x,-y);
+      m.globalCompositeOperation='copy';m.drawImage(light,x,y);
+      const band=m.createLinearGradient(ax+(q-.34)*dx,ay+(q-.34)*dy,ax+(q+.34)*dx,ay+(q+.34)*dy);
+      band.addColorStop(0,'#fffde200');band.addColorStop(.5,'#fffde2');band.addColorStop(1,'#fffde200');
+      if(enhance>=12){band.addColorStop(.14,'#ffffffaa');band.addColorStop(.23,'#ffffff00');}
+      m.globalCompositeOperation='source-in';m.fillStyle=band;m.fillRect(x,y,mask.width,mask.height);m.restore();
+      c.globalAlpha*=enhance/18;c.drawImage(mask,x,y);
+    }
+    c.restore();
   }
   return {frame,pad,drawBase,shine};
 })();
