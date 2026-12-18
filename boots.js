@@ -55,11 +55,14 @@ window.drawDaylessBoots=(()=>{
     for(let n=2;n<points.length;n+=2)c.lineTo(points[n],points[n+1]);
     c.closePath();
   }
-  return function(c,weapon,index,gear,atlas){
-    const [gx,gy,h,points]=boots[gear.setId],tile=atlas.naturalWidth/4;
+  function bootPose(weapon,index){
     // Four idle frames share a stance. The two sword strike frames also share a stance.
     const motions=poses[weapon];
-    const pose=index>=12?poses.response[index-12]:motions[Math.min(motions.length-1,Math.max(0,index-3))];
+    return index>=12?poses.response[index-12]:motions[Math.min(motions.length-1,Math.max(0,index-3))];
+  }
+  function draw(c,weapon,index,gear,atlas){
+    const [gx,gy,h,points]=boots[gear.setId],tile=atlas.naturalWidth/4;
+    const pose=bootPose(weapon,index);
     c.save();c.globalCompositeOperation='destination-out';
     for(const cut of pose[8]){path(c,cut);c.fill()}
     c.restore();
@@ -71,5 +74,7 @@ window.drawDaylessBoots=(()=>{
       c.drawImage(atlas,3*tile,tile,tile,tile,0,0,300,300);
       c.restore();
     }
-  };
+  }
+  draw.pose=bootPose;
+  return draw;
 })();

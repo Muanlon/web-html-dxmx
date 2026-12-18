@@ -30,7 +30,18 @@
         const target = once(id) && content.querySelector(selector);
         if (target) return [target, text, id];
       }
+      if (panel === 'campTravel') {
+        const toggle = $('[data-atlas-toggle][aria-pressed="false"]');
+        if (toggle && once('merge')) return [toggle, '开启无限模式，合并本章地图', 'merge'];
+        const travel = $('.atlas-destination [data-endless]');
+        if (travel && once('portal')) return [travel, '点整张地图或传送按钮，开始无限挂机', 'portal'];
+      }
       if (panel === 'journey') {
+        const guide = $('.infinity-chain ol') && $('.infinity-chain [data-infinity-guide]');
+        if (guide) {
+          if (once('line')) return [guide, '完成三步任务，解锁本章无限图', 'line'];
+          return;
+        }
         if (action) {
           const button = $(`[data-quest-${ready?'claim':'accept'}="${main}"]`);
           if (button) return [button, ready ? '领取奖励，解锁下一步' : first ? '接取主线，击败 5 只小怪' : '接取下一段主线'];
@@ -38,20 +49,13 @@
           if (story) return [story, '查看当前主线'];
         }
         if (main && !state.trackedTasks.main && $('[data-track="main"]')) return [$('[data-track="main"]'), '追踪后，主线进度显示在左侧'];
-        if (camp && first && status === 'active') {
-          const depart = $('.j-current [data-field-map],.j-current [data-resume-run]');
-          if (depart) return [depart, '出征，前往荧孢林径'];
-          return [$('[data-journal="missions"]'), '查看任务，准备出征'];
-        }
+        const follow = status === 'active' && $(`[data-follow="${main}"]`);
+        if (follow && first) return [follow, '前往荧露入口，自动击败小怪'];
+        if (follow && main === 'armament') return [follow, '自动击怪，拾取一件装备'];
+        if (follow && main === 'elite') return [follow, '前往精英所在地图，追击目标'];
+        if (follow && main === 'boss') return [follow, '逐图探索，抵达章末后挑战母巢'];
         if (status === 'active' && main === 'boss' && $('[data-boss-challenge]')) return [$('[data-boss-challenge]'), '挑战母巢，解锁下一章'];
         if (camp && !first && $('.j-missions') && once('camp')) return [$('[data-journal="camp"]'), '在营地页建设前哨，解锁常驻增益', 'camp'];
-        if ($('[data-endless]:enabled') && !state.run?.endless && once('endless')) return [$('[data-endless]'), '开启无限挂机，击杀掉落技能卡', 'endless'];
-        if (!camp && $('.j-current.active [data-follow]') && !action) {
-          if (first) return [$('[data-follow]'), '回到战场，击败 5 只小怪'];
-          if (main === 'armament') return [$('[data-follow]'), '回到战场，拾取一件装备'];
-          if (main === 'boss') return [$('[data-panel-jump="campTravel"]'), '推进到章末后，在任务页挑战首领'];
-        }
-        if (!first && once('goals')) return [$('[data-goal][aria-pressed="true"]'), '点图标查看目标，六项全亮可开启无限', 'goals'];
       }
       if (panel === 'campTravel' && camp && first && !action) {
         if ($('[data-field-map]')) return [$('[data-field-map]'), '普通出征，进入战斗'];
@@ -64,14 +68,25 @@
       }
       return;
     }
+    const line = !state.tasksCollapsed && $('#trackedTasks [data-step]:not([data-step="story"])');
+    if (line) {
+      const step = line.dataset.step, key = line.dataset.task + step;
+      if (once(key)) {
+        const hints = {accept:'点击接取本章无限任务，自动前往目标', enter:'无限图已解锁，点这里查看整章地图', live:'击败普通怪，每30只出精英，每100只出首领'};
+        return [line, hints[step] || '点击任务自动前往，按进度切换目标', key];
+      }
+      if (state.run?.endless || !action) return;
+    }
     if (action) {
       if (state.tasksCollapsed && state.trackedTasks.main) return [$('#taskToggle'), '展开当前任务'];
       const task = $(`[data-task="${main}"]`);
-      if (task) return [task, ready ? '任务完成！点这里直接领奖' : first ? '点开主线，查看第一项任务' : '点这里跟进下一段主线'];
+      if (task) return [task, ready ? '任务完成！点这里直接领奖' : first ? '点主线接取，自动前往荧露入口' : '点这里接取并前往任务地点'];
       return $('.mobile-utility.expanded') ? [$('#journeyBtn'), '打开任务，查看主线'] : [$('#menuToggle'), '展开菜单，找到任务'];
     }
     if (state.jobPermit && !state.jobs[state.weapon] && once('job')) return [$('.player-avatar-frame'), '点击头像，进入职业成长完成转职', 'job'];
     if (camp) {
+      const task = status === 'active' && $(`[data-task="${main}"]`);
+      if (task && !state.tasksCollapsed && once('return')) return [task, '点主线，直接前往任务地点', 'return'];
       if (first) return [$('#openAtlas'), '点小地图，选择出征地点'];
       if (status === 'active' && once('return')) return [$('#openAtlas'), '点小地图，再次出征推进主线', 'return'];
       return;
@@ -90,7 +105,7 @@
     if (main === 'armament' && !state.fieldLoot && once('drop')) return [$(state.auto?'#autoBtn':'[data-action="attack"]'), '空位自动穿戴，评分更高时点提示替换', 'drop'];
     if (state.fieldLoot && once('gear')) return [$('[data-panel="inventory"]'), '打开背包，查看穿戴和装备评分', 'gear'];
     if ($('#eliteHud:not(.hidden)') && once('elite')) return [$('#elitePoiseBar').parentElement, '打空硬直条，精英僵直时伤害更高', 'elite'];
-    if (main === 'boss' && once('regions')) return [$('#openAtlas'), '逐图推进到章末，再从任务页挑战母巢', 'regions'];
+    if (main === 'boss' && !state.tasksCollapsed && $('[data-task="boss"]') && once('regions')) return [$('[data-task="boss"]'), '点主线自动寻路，完成探索后再点前往下一关', 'regions'];
     if (main === 'jobTrial' && once('trial')) return [$('.player-avatar-frame'), '达到 100 级后，领取主线转职资格', 'trial'];
     if (once('auto') && !state.auto) return [$('#autoBtn'), '点一次挂机清怪，再点自动推进', 'auto'];
   }
@@ -119,6 +134,8 @@
     let box = target?.getBoundingClientRect();
     if (!box?.width) return clear();
     const wrap = gameDoc.querySelector('.game-wrap'), frame = wrap.getBoundingClientRect();
+    const tracker = target.closest('#trackedTasks')?.getBoundingClientRect();
+    if (tracker && (box.top < tracker.top - 1 || box.bottom > tracker.bottom + 1)) return clear();
     const body = !target.closest('.journal-tabs,.inventory-shortcuts') && target.closest('.inventory-subpanel-body,#panelBody')?.getBoundingClientRect();
     if (body && (box.bottom > body.bottom+1 || box.top < body.top-1)) {
       if (id !== 'talent' && id !== 'forge') return clear();
@@ -147,10 +164,11 @@
     if (!tip.isConnected) wrap.append(tip);
     const x = box.left + box.width/2 - frame.left - wrap.clientLeft;
     const left = Math.max(6, Math.min(x-tip.offsetWidth/2, wrap.clientWidth-tip.offsetWidth-6));
-    const below = box.top-frame.top < tip.offsetHeight+18 || box.top < frame.top+frame.height*.38;
+    const below = box.top-frame.top < tip.offsetHeight+18 || (!target.closest('.infinity-chain') && box.top < frame.top+frame.height*.38);
     tip.classList.toggle('below', below);
     tip.style.left = left+'px';
-    tip.style.top = ((below ? box.bottom+10 : box.top-tip.offsetHeight-10)-frame.top-wrap.clientTop)+'px';
+    const edge = tracker || box;
+    tip.style.top = ((below ? edge.bottom+10 : edge.top-tip.offsetHeight-10)-frame.top-wrap.clientTop)+'px';
     tip.style.setProperty('--pin', (x-left)+'px');
   }
   window.DaylessTutorial = {update};

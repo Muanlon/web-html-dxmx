@@ -63,75 +63,99 @@ window.DaylessGearFX=(()=>{
     }
   }
 
-  const colors={
-    trail:['#f8ab58','#ffe9ad'],spore:['#20e4c5','#c6ffe2'],crystal:['#4aa5ff','#d5ffff'],
-    root:['#8dd756','#ecff95'],rift:['#ff482d','#ffbb54'],star:['#8671ff','#ffe29c'],core:['#ffb329','#65ffff']
+  // One side of each set's crest, in local coordinates above the sole.
+  // Keep the ink silhouette and its inlay separate so light can sweep across both.
+  const sets={
+    trail:['#fb9137','#fff0b2',
+      'M0 0 Q75 -27 126 -139 Q127 -105 93 -64 L122 -86 Q102 -33 56 -24 L99 -30 Q64 7 0 0Z',
+      'M4 0 Q80 -33 117 -116 Q80 -16 4 0 M55 -30 L98 -61 L72 -34 Z'],
+    spore:['#1edab2','#adfff2',
+      'M7 0 Q78 -38 68 -96 C15 -75 30 -142 80 -144 C128 -145 141 -86 82 -96 Q82 -45 7 0 M72 -9 Q92 -22 93 -55 C63 -56 94 -98 117 -77 Q137 -55 101 -53 Q97 -22 72 -9Z',
+      'M38 -107 Q72 -126 114 -107 Q82 -86 38 -107 M86 -60 Q108 -70 120 -60 Q100 -51 86 -60 M56 -121 l6 -10 l6 7 Z M79 -127 l3 -12 l6 10 Z'],
+    crystal:['#437dff','#95faff',
+      'M20 2 L44 -129 L87 -177 L97 -118 L53 -14 L92 -71 L126 -91 L119 -50 L50 1 Z',
+      'M23 -2 L70 -114 L87 -177 L44 -129 L70 -114 L97 -118 L67 -103 Z M43 0 L107 -51 L126 -91 L92 -71 L106 -51 Z'],
+    root:['#78cb30','#f6ff98',
+      'M0 1 Q79 -36 75 -95 Q44 -111 82 -165 Q107 -126 81 -95 Q82 -77 75 -60 Q89 -85 122 -92 Q120 -47 71 -49 Q48 -9 0 1 M39 -43 Q54 -63 25 -103 Q76 -89 39 -43 M68 -4 Q90 -44 123 -26 Q98 -26 68 -4Z',
+      'M76 -91 L81 -145 L83 -119 Z M68 -49 Q94 -65 111 -83 Q98 -56 68 -49 M39 -38 L36 -83 L46 -62 Z'],
+    rift:['#ff3a21','#ffcf54',
+      'M7 0 Q66 -34 32 -100 Q53 -96 65 -74 C53 -105 104 -137 82 -179 Q135 -151 96 -81 Q107 -94 121 -93 Q93 -63 117 -63 Q90 0 7 0Z',
+      'M13 -3 Q74 -29 55 -78 Q84 -50 71 -100 L98 -143 Q77 -61 87 -53 L100 -66 Q86 -21 13 -3Z'],
+    star:['#9865ff','#ffe994',
+      'M87 -163 C-5 -129 13 -28 114 -42 C11 5 -34 -145 87 -163Z M88 -152 L99 -116 L124 -105 L99 -93 L88 -58 L78 -94 L52 -105 L78 -117Z',
+      'M88 -145 L88 -67 L82 -101 L61 -105 L87 -105 L117 -105 L96 -110Z M0 -4 Q37 -20 60 -4 Q25 6 0 -4Z'],
+    core:['#ffac28','#75fff5',
+      'M2 0 Q32 -30 37 -87 L65 -125 L70 -91 L126 -182 L107 -105 L85 -80 L122 -110 L99 -55 L76 -42 L110 -53 L77 -16 L57 -15 L66 -1Z',
+      'M32 -11 L72 -86 L63 -53 L108 -145 L97 -102 L63 -53 L104 -85 L85 -56 L49 -29 L91 -42 L62 -22 Z M35 -55 L42 -90 L61 -110 L54 -78Z']
   };
-  function crest(c,id,color,light,p){
-    c.fillStyle=color;c.strokeStyle=light;c.lineWidth=2.5;c.lineJoin='round';c.beginPath();
-    switch(id){
-      case 'trail':
-        c.moveTo(8,5);c.quadraticCurveTo(81,7,110,-61-p);
-        c.quadraticCurveTo(90,-4,36,-4);c.quadraticCurveTo(73,-12,79,-32);break;
-      case 'spore':
-        c.ellipse(62,0,23,8,0,0,Math.PI);
-        c.bezierCurveTo(44,-25,82,-25,85,0);c.quadraticCurveTo(66,-5,39,0);break;
-      case 'crystal':
-        c.moveTo(24,0);c.lineTo(16,-52);c.lineTo(50,-91-p);c.lineTo(61,-50);
-        c.lineTo(24,0);c.lineTo(50,-91-p);break;
-      case 'root':
-        c.moveTo(0,0);c.bezierCurveTo(58,-6,36,-61,93,-55-p);
-        c.bezierCurveTo(70,-52,74,-18,44,-21);c.quadraticCurveTo(46,-36,74,-48);break;
-      case 'rift':
-        c.moveTo(14,0);c.lineTo(40,-49);c.lineTo(40,-25);c.lineTo(76,-80-p);
-        c.lineTo(66,-45);c.lineTo(84,-55);c.lineTo(55,-8);c.lineTo(64,-34);break;
-      case 'star':
-        c.arc(39,-32,40,0,Math.PI*1.36);
-        c.bezierCurveTo(13,-8,62,-3,79,-32);break;
-      case 'core':
-        c.moveTo(0,0);c.quadraticCurveTo(36,-17,50,-58);
-        c.lineTo(93,-87-p);c.lineTo(71,-53);c.lineTo(88,-60);c.lineTo(54,-26);
-        c.lineTo(71,-31);c.lineTo(33,-5);c.lineTo(48,-21);break;
-    }
-    c.fill();c.stroke();
+  for(const set of Object.values(sets)){
+    set[2]=new Path2D(set[2]);set[3]=new Path2D(set[3]);
   }
-  // Coordinates are relative to the planted foot. Each pair of wings, vines or
-  // crystals opens farther as the lowest quality in the six-piece set rises.
+
+  // A tapered trail follows the same ellipse as its moving point of light.
+  function streak(c,y,rx,ry,a,len,color,light){
+    const start=a-len,x=rx*Math.cos(a),end=y+ry*Math.sin(a);
+    const g=c.createLinearGradient(rx*Math.cos(start),y+ry*Math.sin(start),x,end);
+    g.addColorStop(0,color+'00');g.addColorStop(.65,color);g.addColorStop(1,'#ffffe4');
+    c.beginPath();c.ellipse(0,y,rx,ry,0,start,a,len<0);c.strokeStyle=g;
+    c.save();c.globalAlpha*=.22;c.lineWidth=10;c.stroke();c.restore();
+    c.lineWidth=3;c.stroke();glow(c,x,end,y?23:14,color,.85);gem(c,x,end,y?10:7,light,true);
+  }
   function suit(c,id,rank,t){
-    if(!colors[id])return;
-    const [color,light]=colors[id],p=Math.sin(t*2.7),r=83+rank*14;
-    c.shadowBlur=0;c.globalAlpha*=.6+rank*.095;
-    glow(c,0,-90,145+rank*15,color,.28+.09*rank);
-    c.lineWidth=2.6;c.strokeStyle=light;
-    for(let i=0;i<1+Math.floor(rank/2);i++){
-      c.beginPath();c.ellipse(0,-5,r-i*13,15+rank*2-i*3,0,0,tau);c.stroke();
+    if(!sets[id])return;
+    const [color,light,shape,inlay]=sets[id],pulse=Math.sin(t*2.6),r=104+rank*12,h=19+rank*1.6;
+    c.shadowBlur=0;c.lineJoin='round';c.globalAlpha*=.68+.08*rank;
+    glow(c,0,-102,146+rank*13,color,.29+.062*rank+.038*pulse);
+
+    // Keep every ring centred at the plant point even while brightness pulses.
+    c.save();c.scale(1,h/r);glow(c,0,0,r*1.32,color,.76+.1*pulse);c.restore();
+    c.beginPath();c.ellipse(0,0,r,h,0,0,tau);
+    c.lineWidth=7;c.strokeStyle=color+'65';c.stroke();
+    c.lineWidth=2.6;c.strokeStyle=light;c.stroke();
+    if(rank>=2){
+      c.beginPath();c.ellipse(0,0,r-14,h-6,0,0,tau);c.lineWidth=2;c.stroke();
+      for(let i=0;i<12;i++){
+        const a=i*tau/12+t*.26;
+        gem(c,(r-7)*Math.cos(a),(h-3)*Math.sin(a),i%3?2:4,light);
+      }
     }
+    const size=.56+.115*rank;
+    const ink=c.createLinearGradient(34,-8,85,-156);
+    ink.addColorStop(0,color+'2c');ink.addColorStop(.52,color+'d5');ink.addColorStop(1,light);
+    const accent=c.createLinearGradient(8,-16,85,-112);
+    accent.addColorStop(0,light+'7c');accent.addColorStop(.56,'#fff9d4');accent.addColorStop(1,light);
     for(const side of [-1,1]){
-      c.save();c.scale(side,1);c.translate(53,-32-rank*9);
-      if(id==='spore')c.translate(-18,-52-p*8);
-      const size=.52+rank*.14;
-      c.scale(size,size);crest(c,id,color,light,p*7);
-      if(rank>=2){
-        c.translate(23,34);c.scale(.62,.62);crest(c,id,color,light,-p*6);
+      c.save();c.scale(side,1);c.translate(51,-35-rank*4);
+      c.rotate(pulse*.037);c.scale(size,size);
+      glow(c,82,-90,103,color,.47+.06*pulse);
+      c.globalAlpha*=.57+rank*.09;
+      c.strokeStyle='#23132776';c.lineWidth=6;c.stroke(shape);
+      c.fillStyle=ink;c.fill(shape);c.strokeStyle=light;c.lineWidth=2.6;c.stroke(shape);
+      c.fillStyle=accent;c.fill(inlay);
+      if(rank>=3){
+        const v=((t*.64)%1)*310-60;
+        const band=c.createLinearGradient(0,31-v,21,-31-v);
+        band.addColorStop(0,'#fff8bd00');band.addColorStop(.54,'#fffbdcae');band.addColorStop(1,'#fff8bd00');
+        c.globalCompositeOperation='lighter';c.fillStyle=band;c.fill(shape);c.strokeStyle=band;c.lineWidth=5;c.stroke(shape);
       }
       c.restore();
     }
     c.globalCompositeOperation='lighter';
-    for(let j=0;j<6+rank*4;j++){
-      const f=(t*.34+j*.618)%1,angle=t*.83+j*2.4;
-      const x=Math.cos(angle)*(r+7*Math.sin(j)),y=-8-f*(104+rank*26)+Math.sin(angle)*17;
-      const size=(4+rank)*Math.sin(f*Math.PI);
+    for(let i=0;i<5+rank*3;i++){
+      const f=(t*.34+i*.618)%1,angle=t*.83+i*2.4;
+      const x=Math.cos(angle)*(r+9*Math.sin(i)),y=-8-f*(108+rank*27)+Math.sin(angle)*12;
+      const radius=(4+rank)*Math.sin(f*Math.PI);
       if(id==='spore'){
-        c.fillStyle=light;c.beginPath();c.arc(x,y,size*.76,0,tau);c.fill();
-      }else gem(c,x,y,size,j%2?light:color,id!=='crystal'&&id!=='rift');
-      if(j%3===0)glow(c,x,y,14+size,color,.52);
+        c.fillStyle=light;c.beginPath();c.arc(x,y,radius*.76,0,tau);c.fill();
+      }else gem(c,x,y,radius,i%2?light:color,id!=='crystal'&&id!=='rift');
+      if(i%3===0)glow(c,x,y,14+radius,color,.52);
     }
-    if(rank===4){
-      c.strokeStyle=light;c.lineWidth=2.4;
-      for(let j=0;j<8;j++){
-        const a=t*.45+j*tau/8;
-        c.beginPath();c.ellipse(0,-157,142,125,0,a,a+.52);c.stroke();
-        gem(c,142*Math.cos(a),-157+125*Math.sin(a),9,light,true);
+    if(rank>=3)for(const side of [-1,1]){
+      c.save();c.scale(side,side);streak(c,0,r,h,t*2.1,1.3,color,light);c.restore();
+      if(rank===4){
+        const phase=(t*.48)%1;
+        c.save();c.scale(side,1);c.globalAlpha*=Math.sin(phase*Math.PI);
+        streak(c,-124,170,150,1.28-2.78*phase,-1.05,color,light);c.restore();
       }
     }
   }

@@ -193,30 +193,33 @@
     return 'M'+coast.join(' ')+'Z';
   }
   // The live markers move on the canvas. Only redraw the ink and rocks on a region change.
-  function miniature(zone,chapter,sub){
+  function blend(chapter,id){
+    return `<linearGradient id="${id}">${biomes[chapter].map(([land],i)=>`<stop offset="${.15+.35*i}" stop-color="${land}"/>`).join('')}</linearGradient>`;
+  }
+  function miniature(zone,chapter,sub,merged=false){
     const camp=zone==='camp',boss=zone==='boss',biome=biomes[chapter][sub];
     const landmarks=biome[5].split(' ');
     const left=camp?'grove':landmarks[0],right=camp?'gate':boss?'altar':landmarks.at(-1);
-    return `${art}<g style="${paint(biome)}" stroke-linejoin="round">
-      <path id="mini-shelf" fill="var(--land)" stroke="#e8bc74" stroke-width="1.4"
+    return `${art}${merged?blend(chapter,'mini-union'):''}<g style="${paint(biome)}" stroke-linejoin="round">
+      <path id="mini-shelf" fill="${merged?'url(#mini-union)':'var(--land)'}" stroke="#e8bc74" stroke-width="1.4"
         d="M4 52 10 41 22 39 38 32 45 34 57 32 73 39 90 34 104 35 122 29 135 31 146 36 160 34 165 38 182 34 195 39 207 36 219 46 217 55 221 64 217 76 196 81 184 79 167 83 153 80 144 83 127 78 110 81 90 78 79 82 62 79 53 82 33 80 27 82 9 76 3 65 6 59Z"/>
       <clipPath id="mini-outline"><use href="#mini-shelf"/></clipPath>
       <g clip-path="url(#mini-outline)">
         <rect width="224" height="104" fill="url(#landLight)"/>
         <rect width="448" height="208" transform="scale(.5)" fill="url(#strata)"/>
-        <path fill="none" stroke="#311f26" stroke-width="1.4" opacity=".66" d="M73 39 67 52q-4 6 2 4c9-4 9 10 0 7q-5-2-3 3l8 15M156 33l-8 15q-1 5-4 2c-8-3-9 10 0 8q5-3 5 3l9 23"/>
+        ${merged?'<path fill="none" stroke="#ffed9e" stroke-width="2" d="M112 43c-17-21-17 21 0 0s17 21 0 0Z"/>':'<path fill="none" stroke="#311f26" stroke-width="1.4" opacity=".66" d="M73 39 67 52q-4 6 2 4c9-4 9 10 0 7q-5-2-3 3l8 15M156 33l-8 15q-1 5-4 2c-8-3-9 10 0 8q5-3 5 3l9 23"/>'}
         <path d="M0 75q55-5 113-1t111-1v12H0Z" fill="var(--deep)" opacity=".45"/>
       </g>
       <g class="atlas-drawing">
         <use href="#${left}" transform="translate(28 46) scale(.36)"/>
-        <use href="#${right}" transform="translate(196 46) scale(.36)"/>
+        <use href="#${merged?'gate':right}" transform="translate(196 46) scale(.36)"/>
       </g>
       <path fill="#e9bf75" d="m32 16 3-3 3 3-3 3zm154 0 3-3 3 3-3 3Z"/>
       <path fill="none" stroke="#d29955" opacity=".68" d="M38 16h12m124 0h12M8 94h21m166 0h21"/>
     </g>`;
   }
-  function board(maps,chapter,selected,unlocked,endless,location,hunt){
-    const groups=biomes[chapter],shore=coastline(chapter);
+  function board(maps,chapter,selected,unlocked,location,hunt){
+    const groups=biomes[chapter];
     const counts=groups.map((_,i)=>maps.filter(m=>m.sub===i).length);
     const points=maps.map((map,i)=>{
       const [x,y]=routes[counts[map.sub]][map.index],flip=(chapter+map.sub)%2;
@@ -239,7 +242,7 @@
           <use href="#${landmark}" transform="scale(${i%2?-scale:scale} ${scale})"/>
         </g>
         <g transform="translate(0 10)" data-pin="${map.id}" class="atlas-pin ${active?'chosen':''} ${state}">
-          <circle r="16"/>${open?`<text y="6">${endless(map)?'∞':i+1}</text>`:'<use href="#seal" transform="scale(.79)"/>'}
+          <circle r="16"/>${open?`<text y="6">${i+1}</text>`:'<use href="#seal" transform="scale(.79)"/>'}
           <path d="M-8 24 0 17 8 24 0 32Z"/>
           ${map.id===location?`<g class="atlas-position" transform="translate(-26 -33)">
             <title>当前所在</title><clipPath id="atlas-face"><circle r="22"/></clipPath>
@@ -248,18 +251,38 @@
           ${map.id===hunt?'<g transform="translate(27 -36)"><path d="M-16 -16 0 -10 16 -16 12 6 0 16 -12 6Z" fill="#9e211b" stroke="#ffb192" stroke-width="2"/><path d="M-8 -5 -2 -2 -4 1 -8 -1 M8 -5 2 -2 4 1 8 -1 M0 3 -3 8 3 8" fill="#ffebc2"/></g>':''}
         </g></g>`);
     });
-    return `<svg class="atlas-chart" viewBox="0 0 1080 348" role="group" aria-label="选择出征地点">
-      <defs><path id="coast" d="${shore}"/><clipPath id="province"><use href="#coast"/></clipPath></defs>
+    return chart(chapter,land.join(''),`<use class="atlas-choice" href="#tile-${selected.id}"/>`,
+      `<g class="atlas-trail">${trail.join('')}</g>${icons.join('')}`);
+  }
+  function chart(chapter,land,choice,marks){
+    return `<svg class="atlas-chart" viewBox="0 0 1080 348" ${choice?'role="group" aria-label="选择出征地点"':'aria-hidden="true"'}>
+      <defs><path id="coast" d="${coastline(chapter)}"/><clipPath id="province"><use href="#coast"/></clipPath></defs>
       <g stroke-linejoin="round">
         <use href="#coast" fill="none" stroke="#bc955c" stroke-opacity=".12" stroke-width="34"/>
         <use href="#coast" fill="none" stroke="#271b19" stroke-width="30"/>
         <use href="#coast" transform="translate(0 11)" fill="#49342d" stroke="#130f10" stroke-width="7"/>
         <use href="#coast" transform="translate(0 6)" fill="#996947" stroke="#2e2121" stroke-width="3"/>
         <use href="#coast" fill="#392824" stroke="#e3bd7f" stroke-width="6"/>
-        <g clip-path="url(#province)">${land.join('')}<image href="assets/xuan-ui-v1.webp" width="1080" height="348" preserveAspectRatio="xMidYMid slice" opacity=".22" pointer-events="none" style="mix-blend-mode:soft-light"/><use class="atlas-choice" href="#tile-${selected.id}"/></g>
-        <g class="atlas-trail">${trail.join('')}</g>${icons.join('')}
+        <g clip-path="url(#province)">${land}<image href="assets/xuan-ui-v1.webp" width="1080" height="348" preserveAspectRatio="xMidYMid slice" opacity=".22" pointer-events="none" style="mix-blend-mode:soft-light"/>${choice}</g>
+        ${marks}
       </g></svg>`;
   }
+  function united(chapter,here){
+    const groups=biomes[chapter],symbol=['grove','peak','falls','bolt','star'][chapter];
+    const land=`${blend(chapter,'union')}
+      <use href="#coast" fill="url(#union)"/><use href="#coast" class="atlas-light"/><use href="#coast" fill="url(#strata)"/>
+      <path id="circuit" d="M540 177C80 -125 80 479 540 177S1000 479 540 177Z" fill="none"/>
+      <use href="#circuit" stroke="#2b1834" opacity=".45" stroke-width="19"/>
+      <use href="#circuit" stroke="#ffcc74" stroke-width="5"/>
+      <use href="#circuit" class="atlas-current"/>`;
+    const props=[[0,'crystals',105,198,1],[0,symbol,290,216,1.6],[1,'spire',430,99,.7],[1,'gate',540,213,2.15],
+      [1,'altar',651,284,.8],[2,['mine','mine','crossing','star','peak'][chapter],790,213,1.5],[2,'crystals',968,168,.94]];
+    const marks=props.map(([i,art,x,y,s])=>`<g class="atlas-drawing" style="${paint(groups[i])}" transform="translate(${x} ${y}) scale(${s})">
+      <ellipse fill="#291b26" opacity=".54" stroke="none" rx="41" ry="9"/><use href="#${art}"/></g>`).join('');
+    return chart(chapter,land,'',marks+(here?`<g class="atlas-position" transform="translate(540 83)">
+      <clipPath id="atlas-face"><circle r="26"/></clipPath><circle r="28"/>
+      <image href="assets/hud-player-portrait-ink-v2.fine.webp" x="-26" y="-26" width="52" height="52" clip-path="url(#atlas-face)"/></g>`:''));
+  }
   const emblem=i=>`<svg viewBox="-52 -77 104 96" aria-hidden="true"><g class="atlas-drawing" style="${paint(biomes[i][0])}"><use href="#${['grove','peak','falls','bolt','star'][i]}"/></g></svg>`;
-  window.DaylessAtlas={board,emblem,miniature};
+  window.DaylessAtlas={board,united,emblem,miniature};
 })();
