@@ -1906,11 +1906,13 @@
 .touch-input #panel:is(.tree-node span),.touch-input #panel :is(.tree-node span){width: 9cqh;}
 .touch-input #panel:is(.tree-node.evolution span),.touch-input #panel :is(.tree-node.evolution span){width: 11cqh;}
 }
+    .game-wrap.touch-input{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    .touch-input #panel .panel-head>div{display:flex;flex-direction:column}
     .touch-input #panel#panel#panel#panel:not([data-id="touchLayout"]){
       --panel-w:1110px;--panel-h:670px;
-      zoom:var(--window-scale,1);width:740px;height:560px;
+      zoom:1;width:740px;height:560px;
       max-width:1110px;max-height:670px;
-      inset:50% auto auto 50%;transform:translate(-50%,-50%);
+      inset:50% auto auto 50%;transform:translate(-50%,-50%) scale(var(--window-scale,1));transform-origin:center;
     }
     .touch-input #panel#panel#panel#panel:is([data-id="inventory"],[data-id="warehouse"],[data-id="practice"]){width:1110px;height:670px}
     .touch-input #panel#panel#panel#panel[data-id="journey"]{width:760px;height:558px}

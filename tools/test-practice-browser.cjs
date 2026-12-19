@@ -15,6 +15,7 @@ async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,chromiumSandbox:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   try{
+    if(process.env.CHECK_MOBILE_PANELS){await require('./test-mobile-panels.cjs')({browser,base});return;}
     const page=await browser.newPage({viewport:{width:1440,height:960}});
     page.setDefaultTimeout(8000);
     const errors=[];
