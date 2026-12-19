@@ -823,5 +823,6 @@ async function main() {
   assert.equal(saved.otherHeroes[2].playerName,'第二把剑');
   assert.equal(saved.warehouse.gear.length+saved.gear.length,0);
   console.log('Checked independent heroes, shared storage and a single cross-class weapon transfer');
+  require('./test-practice.cjs')({run,advance,assert,querySelector,sandbox});
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

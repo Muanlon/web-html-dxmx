@@ -1,0 +1,30 @@
+.practice-controls[hidden]{display:none}
+.practice-controls{position:absolute;z-index:12;left:8px;top:25%;width:242px;max-width:28%;padding:9px;border:1px solid #ad8b57;border-radius:8px;background:#2b211de8;color:#ffe9bd;font:inherit;font-size:12px;line-height:1.4;box-shadow:0 3px 16px #0006}
+.practice-controls header{display:flex;justify-content:space-between;gap:5px;margin-bottom:6px;font-size:11px}
+.practice-controls #practiceSkills,.practice-controls footer{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.practice-controls footer{margin-top:7px}
+.practice-controls button{padding:6px 3px;border:1px solid #9b794a;border-radius:5px;background:#513b2b;color:#ffe7bb;font:inherit;font-size:11px;font-weight:700;line-height:1.3;cursor:pointer;touch-action:manipulation}
+.practice-controls button:active{background:#87603a}
+.practice-mode #taskTracker{visibility:hidden}
+#panel[data-id="practice"]{width:var(--panel-w);height:var(--panel-h)}
+#panel[data-id="practice"][open]{display:flex;flex-direction:column}
+#panel[data-id="practice"] .panel-head{flex-shrink:0}
+#panel[data-id="practice"] .panel-body{overflow:auto;min-height:0;flex:1}
+.practice-panel{display:grid;gap:12px;font-size:13px}
+.practice-panel section{padding:12px;border:1px solid #8e7048;border-radius:7px;background:#33271ee6}
+.practice-panel h3{margin:0 0 8px;color:#f7ce84;font-size:15px}
+.practice-panel p{margin:0 0 10px;color:#c9b89a;font-size:12px}
+.practice-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.practice-panel label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#e5d0aa;font-size:11px}
+.practice-panel input,.practice-panel select{box-sizing:border-box;min-width:0;width:100%;padding:6px;border:1px solid #96754e;border-radius:4px;background:#241c18;color:#ffe8be;font:inherit;font-size:12px}
+.practice-panel option{background:#241c18}
+.practice-panel .practice-options{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.practice-panel .practice-check{display:flex;flex-direction:row;align-items:center;gap:4px}
+.practice-panel input[type="checkbox"]{width:15px;height:15px;accent-color:#ecc26f}
+.practice-panel button{padding:7px 10px;margin:3px;border:1px solid #96754e;border-radius:5px;background:#57402e;color:#fbe6bd;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.practice-panel button.primary{background:linear-gradient(#ffe3a2,#d99c48);color:#402810}
+.practice-skill{display:grid;grid-template-columns:1.1fr .6fr repeat(4,1fr);gap:6px;align-items:center;padding:8px 0;border-top:1px solid #92724755}
+.practice-skill b{font-size:12px;color:#a5e0cf}
+.practice-footer{position:sticky;bottom:-1px;display:flex;gap:8px;justify-content:flex-end;padding:8px;background:#2b211cf5;border-top:1px solid #96754e}
+.practice-mode .practice-controls{pointer-events:auto}
+@container(max-width:650px){.practice-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.practice-skill{grid-template-columns:repeat(3,minmax(0,1fr))}.practice-controls{padding:5px;max-width:30%}.practice-controls button{font-size:10px;padding:5px 2px}}

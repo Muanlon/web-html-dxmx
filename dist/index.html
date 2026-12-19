@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="prologue.css?v=2">
   <link rel="stylesheet" href="tutorial.css?v=1">
   <link rel="stylesheet" href="skills.css?v=1">
+  <link rel="stylesheet" href="practice.css?v=1">
 </head>
 <body>
   <main class="shell">
@@ -69,6 +70,11 @@
       <div id="eliteHud" class="elite-hud hidden"><strong id="eliteName">菌脉异变体</strong><div id="eliteBars" class="elite-bars"><span><i></i></span><span><i></i></span><span><i></i></span></div><div class="elite-poise"><span><i id="elitePoiseBar"></i></span></div><div class="enemy-buffs"><span id="eliteDefenseIcon" title="精英减伤 58%" aria-label="精英减伤 58%">◆</span><span title="菌脉侵染：本图小怪狂暴" aria-label="菌脉侵染">♨</span><span id="eliteWeakIcon" class="weak hidden" title="硬直击破：承伤增加 50%" aria-label="硬直击破">✦</span></div><small id="eliteStatus">异变领域 · 三层生命</small></div>
       <button id="quickEquip" type="button" class="hidden" aria-live="polite"></button>
       <div id="toast" class="toast"></div>
+      <aside id="practiceControls" class="practice-controls" hidden aria-label="练功房快捷调试">
+        <header><b>练功房</b><span id="practiceDamage">累计伤害 0</span></header>
+        <div id="practiceSkills"></div>
+        <footer><button data-practice="ready">恢复 / 清冷却</button><button data-practice="reset">重置目标</button><button data-practice="config">配置</button><button data-practice="exit">退出</button></footer>
+      </aside>
       <div id="prompt" class="prompt hidden">点击互动</div>
       <section id="debugEditor" class="debug-editor hidden" aria-label="地图调试工具">
         <header><b>地图调试模式</b><span id="debugStatus">选择平台或资源进行编辑</span></header>
@@ -234,13 +240,13 @@
   <script src="mage-fx.js?v=11"></script>
   <script src="weapons.js?v=6"></script>
   <script src="enhancement.js?v=1"></script>
-  <link rel="stylesheet" href="mobile-windows.css?v=4">
+  <link rel="stylesheet" href="mobile-windows.css?v=5">
   <script src="skill-branches.js?v=4"></script>
   <link rel="stylesheet" href="title-effects.css?v=4">
   <script src="title-effects.js?v=4"></script>
   <script src="branch-icons.js?v=4"></script>
   <link rel="stylesheet" href="badge-effects.css?v=5">
   <script src="badge-effects.js?v=3"></script>
-  <script src="game.js?v=287"></script>
+  <script src="game.js?v=289"></script>
 </body>
 </html>
