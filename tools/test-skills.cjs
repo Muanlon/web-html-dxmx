@@ -55,7 +55,11 @@ module.exports=({run,advance,assert})=>{
     advance(45);
     for(let id=0;id<4;id++){
       run(`setupShot('${weapon}',80,[${id}]);state.skillPair=[${id},${(id+1)%4}];state.skillPaths={${id}:[1,2,1,0,0]};refreshLoadout();useSkill(${id})`);
-      run('updateAttackQueue(.3)');
+      if(weapon==='bow'&&id===3){
+        assert(run('bowShadow.life===11&&bowShadow.branch.slow===1.5&&bowShadow.branch.controlled===.5'));
+        continue;
+      }
+      run('updateAttackQueue(.5);updateAttackQueue(.32)');
       assert(run('attacks.some(a=>a.group.wide&&a.group.bind&&a.group.execute)'),weapon+' active branches '+id);
     }
   }
@@ -69,6 +73,13 @@ module.exports=({run,advance,assert})=>{
       assert.equal(run(`cardInfo({kind:'branch',id:${id},extra:${tier*3+option}},0).description`),description,'card and skill tree must share the same branch');
       descriptions.push(description);
       assert(description.length>5);
+      if(weapon==='bow'&&id===3){
+        assert(run('bowShadow&&bowShadow.life>=6'));
+        if(effect.slow)assert(run('shadowGroup(attackGroup(1)).branch.slow===1.5'));
+        if(effect.shield)assert(run('player.shield>0&&player.shieldTime>=3'));
+        continue;
+      }
+      if(weapon==='bow'&&id===2)run('updateAttackQueue(.32)');
       assert(run(`attacks.some(a=>a.group.skill===${id})`),weapon+' branch casts');
       if(effect.stun)assert(run(`attacks.some(a=>a.group.skill===${id}&&a.stun>=${effect.stun})`));
       if(effect.slow)assert(run(`attacks.some(a=>a.group.skill===${id}&&a.slow>=${effect.slow})`));

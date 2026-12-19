@@ -173,7 +173,7 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   run("globalThis.airMap=fieldMaps.find(m=>!m.activity&&m.primary.behavior==='moth');finishMap(airMap);finishLine(airMap.chapter);enterZone('forest',110,false,airMap.id,true);enemies=[makeEnemy(player.x+80,'moth')]");
   assert(run("recommendDraft(standardOffer).reason.includes('飞行')"));
   run("enemies=[makeEnemy(player.x+50,'elite')]");
-  assert.equal(run("recommendDraft(standardOffer).card.id"),1,'focus strong enemy nearby');
+  assert.equal(run("recommendDraft(standardOffer).card.id"),0,'use triple shot on a lone strong enemy');
   run("state.bossCleared=[];enterZone('camp');enterZone('boss')");
   assert(run("enemies.length===1&&enemies[0].type==='boss'&&!cardBuild(state.run)&&!state.run.queue.length"),'normal boss starts directly without cards');
   run("queueCard(enemies[0]);onCardKill(enemies[0]);updateDraft(1)");

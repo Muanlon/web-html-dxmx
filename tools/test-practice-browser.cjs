@@ -66,8 +66,19 @@ async function main(){
     await phone.evaluate(()=>window.__practiceTest("state=fresh();state.firstRun=null;running=true;title.classList.add('hidden');firstRun.hidden=true;gameWrap.classList.remove('opening');enterZone('camp',320,false);openPanel('practice')"));
     const mobilePanel=await phone.locator('#panel').boundingBox(),mobileWrap=await phone.locator('.game-wrap').boundingBox();
     assert(mobilePanel.height<=mobileWrap.height*.86&&mobilePanel.width<=mobileWrap.width*.8);
+    await phone.locator('#lab-job').selectOption('bow');
+    await phone.getByRole('button',{name:'应用角色与战斗设置',exact:true}).tap();
+    const check=script=>phone.evaluate(code=>window.__practiceTest(code),script);
+    assert(await check('criticalChance(true)>criticalChance(false)&&criticalMultiplier(true)>criticalMultiplier(false)'));
     await phone.getByRole('button',{name:'全部材料与金币补满',exact:true}).tap();
     await phone.getByRole('button',{name:'开始验证 / 关闭配置',exact:true}).tap();
+    for(const i of [3,0,1,2,4]){
+      await phone.locator('#practiceControls [data-practice="cast-'+i+'"]').tap();
+      await phone.waitForTimeout(i===4?1450:620);
+    }
+    assert(await check("practice.damage>0&&skillNames()[4]==='箭神一击'"));
+    const art=await phone.locator('#buffHud [data-skill] i').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundImage));
+    assert.equal(new Set(art).size,4,'each archer skill has a distinct HUD icon');
     await phone.locator('#practiceControls [data-practice="config"]').tap();
     if(process.env.PRACTICE_PREVIEW)await phone.locator('.game-wrap').screenshot({path:path.join(process.env.PRACTICE_PREVIEW,'practice-mobile.png')});
     await phone.evaluate(()=>window.__practiceTest('leavePractice()'));

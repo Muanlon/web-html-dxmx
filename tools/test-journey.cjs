@@ -11,6 +11,8 @@ module.exports=({run,advance,assert,querySelector})=>{
     }`);
   for(const dir of [-1,1])for(const storm of [0,3]){
     run(`setupShot('bow',120,[2]);player.dir=${dir};state.effectLevel=player.dir<0?'reduced':'full';state.talents.bow.storm=${storm};pressAction('attack')`);
+    assert(run("!attacks.length&&effects.some(f=>f.kind==='bowDraw')"));
+    run("updateAttackQueue(.32);draw();updateAttackQueue(.32)");
     const {maxLife:life,arrows,delay}=run("attacks.find(a=>a.kind==='rain')");
     assert.equal(arrows.length,storm?27:9);
     assert.equal(arrows[0].land,delay);

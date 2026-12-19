@@ -223,10 +223,10 @@ function checkDeviceParity() {
     run(touch?"mobileInput.axis=mobileInput.axisY=Math.SQRT1_2":"keys[state.keyBindings.right]=keys[state.keyBindings.down]=true");
     advance(6);
     const move=run('[player.x,player.laneOffset,player.vx].map(n=>n.toFixed(6)).join()');
-    run("clearControls();player.x=1080;castSkyDomain(10);updateAttackQueue(1/60)");
-    const area=run("attacks.find(a=>a.kind==='rain')");
-    assert.equal(area.w,960);
-    assert.equal(area.x,1080-960*.42);
+    run("clearControls();player.x=1080;state.jobs.bow=true;state.jobUpgrades.bow=false;triggerFinisher(enemies[0]);updateAttackQueue(.48)");
+    const area=run("attacks.find(a=>a.kind==='divine')");
+    assert.equal(area.w,248);
+    assert.equal(area.x+area.w/2,run('enemies[0].x+enemies[0].w/2'));
     run("hitStop=0;impactAge=1;enemies[0].x=1690;damageEnemy(enemies[0],1)");
     assert.equal(run('hitStop'),0,'extra scenery cannot extend combat hit stop');
     return {spawn,move};
@@ -298,6 +298,7 @@ async function main() {
   run(read('helm.js'));
   run(read('gear-effects.js'));
   run(read('mage-fx.js'));
+  run(read('bow-fx.js'));
   run(read('weapons.js'));
   run(read('enhancement.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
@@ -388,7 +389,7 @@ async function main() {
       player.autoTarget=target;
     }
   `);
-  const shots={sword:[0,90,8],staff:[3,202,43],bow:[1,115,13]};
+  const shots={sword:[0,90,8],staff:[3,202,43],bow:[1,115,29]};
   for(const [weapon,[preview,range,frames]] of Object.entries(shots)) for(let rank=-1;rank<5;rank++) {
     timers.clear();
     const start=calls.length;
@@ -397,7 +398,8 @@ async function main() {
     run(rank===-1?'doAttack()':rank===4?'triggerFinisher(enemies[0])':`useSkill(${rank})`);
     // Exercise airborne projectiles as well as the impact frames.
     advance(6);run('draw()');
-    advance((preview===rank?frames:rank===3?35:12)-6);
+    if(weapon==='bow'&&rank===3)run('player.attackCd=0;doAttack()');
+    advance((weapon==='bow'&&rank>=0?[45,frames,57,30,76][rank]:preview===rank?frames:rank===3?35:12)-6);
     if(preview===rank)render(weapon);else run('draw()');
     const events=calls.slice(start);
     assert.ok(events.some(([api,w,n])=>w===weapon&&(rank===-1?api==='attack':api==='skill'&&rank===n)),label+' cast');
@@ -416,7 +418,7 @@ async function main() {
   run("playerHit(10,player.x+20,'mush');state.mp=0;useSkill(0)");
   const heard=new Set(calls.filter(([api])=>api==='sfx').map(([,name])=>name));
   console.log('Checked 3 basic attacks, 15 skills and events:',[...heard].join(', '));
-  for (const name of ['zone','skyPulse','starPulse','step','dash','land','playerHit','blocked']) assert.ok(heard.has(name),name);
+  for (const name of ['zone','divineLand','starPulse','step','dash','land','playerHit','blocked']) assert.ok(heard.has(name),name);
   timers.clear();
   run("setupShot('sword',80,[]);player.attackCd=.1;pressAction('attack')");
   advance(10);
@@ -454,10 +456,10 @@ async function main() {
   }
   run("setupShot('bow',218);state.auto=true;state.mp=60;player.attackCd=player.skillCd[0]=.1;pressAction('attack')");
   advance(11);
-  assert.ok(run("player.skillCd[0]>0 && !player.skillCd[1] && attacks.some(a=>a.kind==='pierce')"),'buffered attack precedes auto');
+  assert.ok(run("player.skillCd[0]>0 && !player.skillCd[1] && attacks.some(a=>a.kind==='triple')"),'buffered attack precedes auto');
   run("state.auto=false;setupShot('bow',220);heldAttack=1;player.attackCd=player.skillCd[0]=.04;pressAction('attack')");
   advance(6);
-  assert.ok(run("attacks.length===1 && attacks[0].kind==='pierce' && !pendingAttacks.length"),'hold does not double-cast a buffered attack');
+  assert.ok(run("attacks.length===1 && attacks[0].kind==='triple' && pendingAttacks.length===2"),'hold does not double-cast a buffered attack');
   run("clearControls();setupShot('staff',300,[]);keys[state.keyBindings.left]=true;pressAction('attack')");
   advance(4);
   assert.ok(run("attacks[0].dir===-1 && player.dir===-1"),'turn and fire');
@@ -633,14 +635,14 @@ async function main() {
     })()`);
     assert.ok(arrowDrawn,level+' close shot leaves a visible arrow after contact');
   }
-  run("setupShot('bow',300);useSkill(1)");
+  run("setupShot('bow',300);useSkill(0)");
   advance(3);
   assert.equal(run('pendingAttacks.length'),2,'two more arrows scheduled');
   run("running=false");
   advance(15);
   assert.equal(run('pendingAttacks.length'),2,'pause holds volley');
   run("running=true");
-  advance(6);
+  advance(7);
   assert.equal(run('pendingAttacks.length'),1,'second shot released separately');
   run("enterZone('camp')");
   assert.equal(run('pendingAttacks.length'),0,'cancel queued volley on map change');
@@ -738,7 +740,7 @@ async function main() {
   assert.ok(run("!state.auto && !gameWrap.classList.contains('auto-active')"),'restore manual controls');
   console.log('Checked mobile auto mode and input handoff');
   run(`function meterHit(e){
-    resolveAttackHit({kind:'pierce',damage:24,dir:1,stun:2,slow:0,hits:new Set(),
+    resolveAttackHit({kind:'heavy',damage:24,dir:1,stun:2,slow:0,hits:new Set(),
       group:{targets:new Set(),maxTargets:1},originX:player.x,y:player.y,h:20},e);
   }`);
   for(const type of ['boss','elite','mush','moth']){
@@ -788,6 +790,7 @@ async function main() {
   require('./test-trial.cjs')(harness);
   require('./test-progression.cjs')(harness);
   require('./test-combat-run.cjs')(harness);
+  require('./test-archer.cjs')(harness);
   require('./test-draft.cjs')(harness);
   require('./test-skills.cjs')(harness);
   require('./test-infinity.cjs')(harness);

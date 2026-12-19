@@ -31,7 +31,7 @@ window.DaylessSkills=(()=>{
     const known=chosen[tier]!=null,unlock=tier===4&&level===4;
     const hint=known?(chosen[tier]===option?'已习得':'已选其他分支'):unlock?'升至五级后再选方向':tier===4?'进化 · 二选一':'强化 · 三选一';
     const cost=known?hint:tier>level?'需先升至 Lv.'+tier:!points?'技能点不足':unlock?'解锁进化 · 1 点':tier===4?'确认进化 · 1 点':'学习分支 · 1 点';
-    const state=selected<4?(pair.includes(selected)?'出战中':'未出战'):selected===5?'闪避触发':'连击触发';
+    const state=skills[selected].trigger||(selected<4?(pair.includes(selected)?'出战中':'未出战'):selected===5?'闪避触发':'连击触发');
     return `<section class="skill-tree"${pick?' inert':''}>
       <header><strong><small>DAYLESS</small>技能</strong><span>${roleName}</span>
         <div class="tree-score">技能点 <b>${points}</b></div>
