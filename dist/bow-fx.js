@@ -11,7 +11,7 @@ window.DaylessBowFX=(()=>{
   // Apply opacity once to the assembled silhouette, including overlapping trails and sparks.
   const layer=document.createElement('canvas');
   const mask=layer.getContext('2d');
-  function shadowLayer(c,x,y,w,h,paint,tint=true){
+  function shadowLayer(c,x,y,w,h,paint,tint=true,alpha=opacity){
     // Leave transparent pixels around a cropped draw even when the next effect is smaller.
     const sw=Math.ceil(w*2)+4,sh=Math.ceil(h*2)+4;
     if(layer.width<sw)layer.width=sw;
@@ -23,7 +23,7 @@ window.DaylessBowFX=(()=>{
       mask.save();mask.globalCompositeOperation='source-atop';
       mask.fillStyle=black;mask.fillRect(0,0,sw,sh);mask.restore();
     }
-    c.save();c.globalAlpha*=opacity;c.drawImage(layer,0,0,w*2,h*2,x,y,w,h);c.restore();
+    c.save();c.globalAlpha*=alpha;c.drawImage(layer,0,0,w*2,h*2,x,y,w,h);c.restore();
   }
   function fill(c,color){c.fillStyle=color;c.fill();}
   function line(c,color,w){c.lineWidth=w;c.strokeStyle=color;c.stroke();}
