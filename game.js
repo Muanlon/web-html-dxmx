@@ -129,7 +129,7 @@
     achievements:[],ores:{},inventory:{potion:3,mushroomCap:0,venom:0},warehouse:{iron:0,spore:0,core:0,potion:0,gear:[]},equipment:{weapon:null,offhand:null,helmet:null,charm:null,armor:null,boots:null},gear:[],gearSeq:1,quests:freshQuests(),nextRegionUnlocked:false,jobPermit:false,questStage:0,
     playerName:'地心旅人',damageMode:'stack',effectLevel:'full',vibration:true,talentVersion:TALENT_VERSION,keyBindings:{...defaultKeyBindings},quickItems:[null,null,null],fieldMapId:'c1s1m1',unlockedFieldMaps:['c1s1m1'],visitedFieldMaps:[],fieldKills:{},mapActivities:{},mapEdits:{},campEdit:null,chapterOneRewards:[],bossCleared:[],activeBossChapter:0,cosmetics:{titles:['rookie'],icons:['leaf'],emotes:['wave'],title:'rookie',icon:'leaf'}
   });
-  let state = fresh(),loadedState={};
+  let state = fresh(),loadedState={},practice=null;
   try { loadedState=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(LEGACY_SAVE_KEY)||'{}');state = {...state,...loadedState}; } catch(_) {}
   // The active hero stays at the save root for existing saves. Inactive slots never own a copy of the vault.
   // Older saves keyed inactive heroes by weapon. Numbered slots allow duplicate classes.
@@ -431,6 +431,7 @@
     if(state.zone!=='forest')return;ensureEditorAnchors();ensureEditorZOrder();state.mapEdits[state.fieldMapId]={platforms:platforms('forest').map(p=>({...p})),decor:foregroundDecor.map(d=>({...d})),details:foregroundDetails.map(d=>({...d}))};save(false);miniMapDue=true;const status=$('#debugStatus');if(status)status.textContent=`${message} · ${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
   }
   function setMapEditor(enabled){
+    if(practice){notify('练功房请使用目标与装备配置');return;}
     if(enabled&&(!running||!['forest','camp'].includes(state.zone))){notify('当前场景不支持调试编辑');return;}
     if(mapEditor.enabled===enabled)return;if(enabled)collectPendingDrops();if(!enabled)(state.zone==='camp'?saveCampEdit:saveMapEdit)('编辑完成并保存');mapEditor.enabled=enabled;mapEditor.selection=mapEditor.drag=null;mapEditor.nudgeDirty=false;$('#debugEditor').classList.toggle('hidden',!enabled);canvas.classList.toggle('editing-map',enabled);state.auto=false;clearControls();
     if(enabled){syncHud();if(state.zone==='forest')ensureEditorAnchors();enemies=[];attacks=[];effects=[];particles=[];drops=[];respawns=[];updateEditorButtons();$('#debugStatus').textContent=state.zone==='camp'?'点击 NPC 或站立平台并拖动':'点击资产后方向键微调 1 像素 · WASD 移动视野';$('#panel').close();notify(state.zone==='camp'?'营地调试模式已开启':'地图调试模式已开启 · 拖动地面资源');}
@@ -1370,6 +1371,7 @@
     audio.sfx('level');notify(`领取任务奖励 · ${questDefs[id].reward}`);addChatMessage('system',`任务完成 · ${questDefs[id].name}`,'xp');syncHud();save(false);}
 
   function save(show=true){
+    if(practice)return;
     localStorage.setItem(SAVE_KEY,JSON.stringify({...state,activeSlot,otherHeroes}));
     if(show) notify('进度已保存');
   }
@@ -1415,8 +1417,8 @@
     damageNumbers.push({x,y,value,critical,taken,group,cumulative,hold:cumulative?.8:0,pulse:1,life,size,half});
     if(damageNumbers.length>40)damageNumbers.shift();
   }
-  function criticalChance(){const base=state.weapon==='bow'&&activeRoute()==='burst'?.22:state.weapon==='sword'&&activeRoute()==='melee'?.18:.12;return Math.min(.75,base+(state.weapon==='bow'?.03*talentRank('crit'):0)+(comboCount>=30?.08:0)+(classBuff()&&trained(4,3,1)?.12:0));}
-  const criticalMultiplier=()=>1.75+(state.weapon==='bow'?.1*talentRank('crit'):0);
+  function criticalChance(){if(practice?.crit!==undefined)return practice.crit/100;const base=state.weapon==='bow'&&activeRoute()==='burst'?.22:state.weapon==='sword'&&activeRoute()==='melee'?.18:.12;return Math.min(.75,base+(state.weapon==='bow'?.03*talentRank('crit'):0)+(comboCount>=30?.08:0)+(classBuff()&&trained(4,3,1)?.12:0));}
+  const criticalMultiplier=()=>practice?.critDamage!==undefined?practice.critDamage/100:1.75+(state.weapon==='bow'?.1*talentRank('crit'):0);
   function channelState(){return state.channels[1];}
   {
     const b=channelState().bounty;
@@ -1426,6 +1428,7 @@
     }
   }
   function refreshChannelElite(){
+    if(practice)return;
     const line=channelState(),now=Date.now();
     if(line.eliteReady&&line.eliteExpiresAt&&now>=line.eliteExpiresAt){
       line.eliteReady=false;line.eliteExpiresAt=0;line.eliteRespawnAt=now+7200000;
@@ -1718,6 +1721,7 @@
     ambientJellies=Array.from({length:count},()=>({x:Math.random()*zoneWidth,y:minY+Math.random()*(maxY-minY),size:66+Math.random()*42,phase:Math.random()*Math.PI*2,speed:(10+Math.random()*17)*(Math.random()<.5?-1:1),bob:12+Math.random()*24,bobSpeed:.45+Math.random()*.55,alpha:.72+Math.random()*.2}));
   }
   function enterZone(zone,x=110,announce=true,fieldMapId=state.fieldMapId,requestedEndless){
+    if(practice&&!practice.travel){notify('请先退出练功房，再切换地图');return;}
     if(!state.unlockedFieldMaps.includes(fieldMapId)){
       if(zone==='forest'){
         if(bountyTarget()!==fieldMapId||channelState().bounty.status!=='active')return;
@@ -2178,6 +2182,7 @@
   }
   const offer=$('#bountyOffer');
   function showBountyOffer(){
+    if(practice){offer.hidden=true;return;}
     const b=channelState().bounty;
     const visible=running&&b?.status==='available'&&!b.dismissed&&bountyTarget()&&!$('#panel').open&&!draftOpen()&&!mapEditor.enabled&&!touchDraft;
     offer.hidden=!visible;
@@ -2302,6 +2307,7 @@
   }
   function damageEnemy(e,amount,knock=0,critical=false,weight=1){
     if(e.dead)return false;
+    if(practice)practice.damage+=Math.max(0,amount);
     player.lastCombatAt=Date.now();
     e.hpLosses.push({amount:Math.min(e.hp,amount),time:.32});
     e.hp=Math.max(0,e.hp-amount);
@@ -2318,6 +2324,11 @@
     soundAt('enemyHit',e.x+e.w/2,e.type,e.type==='boss'||e.type==='elite'?1:.72,{weapon:state.weapon,critical,weight});
     if((e.type==='elite'||e.type==='boss')&&e.hp>0){const nextLayer=Math.max(1,Math.ceil(e.hp/e.maxHp*3));if(nextLayer<e.healthLayer){e.healthLayer=nextLayer;shake=10;audio.sfx('break');effects.push({x:e.x+e.w/2,y:e.y+e.h/2,dir:1,kind:'eliteRespawn',life:.7,maxLife:.7,color:'#b9bcc4'});notify(`${e.type==='boss'?'首领':'精英'}生命层破碎 · 剩余 ${nextLayer} 层`);}}
     if(e.hp<=0){
+      if(practice){
+        if(practice.immortal){e.hp=e.maxHp;e.hpLosses=[];e.healthLayer=e.maxPoise?3:1;}
+        else{e.dead=true;e.deathTime=e.deathDuration=.65;e.deathFade=.3;soundAt('enemyDeath',e.x+e.w/2,e.type);}
+        return true;
+      }
       e.dead=true;
       if(e.expedition?.kind==='trial'){defeatTrialEnemy(e);return true;}
       onCardKill(e);
@@ -2374,7 +2385,7 @@
     }
     const blocked=absorbed>0&&!dealt,dir=from<player.x+player.w/2?1:-1;
     const weight=blocked?.5:clamp((sourceType==='boss'?1.25:sourceType==='elite'?1.12:.86)+Math.min(.23,dealt/state.maxHp)+(critical?.25:0),.5,1.5);
-    player.shield-=absorbed;state.hp-=dealt;player.inv=sourceType==='elite'?.9:.7;
+    player.shield-=absorbed;state.hp-=dealt;if(practice?.life)state.hp=Math.max(1,state.hp);player.inv=sourceType==='elite'?.9:.7;
     player.hitDir=dir;player.hitWeight=weight;player.hurtTime=blocked?0:.26;
     damageFlash=blocked?0:state.effectLevel==='reduced'?.16:.32;
     if(dealt){
@@ -3243,6 +3254,7 @@
   }
 
   function targetCameraX(){
+    if(practice)return (zoneWidth-W)/2;
     const width=state.zone==='camp'?BASE_W:zoneWidth;
     const target=width<=W?(width-W)/2:clamp(player.x-W*.42,0,width-W);
     return clamp(target,player.x+player.w+controlRight-W,player.x-controlLeft);
@@ -3262,6 +3274,13 @@
   }
   function update(dt,elapsed=dt,uiElapsed=elapsed){
     if(!running)return;
+    if(practice){
+      if($('#panel').open&&$('#panel').dataset.id==='practice')return;
+      if(practice.life)state.hp=state.maxHp;
+      if(practice.mana)state.mp=state.maxMp;
+      if(practice.cooldown){player.skillCd.fill(0);player.dashCd=0;}
+      $('#practiceDamage').textContent='累计伤害 '+Math.round(practice.damage).toLocaleString();
+    }
     if(draftOpen())return tickDraft();
     if(gearOffers.length&&offer.hidden&&!$('#panel').open)tickGearOffer(uiElapsed);
     updateDraft(dt);
@@ -3342,6 +3361,10 @@
     enemies.forEach(e=>{
       if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
       if(e.poiseBroken){e.animState='hit';return;}
+      if(practice&&!practice.moving){
+        e.x=clamp(e.x+e.vx*dt,12,zoneWidth-e.w-12);e.vx*=Math.exp(-dt*12);e.y=e.type==='moth'?e.floorY-92:e.floorY-e.h;
+        e.animState=e.hit>0?'hit':'idle';e.animStateTime+=dt;return;
+      }
       const d=player.x+player.w/2-(e.x+e.w/2),playerSupport=platforms()[player.platformId],playerFloor=playerSupport?actorFloorY(playerSupport,player.laneOffset):player.y+player.h,laneDelta=playerFloor-e.floorY,sameLayer=Math.abs(laneDelta)<=18,engaged=e.platformId===player.platformId&&Math.abs(d)<=140,near=engaged&&sameLayer&&Math.abs(d)<=100,speedScale=(e.slow>0?.45:1)*(e.enraged?1.15:1)*(e.speedMult||1);
       e.patrolPause=Math.max(0,(e.patrolPause||0)-dt);if(e.patrolTargetX===undefined||e.patrolTargetX<e.minX||e.patrolTargetX>e.maxX||Math.abs(e.patrolTargetX-e.x)<18){if(e.patrolPause<=0)chooseEnemyPatrolTarget(e);}const patrolDir=e.patrolPause>0?0:Math.sign(e.patrolTargetX-e.x),patrolLaneDir=Math.abs((e.patrolTargetLane||0)-e.laneOffset)>3?Math.sign((e.patrolTargetLane||0)-e.laneOffset):0,laneDir=engaged?Math.sign(laneDelta):patrolLaneDir;if(support?.kind==='ground'&&e.attackTime<=0&&!knockedBack&&e.stun<=0){const laneSpeed=(e.type==='boss'?38:e.type==='elite'?46:e.type==='moth'?64:54)*speedScale;e.laneOffset=clamp(e.laneOffset+laneDir*laneSpeed*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);e.floorY=actorFloorY(support,e.laneOffset);}
       if(!knockedBack&&e.attackTime<=0)e.dir=(engaged?Math.sign(d):patrolDir)||e.dir;
@@ -3588,7 +3611,7 @@
     ctx.save();ctx.translate(viewX,viewY);
     const front=[];
     if(state.zone==='forest'){drawSectionProps();drawEnvironmentItems(front);drawForegroundLandmarks();drawExploration();}else drawPlatforms();
-    if(state.zone==='camp')drawCamp();else if(state.zone==='boss')drawBossProps();
+    if(state.zone==='camp')drawCamp();else if(state.zone==='boss'&&!practice)drawBossProps();
     const frontEffects=[];
     // Tall eruptions behind the actors. Their contact sparks stay on top.
     for(const a of attacks)if(a.kind==='rain'&&a.life>0&&a.h<H&&!a.talentEcho&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawRainField(a);
@@ -5875,10 +5898,172 @@
     battle:battlePanel,
     codex:()=>({k:'RESTORATION ARCHIVE',t:'收藏图鉴',h:`${codexTabsHtml()}${codexTab==='equipment'?equipmentCodexHtml():monsterCodexHtml()}`})
   };
+  function practiceField(id,label,value,min=0,max=999999999){
+    return `<label>${label}<input type="number" id="lab-${id}" min="${min}" max="${max}" value="${value}" step="1"></label>`;
+  }
+  function practiceSelect(id,label,items,value){
+    return `<label>${label}<select id="lab-${id}">${items.map(([key,name])=>`<option value="${key}" ${String(key)===String(value)?'selected':''}>${escapeHtml(String(name))}</option>`).join('')}</select></label>`;
+  }
+  function practiceValue(id,fallback=0,min=0,max=999999999){
+    const el=$('#lab-'+id),value=el?.value.trim();
+    return value===''||value===undefined?fallback:clamp(Math.round(Number(value)||0),min,max);
+  }
+  function practicePanel(){
+    const number=practiceField,select=practiceSelect,jobs=Object.entries(gearJobs),toggle=(id,label)=>`<label class="practice-check"><input id="lab-${id}" type="checkbox" ${practice[id]?'checked':''}>${label}</label>`;
+    const skills=skillTree().map((skill,i)=>{
+      const slot=i<4?runSkill(i):null,path=skillPath(i),level=slot?.level||Math.min(5,path.length+1);
+      return `<div class="practice-skill"><b>${skill.name}</b>${select('skill-'+i,'等级',[1,2,3,4,5].map(n=>[n,'Lv.'+n]),level)}${[0,1,2].map(tier=>select('branch-'+i+'-'+tier,'Lv.'+(tier+2),skill.levels[tier+1].map((node,j)=>[j,node.name]),slot?.branches?.[tier]??path[tier]??0)).join('')}${select('evo-'+i,'进化',[[0,'无进化'],...skill.levels[4].map((node,j)=>[j+1,node.name])],slot?.evo??((path[4]??-1)+1))}</div>`;
+    }).join('');
+    const ores=Object.entries(forge.materials).flatMap(([key,ore])=>forge.grades.map((grade,i)=>['ore:'+key+':'+i,grade+ore.name+' · Lv.'+ore.set.level]));
+    return {k:'TRAINING ROOM',t:'练功房 · 配置与验证',h:`<div class="practice-panel">
+      <p class="practice-note">独立测试状态 · 离开后恢复原角色。配置窗口打开时暂停战斗，背包、锻造与技能页面均可正常测试。</p>
+      <section><h3>角色与战斗</h3><div class="practice-fields">
+      ${select('job','测试职业',jobs,state.weapon)}${number('level','角色等级',state.level,1,MAX_LEVEL)}${number('hp','生命上限',state.maxHp,1)}${number('mp','魔力上限',state.maxMp,1)}
+      ${number('attack','基础攻击',state.attack,1)}${number('defense','基础防御',state.defense)}${number('crit','暴击率 %',practice.crit??Math.round(criticalChance()*100),0,100)}${number('critDamage','暴击伤害 %',practice.critDamage??Math.round(criticalMultiplier()*100),100,5000)}
+      </div><div class="practice-options">${toggle('life','生命不减')}${toggle('mana','无限魔力')}${toggle('cooldown','无冷却')}${toggle('immortal','目标不死亡')}${toggle('moving','目标主动攻击')}${toggle('ultimate','终极技能进阶')}</div>
+      <button class="primary" data-practice="player">应用角色与战斗设置</button><button data-practice="talents">基本天赋</button><button data-practice="battle">技能树</button></section>
+      <section><h3>技能与升级分支</h3><p>每个技能单独配置。练功房可同时测试四个主动技能，两个被动与终极技能。</p>${skills}<button class="primary" data-practice="skills">应用技能配置</button></section>
+      <section><h3>增益与异常状态</h3><div class="practice-fields">${select('buff','状态效果',Object.keys(player.buffs).map(key=>[key,({swift:'移速提升',talentGuard:'天赋防御',attack:'攻击提升',defense:'防御提升',xp:'经验提升',swordFury:'战意沸腾',staffGrace:'星泉祝福',bowFocus:'疾风专注',eliteBlessing:'精英祝福',weakness:'虚弱',lost:'迷失',slow:'减速',armorBreak:'破甲'})[key]||key]),'attack')}${number('duration','持续秒数',15,1,600)}${number('combo','连击数',50,0,1000)}</div><button data-practice="buff">施加状态</button><button data-practice="buffClear">清除全部状态</button><button data-practice="combo">模拟连击触发</button></section>
+      <section><h3>测试目标</h3><div class="practice-fields">${select('enemy','类型',[['mush','地面小怪'],['moth','飞行小怪'],['elite','精英'],['boss','章节首领']],practice.enemy)}${select('chapter','怪物章节',chapterDefs.map((c,i)=>[i,c.name]),practice.chapter)}
+      ${number('count','数量',practice.count,1,20)}${number('enemyLevel','目标等级',practice.enemyLevel,1,MAX_LEVEL)}${number('enemyHp','单体生命',practice.enemyHp,1)}${number('enemyAttack','目标攻击',practice.enemyAttack)}${number('poise','精英 / 首领硬直',practice.poise,1,999999)}${number('distance','目标距离',practice.distance,60,600)}</div>
+      <button class="primary" data-practice="targets">生成 / 重置目标</button><button data-practice="clear">清除目标与特效</button></section>
+      <section><h3>自定义装备与套装</h3><div class="practice-fields">${select('set','套装外观',equipmentSets.map(s=>[s.id,s.name]),setForLevel(state.level).id)}${select('slot','部位',gearSlotOrder.map(id=>[id,gearSlots[id].name]),'weapon')}${select('quality','品质',gearQualityOrder.map(id=>[id,gearQualities[id].name]),'legendary')}
+      ${number('gearLevel','装备等级',state.level,1,MAX_LEVEL)}${number('enhance','强化等级',0,0,18)}${select('trait','装备词条',[['','无词条'],...Object.entries(gearTraits).map(([id,v])=>[id,v[0]])],'')}
+      ${number('gearAttack','装备攻击（留空自动）','')}${number('gearDefense','装备防御（留空自动）','')}${number('affixAttack','附加攻击（留空自动）','')}${number('affixDefense','附加防御（留空自动）','')}
+      </div><button class="primary" data-practice="equip">生成并穿戴</button><button data-practice="set">生成并穿戴六件套</button><button data-practice="bag">生成到背包</button><button data-practice="drop">生成地面掉落</button><button data-practice="unequip">卸下全部装备</button></section>
+      <section><h3>材料、道具与金币</h3><div class="practice-fields">${select('material','选择资源',[['gold','金币'],['iron','暗铁'],['spore','腐化孢子'],['core','异星晶核'],['inventory:potion','生命药剂'],['inventory:mushroomCap','蘑菇盖'],['inventory:venom','毒液'],...ores],'iron')}${number('amount','设为数量',10000)}</div>
+      <button class="primary" data-practice="material">设置所选资源数量</button><button data-practice="stock">全部材料与金币补满</button><button data-practice="inventory">打开背包</button><button data-practice="forge">打开锻造</button></section>
+      <div class="practice-footer"><button class="primary" data-practice="resume">开始验证 / 关闭配置</button><button data-practice="exit">退出练功房</button></div></div>`};
+  }
+  function enterPractice(){
+    if(practice){openPanel('practice');return;}
+    if(mapEditor.enabled)setMapEditor(false);
+    clearControls();collectPendingDrops();save(false);
+    practice={saved:structuredClone(state),buffs:{...player.buffs},x:player.x,lane:player.laneOffset,dir:player.dir,bossMap:{...maps.boss},
+      life:true,mana:true,cooldown:false,immortal:true,moving:false,ultimate:!!state.jobUpgrades[state.weapon],enemy:'mush',chapter:0,count:1,enemyLevel:1,enemyHp:100000,enemyAttack:10,poise:150,distance:220,damage:0,travel:true};
+    state=structuredClone(state);state.auto=false;state.tutorial=null;state.trackedTasks={};state.tasksCollapsed=true;player.buffs=Object.fromEntries(Object.keys(player.buffs).map(id=>[id,0]));
+    state.channels=fresh().channels;state.level=Math.max(35,state.level);state.jobs[state.weapon]=true;state.talentPoints=MAX_TALENT_POINTS;
+    enterZone('boss',220,false);practice.travel=false;state.run.slots=[0,1,2,3].map(id=>({id,level:1,evo:0,branches:[]}));
+    Object.assign(maps.boss,{name:'练功房',minLevel:1,maxLevel:MAX_LEVEL});explorationSites=[];enemies=[];combatBanner=null;gearOffers.length=0;$('#quickEquip').classList.add('hidden');offer.hidden=true;
+    $('.game-wrap').classList.add('practice-mode');$('#practiceControls').hidden=false;
+    resetPracticeTargets();syncPracticeBar();openPanel('practice');$('#panelBody').scrollTop=0;
+  }
+  function leavePractice(){
+    if(!practice)return;
+    const session=practice,saved=structuredClone(session.saved);clearControls();$('#panel').close();
+    practice.travel=true;state=structuredClone(saved);maps.boss=session.bossMap;
+    enterZone(saved.zone,session.x,false,saved.fieldMapId,saved.run?.endless);
+    state=saved;player.laneOffset=session.lane;player.dir=session.dir;player.y=actorFloorY(basePlatformAt(state.zone,player.x),player.laneOffset)-player.h;
+    practice=null;pendingAttacks.length=0;gearOffers.length=0;$('#quickEquip').classList.add('hidden');resetTalentCombat();player.buffs=session.buffs;$('#practiceControls').hidden=true;$('.game-wrap').classList.remove('practice-mode');
+    camera=targetCameraX();syncHud();save(false);notify('已退出练功房 · 原角色数据已恢复');
+  }
+  function resetPracticeTargets(){
+    attacks=[];pendingAttacks.length=0;effects=[];particles=[];damageNumbers=[];drops=[];respawns=[];starfallUltimate=null;practice.damage=0;
+    resetTalentCombat();player.skillCd.fill(0);player.attackCd=player.dashCd=0;
+    state.activeBossChapter=practice.chapter;const home=chapterMaps(practice.chapter)[0],center=zoneWidth/2,columns=Math.min(5,practice.count),rows=Math.ceil(practice.count/columns);
+    const ground=actorFloorY(basePlatformAt(state.zone,center),0);
+    clearControls();player.x=clamp(center-practice.distance-player.w/2,60,center-player.w-30);player.y=ground-player.h;player.laneOffset=0;player.dir=1;player.vx=player.vy=player.dash=0;player.onGround=true;
+    camera=targetCameraX();cameraY=0;enemies=[];
+    for(let i=0;i<practice.count;i++){
+      const e=makeEnemy(center,practice.enemy,0,home),row=Math.floor(i/columns),rowCount=Math.min(columns,practice.count-row*columns),x=center+(i%columns-(rowCount-1)/2)*92-e.w/2,laneOffset=(row-(rows-1)/2)*16;
+      if(e.type!=='boss'){
+        const profiles=chapterMaps(practice.chapter).flatMap(m=>[m.primary,m.secondary]).filter(p=>p.behavior===(e.type==='moth'?'moth':'mush'));
+        applyMonsterProfile(e,profiles[i%profiles.length]||home.primary);
+      }
+      Object.assign(e,{x,homeX:x,level:practice.enemyLevel,hp:practice.enemyHp,maxHp:practice.enemyHp,damage:practice.enemyAttack,laneOffset,floorY:ground+laneOffset,maxPoise:['elite','boss'].includes(e.type)?practice.poise:0});
+      e.poise=e.maxPoise;e.y=e.floorY-(e.type==='moth'?92:e.h);e.displayName=e.type==='boss'?chapterDefs[practice.chapter].boss+' · 测试':(e.displayName||'测试目标');enemies.push(e);
+    }
+    player.autoTarget=enemies[0]||null;if(practice.enemy==='boss')bossAnimationArt();syncHud();
+  }
+  function syncPracticeBar(){
+    if(!practice)return;
+    $('#practiceSkills').innerHTML=skillNames().map((name,i)=>`<button data-practice="cast-${i}">${i+1} · ${name}</button>`).join('')+`<button data-practice="passive">职业被动</button><button data-practice="dodge">完美闪避</button>`;
+    $('#miniMapZone').textContent='练功房';$('#practiceDamage').textContent='累计伤害 '+Math.round(practice.damage).toLocaleString();
+  }
+  function practiceGear(slot){
+    const level=practiceValue('gearLevel',state.level,1,MAX_LEVEL),set=equipmentSets.find(s=>s.id===$('#lab-set').value),g=createGear(slot,$('#lab-quality').value,state.weapon,level);
+    Object.assign(g,{setId:set.id,levelReq:level,name:set.name+(slot==='weapon'?weaponGearNames[state.weapon]:gearSlots[slot].name),relic:false,enhance:practiceValue('enhance',0,0,18),trait:$('#lab-trait').value||null});
+    for(const [key,id] of [['attack','gearAttack'],['defense','gearDefense'],['affixAttack','affixAttack'],['affixDefense','affixDefense']])g[key]=practiceValue(id,g[key]);
+    return g;
+  }
+  function practiceAction(action){
+    if(action==='enter'){enterPractice();return;}
+    if(!practice)return;
+    if(action==='exit'){leavePractice();return;}
+    if(action==='config'){openPanel('practice');$('#panelBody').scrollTop=0;return;}
+    if(['inventory','forge','talents','battle'].includes(action)){openPanel(action);return;}
+    if(action==='resume'){$('#panel').close();return;}
+    if(action==='clear'){enemies=[];attacks=[];pendingAttacks.length=0;effects=[];particles=[];drops=[];starfallUltimate=null;syncHud();return;}
+    if(action==='reset'){resetPracticeTargets();return;}
+    if(action==='ready'){state.hp=state.maxHp;state.mp=state.maxMp;player.skillCd.fill(0);player.dashCd=player.attackCd=0;notify('生命、魔力和冷却已重置');return;}
+    if(action==='buff'){player.buffs[$('#lab-buff').value]=practiceValue('duration',15,1,600);renderBuffs();notify('测试状态已施加');return;}
+    if(action==='buffClear'){for(const key of Object.keys(player.buffs))player.buffs[key]=0;renderBuffs();notify('全部测试状态已清除');return;}
+    if(action==='combo'){
+      const target=enemies.find(e=>!e.dead);if(!target){notify('请先生成测试目标');return;}
+      const count=practiceValue('combo',50,0,1000);comboCount=comboPeak=comboTimer=0;
+      for(let n=0;n<count;n++)countHit(target);
+      $('#panel').close();return;
+    }
+    if(action.startsWith('cast-')||action==='passive'||action==='dodge'){
+      $('#panel').close();const id=Number(action.split('-')[1]);player.autoTarget=enemies.find(e=>!e.dead)||null;
+      if(action==='passive')triggerClassPassive();else if(action==='dodge'){if(player.autoTarget)perfectDodge(player.autoTarget);else notify('请先生成测试目标');}
+      else if(id===4){if(player.autoTarget)triggerFinisher(player.autoTarget);else notify('请先生成测试目标');}
+      else useSkill(id);
+      return;
+    }
+    if(action==='player'){
+      const job=$('#lab-job').value,changed=job!==state.weapon;state.weapon=job;state.jobs[job]=true;state.level=practiceValue('level',35,1,MAX_LEVEL);
+      for(const [key,id] of [['maxHp','hp'],['maxMp','mp'],['attack','attack'],['defense','defense']])state[key]=practiceValue(id,state[key],key==='defense'?0:1);
+      state.hp=state.maxHp;state.mp=state.maxMp;practice.crit=practiceValue('crit',12,0,100);practice.critDamage=practiceValue('critDamage',175,100,5000);
+      for(const flag of ['life','mana','cooldown','immortal','moving','ultimate'])practice[flag]=$('#lab-'+flag).checked;
+      state.jobUpgrades[job]=practice.ultimate;
+      if(changed){state.equipment=Object.fromEntries(gearSlotOrder.map(id=>[id,null]));state.skillPaths={};state.run.slots=[0,1,2,3].map(id=>({id,level:1,evo:0,branches:[]}));}
+      resetPracticeTargets();syncPracticeBar();openPanel('practice');notify('测试角色设置已应用');return;
+    }
+    if(action==='skills'){
+      state.run.slots=[];
+      for(let i=0;i<7;i++){
+        const level=practiceValue('skill-'+i,1,1,5),branches=[0,1,2].map(t=>practiceValue('branch-'+i+'-'+t,0,0,2)),evo=level===5?practiceValue('evo-'+i,0,0,2):0;
+        state.skillPaths[i]=branches.slice(0,Math.min(3,level-1));if(level===5){state.skillPaths[i].push(0);if(evo)state.skillPaths[i].push(evo-1);}
+        if(i<4)state.run.slots.push({id:i,level,evo,branches:branches.slice(0,Math.min(3,level-1))});
+      }
+      player.skillCd.fill(0);syncHud();notify('七项技能与分支配置已应用');return;
+    }
+    if(action==='targets'){
+      practice.enemy=$('#lab-enemy').value;
+      for(const [key,min,max] of [['chapter',0,4],['count',1,20],['enemyLevel',1,MAX_LEVEL],['enemyHp',1,999999999],['enemyAttack',0,999999999],['poise',1,999999],['distance',60,600]])practice[key]=practiceValue(key,practice[key],min,max);
+      resetPracticeTargets();$('#panel').close();return;
+    }
+    if(['equip','set','bag','drop'].includes(action)){
+      const slots=action==='set'?gearSlotOrder:[$('#lab-slot').value];
+      for(const slot of slots){
+        const g=practiceGear(slot);
+        if(action==='bag')state.gear.push(g);
+        else if(action==='drop')drops.push({kind:'gear',gear:g,x:player.x+player.w/2+player.dir*85,y:player.y+20,vx:0,vy:-100,floorY:player.y+player.h-8,collectAt:2,life:0,spin:0,color:gearQualities[g.quality].color});
+        else{if(state.equipment[slot])state.gear.push(state.equipment[slot]);state.equipment[slot]=g;}
+      }
+      syncHud();notify(action==='drop'?'已生成装备掉落':'测试装备已生成');return;
+    }
+    if(action==='unequip'){for(const slot of gearSlotOrder){if(state.equipment[slot])state.gear.push(state.equipment[slot]);state.equipment[slot]=null;}syncHud();notify('测试装备已全部卸下');return;}
+    if(action==='material'){
+      const [kind,key,tier]=$('#lab-material').value.split(':'),amount=practiceValue('amount');
+      if(kind==='ore'){(state.ores[key]??=[0,0,0])[Number(tier)]=amount;oreRevision++;}
+      else if(kind==='inventory')state.inventory[key]=amount;else state[kind]=amount;
+      syncHud();notify('资源数量已设置');return;
+    }
+    if(action==='stock'){
+      for(const key of ['gold','iron','spore','core'])state[key]=1000000;
+      for(const key of Object.keys(state.inventory))state.inventory[key]=100000;
+      for(const key of Object.keys(forge.materials))state.ores[key]=[100000,100000,100000];
+      oreRevision++;syncHud();notify('测试材料、金币和道具已补满');
+    }
+  }
+  $('#practiceControls').addEventListener('click',e=>{const action=e.target.closest('[data-practice]')?.dataset.practice;if(action)practiceAction(action);});
   function openPanel(id){
+    if(id==='practice'&&!practice){enterPractice();return;}
     if(id==='missions'){journeyTab='missions';id='journey';}
     if(id!=='inventory'||!$('#panel').open)salvageSelection=null;
-    clearControls();const p=panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(id==='settings')$('#panelBody').insertAdjacentHTML('beforeend',presentationSettingsPanel());if(!$('#panel').open)$('#panel').show();}
+    clearControls();const p=id==='practice'?practicePanel():panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(id==='settings')$('#panelBody').insertAdjacentHTML('beforeend','<section class="settings-panel"><div><h3>练功房</h3><p>测试所有职业、技能分支、装备和材料，离开后恢复原角色。</p></div><button class="sound-control" data-practice="enter">'+(practice?'练功房配置':'进入练功房')+'</button></section>'+presentationSettingsPanel());if(!$('#panel').open)$('#panel').show();}
   function closeNameEditorOverlay(){const overlay=$('[data-name-editor-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;return true;}
   function openInventorySubpanel(id,panel=panels[id]?.()){const overlay=$('[data-inventory-subpanel-overlay]'),dialog=$('[data-inventory-subpanel-dialog]');if(!overlay||!dialog||!panel)return;closeNameEditorOverlay();overlay.dataset.subpanel=id;dialog.dataset.size={characterDetails:'stats',growth:'stats',appearance:'stats',gear:'compare',item:'compare',titleSelector:'medium',codex:'large',talents:'talent',battle:'battle'}[id]||'medium';$('[data-inventory-subpanel-kicker]').textContent=panel.k;$('[data-inventory-subpanel-title]').textContent=panel.t;$('[data-inventory-subpanel-body]').innerHTML=panel.h;$('[data-inventory-subpanel-body]').scrollTop=0;overlay.hidden=false;}
   function closeInventorySubpanel(){const overlay=$('[data-inventory-subpanel-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;delete overlay.dataset.subpanel;return true;}
@@ -5902,6 +6087,7 @@
       selectAtlasPiece(site.dataset.site?$(`[data-piece="${site.dataset.site}"]`):site);return;
     }
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.practice){practiceAction(b.dataset.practice);return;}
     if(b.dataset.atlasToggle){
       $('#panelBody').innerHTML=campTravelPanel(fieldMapById(b.dataset.atlasToggle),b.getAttribute('aria-pressed')!=='true');
       $('[data-atlas-toggle]').focus({preventScroll:true});
@@ -6266,6 +6452,7 @@
     window.DaylessPrologue.play({host:firstRun,name:state.playerName,weapon:state.weapon,sound:audio.sfx,finish:beginInCamp});
   }
   function returnToTitle(destination){
+    if(practice)leavePractice();
     clearControls();collectPendingDrops();save(false);
     if(destination==='exit'&&(window.opener||history.length===1))window.close();
     if(destination)window.sessionStorage.setItem('dayless-return',gameDoc===document?destination:destination+'-preview');

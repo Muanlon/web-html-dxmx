@@ -1912,7 +1912,7 @@
       max-width:1110px;max-height:670px;
       inset:50% auto auto 50%;transform:translate(-50%,-50%);
     }
-    .touch-input #panel#panel#panel#panel:is([data-id="inventory"],[data-id="warehouse"]){width:1110px;height:670px}
+    .touch-input #panel#panel#panel#panel:is([data-id="inventory"],[data-id="warehouse"],[data-id="practice"]){width:1110px;height:670px}
     .touch-input #panel#panel#panel#panel[data-id="journey"]{width:760px;height:558px}
     .touch-input #panel#panel#panel#panel:is([data-id="characterDetails"],[data-id="growth"],[data-id="appearance"]){width:740px;height:500px}
     .touch-input #panel#panel#panel#panel[data-id="campTravel"]{width:1110px;height:670px}
