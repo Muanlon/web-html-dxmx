@@ -13,12 +13,6 @@ window.DaylessBranchIcons=(()=>{
       '<path d="M10 48Q26 51 25 33 16 21 26 13 23 28 36 31 48 30 48 15 58 37 40 45M22 47q14-8 9-21M7 52h48"/>',
       '<path d="M10 15Q31 4 51 15 51 24 13 24 13 34 45 32 44 40 21 39 21 47 36 47L31 55M12 16q20 7 37 0M14 25q16 7 29 0M20 34q10 4 20 0"/>',
       '<path d="m14 43 7-14 15-7 11 9-5 16-16 7ZM29 25 45 8M37 27 54 15M17 28 31 8M25 35l10-4 5 8-10 7Z"/>'
-    ],
-    bow:[
-      '<path d="M8 48 48 14M34 14h15l-2 15M9 37l11 2 1 12M16 44l-4 8"/>',
-      '<path d="M7 41 37 13M26 13h12v12M17 51 49 21M37 21h13v12M31 54 55 32M46 32h10v10"/>',
-      '<path d="M14 10v32l-5-6m5 6 5-6M31 6v42l-5-6m5 6 5-6M48 15v30l-5-6m5 6 5-6M8 54q24-8 48 0"/>',
-      '<path d="M28 13Q49 31 28 50L43 31ZM25 31H7l8-8M7 31l8 8M43 31h12m-7-5 7 5-7 5"/>'
     ]
   };
   const signs={
@@ -35,6 +29,25 @@ window.DaylessBranchIcons=(()=>{
     pull:'<path d="M2 5 14 17 3 17m11 0V6M38 5 26 17h11m-11 0V6M7 32l11-10m-2 11 2-11-11 1M34 32 23 22l1 11m-1-11 11 1"/>',
     knock:'<path d="M5 10h18l-5-6m5 6-5 6M5 25h18l-5-6m5 6-5 6M31 3q-7 15 0 28"/>',
     speed:'<path d="M5 5 19 17 5 30M19 5l14 12-14 13"/>',
+    draw:'<path d="M8 3Q46 17 8 32L15 17ZM4 17H34M27 10L34 17L27 24"/>',
+    feather:'<path d="M5 32L27 10M10 25Q4 5 34 3L32 15L22 17H29Q22 27 10 25Z"/>',
+    bind:'<path d="M18 11Q29 0 34 6T24 22M22 24Q11 35 6 29T16 13M12 24L28 10"/>',
+    hunt:'<path d="M9 6L4 4L10 15L20 19L30 15L36 4M15 21L20 30L25 21M11 15L15 6M29 15L25 6"/>',
+    shock:'<path d="M4 28Q20 13 36 28M7 18Q20 5 33 18M4 9Q20 -3 36 9"/>',
+    serrated:'<path d="M6 30L11 16L14 19L16 9L20 12L34 3L26 19L29 21L19 23L22 26Z"/>',
+    split:'<path d="M20 32V6M20 23L5 9H14M5 9V18M20 23L35 9H26M35 9V18"/>',
+    branch:'<path d="M20 32V22L9 15V3M9 14L2 8M20 22L31 15V3M31 14L38 8"/>',
+    spread:'<path d="M4 17H36M13 7L4 17L13 27M27 7L36 17L27 27"/>',
+    multi:'<path d="M7 5V23L3 17M20 2V31L15 25M32 7V25L27 19"/>',
+    storm:'<path d="M8 8C18 -3 40 8 25 14C10 20 2 9 7 9M6 17Q15 26 34 17M12 25Q20 32 27 25"/>',
+    ink:'<path d="M20 2Q0 31 20 31T20 2ZM14 21Q24 23 26 16"/>',
+    clock:'<path d="M19 4A13 13 0 1 1 18 4ZM19 10V17L26 21"/>',
+    dagger:'<path d="M6 30L15 21L24 8L34 3L30 14L16 24M8 17L20 29"/>',
+    duo:'<path d="M5 4L34 31M35 4L6 31M3 12L11 4M28 4L36 12"/>',
+    follow:'<path d="M3 28L7 16Q0 5 12 4Q24 5 17 16L22 28ZM23 5Q36 1 31 16L36 28H29"/>',
+    heart:'<path d="M20 31Q1 20 6 9Q13 0 20 11Q27 0 34 9Q39 20 20 31ZM22 10L16 18L23 20L18 28"/>',
+    wind:'<path d="M3 12H19C33 12 20 -4 16 6M6 19H30C40 19 33 6 29 11M10 26H24L20 32"/>',
+    flame:'<path d="M15 3Q17 17 5 17Q4 31 20 31Q37 30 32 9L25 18Q26 7 15 3Z"/>',
     mark:'<path d="M7 4q13-4 26 0v25q-13-4-26 0ZM13 9l12 13M25 9 13 22M13 31h15"/>',
     evolve:'<path d="m20 1 4 10 11-4-5 11 8 7-12-1-6 11-5-11-12 1 8-8L6 6l11 5Z"/>'
   };
@@ -103,16 +116,63 @@ window.DaylessBranchIcons=(()=>{
         <path stroke="#31261f" stroke-width="8" d="${d}"/><path stroke="${color}" stroke-width="3.8" d="${d}"/>
       </g>`;
   }
+  const arrow=(x,y,angle,size,light,dark)=>`<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size})">
+    <path stroke="#3e2b21" stroke-width="3.5" stroke-linejoin="round" fill="${dark}" d="M0 0Q-11 -2 -23 -11L-17 -3H-42L-49 -8H-60L-55 0L-60 8H-48L-42 3H-17L-23 11Z"/>
+    <path fill="${light}" d="M0 0Q-11 -2 -23 -11L-17 -3H-42L-49 -8H-60L-55 0Z"/>
+    <path fill="#fff5c4" d="M-2 0L-20 -5L-15 0L-53 1L-49 3L-16 2Z"/>
+  </g>`;
+  const hood=`<path fill="#645085" stroke="#322436" stroke-width="3" stroke-linejoin="round" d="M2 51L10 38Q-1 11 21 3Q39 4 45 29L39 38L48 51L24 57L14 50Z"/>
+    <path fill="#c1a7ee" d="M3 50L12 37Q0 13 21 4Q38 7 44 28Q24 8 15 29L18 37L28 44L36 38L28 49L13 43Z"/>
+    <path fill="#30283d" d="M14 30Q25 11 43 28L35 38L27 42L18 37Z"/>
+    <path fill="#f6edff" d="M17 29Q24 33 29 32Q22 40 17 29M40 28L33 32Q38 36 40 28M7 25Q9 9 21 6L16 14L18 13Z"/>`;
+  const bowArt=[
+    arrow(33,4,-45,.67,'#ffd896','#d37547')+arrow(60,31,-45,.67,'#ffd896','#d37547')+arrow(56,8,-45,1.14,'#ffe797','#ef9031'),
+    `<path fill="#dc854b" stroke="#44271b" stroke-width="2" d="M26 35L10 42L4 53L10 53L9 61L20 55L29 39Z"/>`+
+    arrow(24,3,-90,.65,'#9fe3bc','#46a78f')+arrow(61,40,0,.65,'#9fe3bc','#46a78f')+arrow(57,7,-45,.8,'#ffedb2','#e88647')+
+    `<path fill="#fff8cc" d="M24 25Q27 38 40 39Q27 42 24 54Q22 41 9 39Q22 36 24 25"/>`,
+    `<path fill="#9fe7da" d="M2 49Q16 53 24 53L28 60Q10 59 2 49M39 53Q51 53 62 49Q54 59 35 60Z"/>`+
+    arrow(12,43,90,.68,'#b0dfec','#619fc0')+arrow(52,46,90,.66,'#b0dfec','#619fc0')+arrow(32,61,90,.96,'#f2ffdc','#79cbbe'),
+    `<g opacity=".79" transform="translate(24 0) scale(.8)">${hood}</g><g transform="translate(1 5)">${hood}</g>`,
+    `<circle cx="29" cy="35" r="24" fill="#923f30" stroke="#efbf79" stroke-width="5"/>
+      <circle cx="29" cy="35" r="14" fill="#6e3729" stroke="#ffdf98" stroke-width="5"/>
+      <circle cx="29" cy="35" r="6" fill="#fff4d4"/>`+arrow(29,35,135,.75,'#abefd3','#419b89'),
+    `<path fill="#459583" stroke="#3d2923" stroke-width="3" stroke-linejoin="round" d="M2 20Q31 19 60 5Q57 16 43 24L56 21Q49 35 35 38L45 38Q34 52 18 51L4 60L13 48L22 42L5 41L25 34L1 31L27 26Z"/>
+      <path fill="#a6ebc7" d="M3 20Q31 20 59 6Q55 13 25 26ZM16 32L53 23Q49 30 29 34ZM19 46Q28 40 42 39L28 46Z"/>
+      <path fill="#fff2c1" d="M3 59Q17 40 50 20Q30 42 3 59M5 20Q35 18 60 5Q42 17 19 22Z"/>`,
+    `<path fill="#e38838" stroke="#4c291f" stroke-width="3" stroke-linejoin="round" d="M32 62L14 33L25 38L24 27Q12 22 6 4L27 14L32 2L37 14L58 4Q53 22 40 27L39 38L50 33Z"/>
+      <path fill="#ffd374" d="M32 60L16 35L27 40L26 24Q14 21 7 5L28 16L32 3ZM40 16L57 6L43 19Z"/>
+      <path fill="#fff9d4" d="M32 8L37 21L32 52L27 21ZM2 36L18 45L24 57L10 53L16 51ZM62 36L47 45L40 57L54 53L48 51Z"/>
+      <path fill="#53c1ac" d="M32 15L35 21L32 35L29 21Z"/>`
+  ];
+  // Lv.2–4 in groups of three, followed by the two evolution choices.
+  const bowMarks=[
+    ['power','feather','mana','draw','break','bind','speed','crit','hunt','stun','shock'],
+    ['serrated','feather','mana','spread','break','slow','split','speed','crit','branch','stun'],
+    ['multi','spread','mana','shock','break','bind','speed','hunt','crit','storm','draw'],
+    ['ink','clock','mana','draw','dagger','bind','speed','duo','heal','follow','heart'],
+    ['power','clock','speed','heal','crit','shield','stun','mana','echo','flame','evolve'],
+    ['draw','speed','mana','feather','bind','shield','wind','crit','echo','clock','evolve'],
+    ['power','stun','clock','shock','break','shield','wind','crit','echo','evolve','mana']
+  ];
+  function bowRune(id,tier,option){
+    if(tier===-1)return bowArt[id];
+    const key=bowMarks[id][tier*3+option],sign=signs[key];
+    const accent={mana,slow:frost,heal,break:breakArmor,bind:echo,ink:echo,heart:breakArmor,shield:heal,wind:heal}[key]||gold;
+    return `<g transform="translate(12 0) scale(.8)">${bowArt[id]}</g>
+      <g transform="translate(1 26)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#31261f" stroke-width="9">${sign}</g><g stroke="${accent}" stroke-width="4">${sign}</g>
+      </g>`;
+  }
   function icon(weapon,id,tier,option,description,name){
     const key=[weapon,id,tier,option,name].join('/');if(cache.has(key))return cache.get(key);
-    const content=weapon==='staff'&&mageArt[id]?mageRune(id,tier,option):branchRune(weapon,id,tier,option,description);
+    const content=weapon==='bow'?bowRune(id,tier,option):weapon==='staff'&&mageArt[id]?mageRune(id,tier,option):branchRune(weapon,id,tier,option,description);
     const url='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${content}</svg>`);
     cache.set(key,url);return url;
   }
   function branchRune(weapon,id,tier,option,description){
     const desc=description;
     const kind=/追加|回响|双影/.test(desc)?'echo':/牵引|拉向/.test(desc)?'pull':/护盾|吸收|减伤|受到伤害降低/.test(desc)?'shield':/回复.*生命|恢复.*生命|吸血/.test(desc)?'heal':/眩晕|震晕|冻结/.test(desc)?'stun':/削韧|硬直|削减/.test(desc)?'break':/魔力|消耗|回蓝/.test(desc)?'mana':/减速|凝霜/.test(desc)?'slow':/范围|穿透|攻击.*个目标/.test(desc)?'range':/暴击|半血|首领/.test(desc)?'crit':/击退|震退/.test(desc)?'knock':/冷却|移速|无敌/.test(desc)?'speed':/标记|剑痕|风印|持续|持续时间/.test(desc)?'mark':tier===3?'evolve':'power';
-    const color={sword:'#edce89',staff:'#a5d9c2',bow:'#dcb97b'}[weapon],accent={mana:'#8ac3da',heal:'#a6d28c',shield:'#c7b482',stun:'#c0a4d2',slow:'#abced8'}[kind]||'#f1d8a4';
+    const color={sword:'#edce89',staff:'#a5d9c2'}[weapon],accent={mana:'#8ac3da',heal:'#a6d28c',shield:'#c7b482',stun:'#c0a4d2',slow:'#abced8'}[kind]||'#f1d8a4';
     const root=id<4?roots[weapon][id]:id===4?'<path d="M30 6Q14 25 23 31q-4-15 11-18-2 12 10 20 9 15-10 22-24 2-24-16 1-12 11-18-6 17 8 18"/>':id===5?roots[weapon][3]:roots[weapon][0]+roots[weapon][2];
     return `<g fill="none" stroke="#30251c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${root}</g><g fill="${color}70" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${root}</g><g transform="translate(${option===1?27:29} ${tier===2?28:27}) scale(.86)"><path fill="#30261e" stroke="#9e8055" stroke-width="1" d="M1 0Q19-5 38 0L38 30Q20 38 1 30Z"/><g fill="${accent}30" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${signs[kind]}</g></g>`;
   }

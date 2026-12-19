@@ -8,8 +8,8 @@
   // Sample rate and audio timing must not advance the game's spawn and loot rolls.
   let soundSeed=1;
   const soundRandom=()=>((soundSeed=Math.imul(soundSeed,1664525)+1013904223>>>0)/4294967296);
-  const mageHits={sporeBurst:.1,iceSpike:.095,waterSlam:.16,meteorLand:.15};
-  const limits={...mageHits,rainLand:.064,enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
+  const skillImpacts={sporeBurst:.1,iceSpike:.095,waterSlam:.16,meteorLand:.15,arrowSplit:.075,divineLand:.2};
+  const limits={...skillImpacts,rainLand:.064,enemyMove:.12,enemyAttack:.09,enemyDeath:.085,coin:.065,drip:.8,blocked:.38,break:.2,respawn:.12,level:.18};
 
   const channels={ambient:[],skill:[]},volumes={};
   for(const key of Object.keys(channels)){
@@ -232,9 +232,9 @@
     let bus=mix;
     if(name==='drip')bus=environment;
     else if(name==='enemyAttack')bus=attacks;
-    else if(mageHits[name])bus=skillHits;
+    else if(skillImpacts[name])bus=skillHits;
     else if(name==='sword'||name==='staff'||name==='bow'||name==='rainLand')bus=skillAttacks;
-    else if(options.skill||name==='dash'||name==='teleport'||name==='skyPulse'||name==='starPulse')bus=skillMix;
+    else if(options.skill||name==='dash'||name==='teleport'||name==='starPulse')bus=skillMix;
     const {tone,rush,chime,thump,contact,release}=voices(options,bus);
     switch(name){
       case 'sporeBurst':
@@ -248,6 +248,15 @@
       case 'meteorLand':
         contact('weight',.73*pitch,.61);thump(169,.33,.005);tone(94,44,.41,.21,.012);
         rush(2790,390,.24,.4,0,.002);rush(1410,240,.31,.21,.067);break;
+      case 'arrowSplit':
+        contact('string',1.58*pitch,.54);rush(3520,1180,.12,.32,.004,.003);
+        rush(2120,5400,.11,.26,.025);tone(1380,2180,.1,.065,.018);break;
+      case 'divineLand':
+        contact('bow',.68*pitch,.64);contact('weight',.82,.67,.007);
+        thump(195,.36,.005);tone(112,40,.55,.21,.018);
+        rush(3290,370,.26,.4,.006,.003);rush(950,165,.63,.34,.072,.084);
+        for(const delay of [.063,.116,.198,.27])rush(3100*pitch,650,.09,.26-delay*.65,delay,.002);
+        break;
       case 'rainLand':
         contact('bow',pitch*1.1,.52);
         tone(1080*pitch,728,.082,.068,.004,'triangle');
@@ -297,9 +306,6 @@
       case 'drip':tone(530*pitch,1170*pitch,.112,.074);tone(1180,810,.29,.028,.042);break;
       case 'ui':rush(3350,950,.064,.16);tone(740,660,.086,.076,0,'triangle');break;
       case 'blocked':tone(188,140,.12,.1,0,'triangle');tone(140,123,.14,.075,.076,'triangle');break;
-      case 'skyPulse':
-        rush(4200,620,.41,.31,0,.095);rush(2800,1300,.2,.25,.16);
-        if(last){thump(192,.35,.19);chime([988,1319],.12,.05,.24);}break;
       case 'starPulse':
         thump(last?123:166,last?.53:.28);rush(1300,260,.45,.27,.02);
         if(last)chime([659,494,330],.15,.08,.04,.86);break;
@@ -311,7 +317,7 @@
     unlock();if(!ctx)return;
     const shortCast=rank===0||(weapon==='sword'&&rank<=2)||(weapon==='bow'&&rank===1);
     const {tone,rush,chime,thump,release}=voices({},shortCast?skillAttacks:skillMix);
-    if(rank===0)release(weapon,.9,1.19);
+    if(rank===0&&weapon!=='bow')release(weapon,.9,1.19);
     if(weapon==='sword'){
       if(rank===0)tone(182,69,.15,.2,.037);
       if(rank===1){release(weapon,1.09,.87);release(weapon,.88,1.09,.17);}
@@ -328,11 +334,21 @@
       if(rank===3){tone(940,109,fallTime,.15,0,'triangle',fallTime*.58);rush(2950,270,fallTime,.42,0,fallTime*.8);}
       if(rank===4){chime([1319,988,659,494,330],.164,.084,0,1.24);rush(4650,164,1.3,.4,0,.23);tone(262,64,1.15,.23,0,'triangle');}
     }else if(weapon==='bow'){
-      if(rank===0)rush(2920,440,.2,.34,.042,.02);
-      if(rank===1)for(const delay of [0,.09,.18])release(weapon,1+delay,.84,delay+.04);
-      if(rank===2){release(weapon,1.15,.83);chime([659,988,1319],.095,.046,0,.42);rush(4120,580,.73,.26,.06,.055);}
-      if(rank===3){tone(240,795,.34,.18,0,'triangle',.216);rush(640,2750,.33,.27,0,.21);release(weapon,.79,1.25,.28);thump(222,.31,.28);rush(3250,390,.35,.38,.29);}
-      if(rank===4){rush(360,3560,.54,.45,0,.09);tone(240,1620,.46,.18,0,'triangle');chime([494,659,988,1319],.15,.077,0,.84);}
+      if(rank===3){
+        rush(2100,210,.39,.38,0,.052);rush(370,2330,.38,.28,.065,.12);
+        tone(440,147,.36,.14,0,'triangle');tone(147,440,.39,.096,.064);
+        return;
+      }
+      if(rank===0){release(weapon,1.03,.84,.04);release(weapon,1.16,.9,.16);}
+      const start=rank===0?.2:0,shot=rank===0||rank===4?.48:.32,draw=shot-start;
+      rush(440,2840,draw,rank===4?.41:.26,start,draw*.8);
+      tone(192,rank===4?1320:608,draw,.107,start,'triangle',draw*.77);
+      release(weapon,[.78,.94,1.17,0,.68][rank],rank===2?.93:1.18,shot);
+      if(rank===0)thump(224,.21,shot);
+      if(rank===2||rank===4){
+        rush(910,4210,.38,.37,shot,.045);tone(440,1490,.31,.082,shot);
+        if(rank===4){thump(178,.32,shot);chime([494,740,988],.11,.055,shot,.53);}
+      }
     }
     if(rank===4&&enhanced)chime([1760,1976,2637],.065,.062,.43,.92);
   }

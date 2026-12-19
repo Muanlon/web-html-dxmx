@@ -225,13 +225,15 @@
   Object.entries(legacyCosmetics).forEach(([quest,[kind,id]])=>{if(state.quests[quest].status==='claimed'&&!state.cosmetics[kind].includes(id))state.cosmetics[kind].push(id);});
   if(state.quests.landmarks.status==='claimed'&&!state.cosmetics.icons.includes('compass'))state.cosmetics.icons.push('compass');
 
-  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,laneOffset:0,dir:1,onGround:false,platformId:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoMoveDir:0,autoPendingDir:0,autoPendingTime:0,autoTurnCd:0,inv:0,dash:0,dashCd:0,dashX:1,dashY:0,attackCd:0,attackTime:0,releaseAt:0,hurtTime:0,leapTime:0,animTime:0,stride:null,lastCombatAt:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],talentCounters:{},talentRhythm:'',shield:0,shieldTime:0,counterReady:false,buffs:{swift:0,talentGuard:0,attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
+  const player = {x:120,y:GROUND-60,w:38,h:60,vx:0,vy:0,laneOffset:0,dir:1,onGround:false,platformId:0,autoTarget:null,autoTargetTime:0,autoFailed:new Set(),autoMoveDir:0,autoPendingDir:0,autoPendingTime:0,autoTurnCd:0,inv:0,dash:0,dashCd:0,dashX:1,dashY:0,attackCd:0,attackTime:0,releaseAt:0,hurtTime:0,leapTime:0,animTime:0,stride:null,lastCombatAt:0,emote:null,emoteTime:0,skillCd:[0,0,0,0,0],talentCounters:{},talentRhythm:'',shield:0,shieldTime:0,counterReady:false,buffs:{swift:0,talentGuard:0,attack:0,defense:0,xp:0,swordFury:0,staffGrace:0,bowFocus:0,bowHaste:0,eliteBlessing:0,weakness:0,lost:0,slow:0,armorBreak:0}};
   const pendingAttacks=[];
+  let bowShadow=null;
   function resetTalentCombat(){
     clearCombatInput();
     player.retaliation=null;
     pendingAttacks.length=0;attacks=[];starfallUltimate=null;
-    player.buffs.swordFury=player.buffs.staffGrace=player.buffs.bowFocus=0;
+    player.buffs.swordFury=player.buffs.staffGrace=player.buffs.bowFocus=player.buffs.bowHaste=0;
+    bowShadow=null;
     player.talentCounters={};
     player.talentRhythm='';player.counterReady=false;player.shield=player.shieldTime=player.buffs.swift=player.buffs.talentGuard=0;
     comboPeak=comboBurst=comboDecay=perfectSlow=comboCount=comboTimer=0;
@@ -512,7 +514,7 @@
     staff:{name:'孢光法杖',range:210,preferred:165,min:112,color:'#68b7aa'},
     bow:{name:'风痕弓',range:290,preferred:235,min:158,color:'#d39a47'}
   };
-  const weaponSkills={sword:['裂空斩','剑潮','旋刃','踏月','天穹断界'],staff:['孢光弹','寒霜吐息','水龙卷','星陨','星界坠灭'],bow:['穿云箭','连射','箭雨','后跃射','苍穹箭域']};
+  const weaponSkills={sword:['裂空斩','剑潮','旋刃','踏月','天穹断界'],staff:['孢光弹','寒霜吐息','水龙卷','星陨','星界坠灭'],bow:['三连击','分裂箭','箭雨','箭影分身','箭神一击']};
   const growth=(shape,first,second,rain=false)=>({
     steps:[rain?'每段 12 支，伤害 +20%':'伤害 +20%',shape,rain?'范围 +20%，冷却 −15%':'冷却时间 −15%'],
     evolutions:[first,second]
@@ -531,14 +533,14 @@
       growth('坠落前摇缩短至 0.4 秒',['连续坠星','追加两颗 55% 伤害陨星'],['巨型陨星','扩大 30%，伤害 +60%'])
     ],
     bow:[
-      growth('额外穿透两个目标',['多重穿透','追加一支 75% 穿透箭'],['蓄力重箭','伤害 +50%，削韧翻倍']),
-      growth('连续射出四箭',['极速连射','极速连射六箭'],['分裂齐射','每箭可穿透三个目标']),
+      growth('第三箭伤害提高 45%',['震弦','第三箭眩晕 0.8 秒，削韧翻倍'],['绝响','第三箭伤害再提高 60%']),
+      growth('扩大扇面',['连环分裂','每支命中的小箭再向后分裂 2 支，造成小箭 65% 伤害'],['爆裂箭簇','额外分裂 3 支，小箭伤害提高 35%']),
       growth('追加一段伤害，最多三段',['暴风箭雨','连续落下 45 支箭，减速更久'],['狩猎箭雨','落区收窄，对强敌伤害 +60%，削韧翻倍'],true),
-      growth('后跃无敌延长至 0.8 秒',['爆裂后跃','命中引发范围爆炸'],['幻影后跃','追加一支 75% 幻影箭'])
+      growth('强化影弦',['如影随形','分身存在时间再延长 3 秒'],['蚀心','分身伤害提高 35%，对半血以下目标再增伤 30%'])
     ]
   };
   const synergyText={
-    bow:['连射追击风印目标','箭雨引爆风印，手动刷新闪避','后跃强化下次穿云箭','连射命中缩短箭雨冷却','后跃后连射追加两箭','后跃射将目标推入箭雨'],
+    bow:['分裂箭命中风印目标增伤 35%','箭雨引爆风印，手动刷新闪避','分身复制三连击，包括蓄力重箭','分裂箭命中缩短箭雨冷却','影箭命中后也能分裂','分身同步射出暗影箭雨'],
     sword:['剑潮引爆剑痕','旋刃追击剑痕','踏月命中缩短裂空冷却','旋刃命中追加剑气','踏月强化下次剑潮','踏月强化下次旋刃'],
     staff:['冰雾命中凝霜目标，额外冻结 1 秒','孢光命中缩短水龙卷冷却','凝霜与灼热互相引爆','冰雾强化下次水龙卷','星陨引爆霜缚','凝霜与灼热互相引爆']
   };
@@ -547,7 +549,7 @@
     return synergyText[state.weapon][pairs.indexOf(''+Math.min(a,b)+Math.max(a,b))]||'';
   }
   const jobNames={sword:'剑圣',staff:'星咏者',bow:'风行者'};
-  const buffData={sword:{name:'战意沸腾',icon:'♨'},staff:{name:'星泉祝福',icon:'✣'},bow:{name:'疾风专注',icon:'✧'}};
+  const buffData={sword:{name:'战意沸腾',icon:'♨'},staff:{name:'星泉祝福',icon:'✣'},bow:{name:'精准',icon:'✧'}};
   const talentBranch=(branch,color,defs)=>defs.map(([id,tier,max,icon,name,desc,requires])=>({id,branch,tier,max,icon,name,desc,color,requires}));
   const weaponTalentData={
     sword:[
@@ -577,23 +579,23 @@
     bow:[
       ...talentBranch('共同根基','#b69d58',[
         ['foundation',0,5,'◆','猎术根基','所有箭术伤害 +2%/点'],['vitality',1,5,'♥','猎人韧性','受到的伤害降低 2%/点',[['foundation',3]]],['resource',1,5,'◉','呼吸循环','攻击技能消耗降低 3%/点',[['foundation',3]]],['mobility',2,5,'➤','游猎步法','移动速度 +3%/点',[['vitality',3]]],['discipline',2,5,'∞','专注装填','普通技能冷却缩短 2%/点',[['resource',3]]],['awakening',3,1,'✦','猎心初醒','攻击 +5%，解锁三条箭术主枝',[['mobility',3],['discipline',3]]]]),
-      ...talentBranch('疾风连射','#b58b3c',[
-        ['speed',0,5,'➶','疾射','普攻间隔 −6%/点，普通技能冷却 −3%/点，箭速 +5%/点',[['awakening',1]]],['multishot',1,5,'≋','多重箭','每次普攻追加 1 支/点 伤害为 32% 的箭',[['speed',3]]],['tailwind',1,5,'⌁','顺风','技能重置普攻并缩短闪避冷却 0.15 秒/点',[['speed',3]]],['rapidStep',2,5,'↶','迅步','射击移速 +4%/点，闪避冷却 −6%/点，后跃射冷却 −3%/点',[['multishot',3]]],['windQuiver',2,5,'♨','风之箭袋','每连击缩短普攻间隔 2%/点，叠至 5 层后循环',[['tailwind',3]]],['barrage',3,1,'☄','无尽箭幕','每 15 连击追加 3 支 60% 伤害的追击箭',[['rapidStep',3],['windQuiver',3]]]]),
-      ...talentBranch('鹰眼狙击','#a95f46',[
-        ['crit',0,5,'✦','鹰眼','暴击率 +3%/点，暴击伤害 +10%/点',[['awakening',1]]],['weakpoint',1,5,'◎','弱点追猎','目标生命 ≤50% 时增伤 5%/点',[['crit',3]]],['puncture',1,5,'➤','破甲箭','暴击对精英的硬直伤害 +35%/点',[['crit',3]]],['steadyAim',2,5,'⊕','稳固瞄准','水平距离超过 210 时增伤 4%/点',[['weakpoint',3]]],['armorPierce',2,5,'◇','穿甲','暴击无视目标减伤的 4%/点',[['puncture',3]]],['headshot',3,1,'✹','致命狙击','目标生命 ≥80% 时暴击增伤 60%',[['steadyAim',3],['armorPierce',3]]]]),
-      ...talentBranch('箭雨控场','#627f67',[
-        ['trap',0,5,'⌘','控场箭术','箭雨宽度 +8%/点，高度 +5%/点，减速 +0.2 秒/点',[['awakening',1]]],['barbed',1,5,'〆','倒钩箭','命中减速 +0.08 秒/点',[['trap',3]]],['storm',1,5,'☂','暴雨箭阵','箭雨总伤害 +6%/点，普通箭雨分 3 段，持续 +0.08 秒/点',[['trap',3]]],['retreatShot',2,5,'↶','拒敌后跃','后跃射伤害 +6%/点，击退 +12%/点',[['barbed',3]]],['snare',2,5,'▦','束缚箭','同目标间隔 1.5 秒内连中 3 次，禁锢 0.4 秒再加 0.12 秒/点',[['storm',3]]],['skyNet',3,1,'✧','天罗箭域','每 30 连击展开大范围箭域，禁锢 0.8 秒、减速 3 秒',[['retreatShot',3],['snare',3]]]]),
-      {id:'rhythm',branch:'猎术融汇',tier:4,max:5,gate:25,requires:[['speed',1],['crit',1],['trap',1]],icon:'∞',name:'狩猎节奏',desc:'普攻与技能交替时增伤 8%/点',color:'#a38350'},
-      {id:'mobileHunter',branch:'猎术融汇',tier:5,max:5,gate:45,requires:[['rhythm',3]],icon:'➤',name:'游猎者',desc:'普通技能冷却缩短，移动每秒 0.03 秒/点，闪避或暴击 0.08 秒/点',color:'#b39358'},
-      {id:'endless',branch:'猎术融汇',tier:6,max:1,gate:70,requires:[['mobileHunter',5]],icon:'♛',name:'永续猎杀',desc:'暴击额外缩短普通技能冷却 0.4 秒',color:'#d1a85d'}]
+      ...talentBranch('迅捷 · 连射','#b58b3c',[
+        ['speed',0,5,'➶','疾射','普攻攻速 +6%/点，箭速 +5%/点',[['awakening',1]]],['multishot',1,5,'≋','快弓','普通箭伤害提高 8%/点',[['speed',3]]],['tailwind',1,5,'⌁','顺风','技能重置普攻并缩短闪避冷却 0.15 秒/点',[['speed',3]]],['rapidStep',2,5,'↶','迅步','射击移速 +4%/点，闪避冷却 −6%/点',[['multishot',3]]],['windQuiver',2,5,'♨','风之箭袋','每连击增加普攻攻速 2%/点，叠至 5 层后循环',[['tailwind',3]]],['barrage',3,1,'☄','无尽箭幕','每 15 连击追加 3 支 60% 伤害的追击箭',[['rapidStep',3],['windQuiver',3]]]]),
+      ...talentBranch('精准 · 暴击','#a95f46',[
+        ['crit',0,5,'✦','鹰眼','技能暴击率 +3%/点，技能暴击伤害 +10%/点',[['awakening',1]]],['weakpoint',1,5,'◎','弱点追猎','目标生命 ≤50% 时技能增伤 5%/点',[['crit',3]]],['puncture',1,5,'➤','破甲箭','暴击对精英的硬直伤害 +35%/点',[['crit',3]]],['steadyAim',2,5,'⊕','稳固瞄准','水平距离超过 210 时技能增伤 4%/点',[['weakpoint',3]]],['armorPierce',2,5,'◇','穿甲','暴击无视目标减伤的 4%/点',[['puncture',3]]],['headshot',3,1,'✹','致命狙击','目标生命 ≥80% 时暴击增伤 60%',[['steadyAim',3],['armorPierce',3]]]]),
+      ...talentBranch('精准 · 控场','#627f67',[
+        ['trap',0,5,'⌘','控场箭术','箭雨宽度 +8%/点，高度 +5%/点，减速 +0.2 秒/点',[['awakening',1]]],['barbed',1,5,'〆','倒钩箭','命中减速 +0.08 秒/点',[['trap',3]]],['storm',1,5,'☂','暴雨箭阵','箭雨总伤害 +6%/点，普通箭雨分 3 段，持续 +0.08 秒/点',[['trap',3]]],['retreatShot',2,5,'↶','影猎','箭影分身伤害 +6%/点，分身暴击率 +3%/点',[['barbed',3]]],['snare',2,5,'▦','束缚箭','同目标间隔 1.5 秒内连中 3 次，禁锢 0.4 秒再加 0.12 秒/点',[['storm',3]]],['skyNet',3,1,'✧','天罗箭域','每 30 连击展开大范围箭域，禁锢 0.8 秒、减速 3 秒',[['retreatShot',3],['snare',3]]]]),
+      {id:'rhythm',branch:'双流融汇',tier:4,max:5,gate:25,requires:[['speed',1],['crit',1],['trap',1]],icon:'∞',name:'狩猎节奏',desc:'普攻与技能交替时增伤 8%/点',color:'#a38350'},
+      {id:'mobileHunter',branch:'双流融汇',tier:5,max:5,gate:45,requires:[['rhythm',3]],icon:'➤',name:'游猎者',desc:'普通技能冷却缩短，移动每秒 0.03 秒/点，闪避或暴击 0.08 秒/点',color:'#b39358'},
+      {id:'endless',branch:'双流融汇',tier:6,max:1,gate:70,requires:[['mobileHunter',5]],icon:'♛',name:'永续猎杀',desc:'暴击额外缩短普通技能冷却 0.4 秒',color:'#d1a85d'}]
   };
   const talentRank=(id,weapon=state.weapon)=>state.talents[weapon]?.[id]||0;
   const talentSpent=(weapon=state.weapon)=>Object.values(state.talents[weapon]||{}).reduce((sum,n)=>sum+n,0);
   const talentNode=id=>weaponTalentData[state.weapon].find(node=>node.id===id);
   const talentAvailable=node=>(node.gate||0)<=talentSpent()&&(node.requires||[]).every(([id,rank])=>talentRank(id)>=rank);
-  const routeData={sword:[['melee','高伤近战','攻击 +8，近战斩击强化'],['control','控制远程','普攻转为减速剑气']],staff:[['burst','高爆发','法术攻击 +8'],['support','控制回复','技能附加控制，祝福回复强化']],bow:[['burst','爆发','攻击 +8'],['speed','高速','普攻速度大幅提升']]};
+  const routeData={sword:[['melee','高伤近战','攻击 +8，近战斩击强化'],['control','控制远程','普攻转为减速剑气']],staff:[['burst','高爆发','法术攻击 +8'],['support','控制回复','技能附加控制，祝福回复强化']],bow:[['burst','精准','攻击 +8，技能暴击率 +10%'],['speed','迅捷','普通攻击速度 +25%']]};
   const skillCosts=[12,20,28,36,0],skillCooldowns=[3,5,7,9,0];
-  const skillCooldown=i=>{let factor=1;if(i<4)factor-=.02*talentRank('discipline');if(state.weapon==='bow'&&i<4)factor-=.03*talentRank('speed');if(i===3)factor-=.03*(talentRank('moonStep')+talentRank('rapidStep'));if(state.weapon==='staff'&&i===3)factor-=.03*talentRank('comet');if(state.weapon==='sword'&&i===1)factor-=.02*talentRank('resonance');return skillCooldowns[i]*Math.max(.45,factor)*(i<4&&hasBranch(runSkill(i),4,0)?.85:1);};
+  const skillCooldown=i=>{let factor=1;if(i<4)factor-=.02*talentRank('discipline');if(i===3)factor-=.03*talentRank('moonStep');if(state.weapon==='staff'&&i===3)factor-=.03*talentRank('comet');if(state.weapon==='sword'&&i===1)factor-=.02*talentRank('resonance');return skillCooldowns[i]*Math.max(.45,factor)*(i<4&&hasBranch(runSkill(i),4,0)?.85:1);};
   const xpNeeded=(level)=>Math.round(level<100?500*Math.pow(1.045,level-1):500*Math.pow(1.045,98)*2*Math.pow(1.07,level-100));
   const mapXpMultiplier=()=>{if(state.zone==='camp')return 1;const over=state.level-(maps[state.zone]?.maxLevel||state.level);return (over>20?.05:over>=10?.5:over>=5?.8:1)*(state.zone==='forest'&&!inEndless()&&recoveryPercent()===100?1.1:1);};
   const potionData={hp:{color:'#ff6682',glyph:'♥',name:'生命药水'},mp:{color:'#5aa9ff',glyph:'◆',name:'魔力药水'},attack:{color:'#ff9b52',glyph:'⚔',name:'猛攻药水'},defense:{color:'#65dfae',glyph:'⬟',name:'守护药水'},exp:{color:'#d681ff',glyph:'✦',name:'经验药水'},xp:{color:'#ffe36e',glyph:'×2',name:'双倍经验药水'}};
@@ -642,7 +644,7 @@
   const draftOpen=()=>!!$('#draft').open;
   const skillBrief={
     sword:['正面斩击，留下剑痕','剑气贯穿，引爆剑痕','近身旋斩，横扫周围','突进斩击，穿过敌群'],
-    bow:['贯穿前方目标，留下风印','连续射出三箭，追击风印','垂直落箭，减速并引爆风印','后跃拉开距离，击退目标'],
+    bow:['速射两箭，短蓄力后射出第三箭，轻微击退并留下风印','蓄力命中后分裂 3 支小箭，追击目标身后的敌人','蓄力斜射上空，向前方降下 9 支箭，减速并引爆风印','召唤随行剪影 6 秒，同步普攻和施法，造成 40% 伤害'],
     staff:['发射一枚孢光弹，命中首个敌人后消散并施加凝霜','从杖尖向前喷出短程冰雾，攻击近处敌人','地浪疾行后形成漩涡并施加凝霜，最后水球砸地击退敌人','陨星坠落，引爆凝霜']
   };
   const runPlan=()=>state.draftPlans?.[state.weapon]||{order:[],evo:1,swap:false,refresh:false};
@@ -682,10 +684,10 @@
     syncHud();
   }
   const skillNode=(icon,name,description)=>({icon:[icon%7,Math.floor(icon/7)],name,description});
-  const mageSkillIcon=(weapon,id,stage=0)=>weapon==='staff'&&Number.isInteger(id)&&id<3?window.DaylessBranchIcons.icon(weapon,id,-1,stage,'',''):null;
+  const classSkillIcon=(weapon,id,stage=0)=>Number.isInteger(id)&&(weapon==='staff'&&id<3||weapon==='bow')?window.DaylessBranchIcons.icon(weapon,id,-1,stage,'',''):null;
   function skillEmblem(weapon,id,slot){
     const stage=!slot?0:id===0?Math.min(3,slot.level-1):id===1?(hasBranch(slot,3,0)?2:Number(slot.level>=2)):0;
-    const icon=mageSkillIcon(weapon,id,stage);
+    const icon=classSkillIcon(weapon,id,stage);
     return icon?`<i style="background-image:url('${icon}');background-size:contain;background-position:center"></i>`:'<i></i>';
   }
   function skillBranchEffects(slot){
@@ -707,23 +709,28 @@
     const w=state.weapon,row={sword:0,staff:7,bow:14}[w],node=skillNode;
     const add=(icon,name,description,levels,id)=>{
       const path=skillPath(id),base=node(icon,name,description);
-      base.icon=mageSkillIcon(w,id)??base.icon;
+      base.icon=classSkillIcon(w,id)??base.icon;
       const branches=levels.map((row,tier)=>row.map((branch,option)=>({...branch,icon:window.DaylessBranchIcons.icon(w,id,tier,option,branch.description,branch.name)})));
-      return {...base,level:Math.min(5,path.length+1),chosen:[0,...path.slice(0,3),...path.slice(4)],levels:[[base],...branches]};
+      return {...base,trigger:w==='bow'?(id===4?'常驻 · 连击强化':id===5?'常驻 · 闪避强化':null):null,level:Math.min(5,path.length+1),chosen:[0,...path.slice(0,3),...path.slice(4)],levels:[[base],...branches]};
     };
     const active=skillBrief[w].map((brief,id)=>add(row+id+2,skillNames()[id],
       brief+' · '+skillCosts[id]+' MP · 基础冷却 '+skillCooldowns[id]+' 秒',activeBranches(id),id));
-    const effect={sword:'攻击、攻速、吸血与削韧提升',bow:'加速、加快冷却，普攻多射一箭',staff:'回蓝、减少消耗并扩大范围'}[w];
-    const counter={sword:'反斩',staff:'残影爆裂',bow:'三箭追射'}[w];
+    const effect={sword:'攻击、攻速、吸血与削韧提升',bow:'技能暴击率再 +15%，暴击伤害再 +30%',staff:'回蓝、减少消耗并扩大范围'}[w];
+    const counter={sword:'反斩',staff:'残影爆裂'}[w];
     const ultimate=hasJob()?skillNames()[4]:comboFinisher[w];
     return [...active,
-      add(row+1,buffData[w].name,'首次 '+passiveStart()+' 连及每 50 连触发。'+effect+'。',[
+      add(row+1,buffData[w].name,(w==='bow'?'技能暴击率 +10%，暴伤 +25%。':'')+'首次 '+passiveStart()+' 连及每 50 连，'+effect+'。',[
         [node(0,'鼓舞','增益期间伤害提高 10%'),node(1,'长燃','持续时间延长 2 秒'),node(23,'热身','首次触发降至 6 连击')],
         [node(43,'沸血','触发时恢复 6% 生命'),node(16,'锐气','增益期间暴击率提高 12%'),node(42,'无畏','增益期间受到伤害降低 20%')],
         [node(3,'战吼','触发时震晕身边普通敌人 1 秒'),node(39,'涌泉','触发时恢复 20% 魔力'),node(23,'流火','触发时重置闪避冷却')],
         [node(1,'长明','每次触发额外延长 4 秒'),node(28,'战歌','触发时重置所有主动技能冷却')]
       ],4),
-      add(23,'灵步','完美闪避触发'+counter+'，主动技能冷却缩短 0.8 秒。',[
+      w==='bow'?add(23,'迅捷','普攻攻速常驻 +15%。完美闪避后 4 秒内再 +25%，主动技能冷却缩短 0.8 秒。',[
+        [node(0,'轻弦','迅捷期间普攻增伤 25%'),node(16,'疾行','完美闪避后额外获得 2 秒移速加成 30%'),node(39,'凝气','完美闪避时恢复 12 点魔力')],
+        [node(3,'乘风','迅捷期间再提高 20% 普攻攻速'),node(47,'绊足','迅捷期间普攻使目标减速 1 秒'),node(42,'轻甲','完美闪避后获得 2 秒护盾，吸收 10% 生命值的伤害')],
+        [node(43,'清风','完美闪避时清除减速'),node(41,'锁喉','迅捷期间普通射击暴击率提高 25%'),node(23,'灵巧','闪避冷却缩短 15%')],
+        [node(11,'长风','迅捷额外持续 3 秒'),node(24,'游龙','完美闪避后立即恢复闪避')]
+      ],5):add(23,'灵步','完美闪避触发'+counter+'，主动技能冷却缩短 0.8 秒。',[
         [node(0,'反击',counter+'伤害提高 25%'),node(16,'疾行','额外获得 2 秒移速加成 30%'),node(39,'专注','触发时恢复 12 点魔力')],
         [node(3,'双影','追加一次 60% 威力的反击'),node(47,'定身','反击额外眩晕 0.6 秒'),node(42,'轻甲','获得 2 秒护盾，吸收 10% 生命值的伤害')],
         [node(43,'清风','完美闪避时清除减速'),node(41,'锁喉','反击必定暴击'),node(23,'灵巧','闪避冷却缩短 15%')],
@@ -956,10 +963,10 @@
     const resonance=!inEndless()&&map.activity?.type==='skill'&&!mapActivityState(map).completed;
     const style=tough?'strong':resonance?'quick':flying?'air':'crowd';
     const ranking={
-      strong:{bow:[1,0,2,3],sword:[0,3,1,2],staff:[3,0,1,2]},
+      strong:{bow:[0,3,1,2],sword:[0,3,1,2],staff:[3,0,1,2]},
       quick:{bow:[0,1,2,3],sword:[0,1,2,3],staff:[0,1,2,3]},
       air:{bow:[0,2,1,3],sword:[1,2,3,0],staff:[0,2,3,1]},
-      crowd:{bow:[2,0,1,3],sword:[2,1,0,3],staff:[2,3,1,0]}
+      crowd:{bow:[2,1,3,0],sword:[2,1,0,3],staff:[2,3,1,0]}
     }[style][state.weapon];
     const priority=[...order,...ranking.filter(id=>!order.includes(id))];
     const rank=id=>priority.indexOf(id);
@@ -1417,8 +1424,17 @@
     damageNumbers.push({x,y,value,critical,taken,group,cumulative,hold:cumulative?.8:0,pulse:1,life,size,half});
     if(damageNumbers.length>40)damageNumbers.shift();
   }
-  function criticalChance(){if(practice?.crit!==undefined)return practice.crit/100;const base=state.weapon==='bow'&&activeRoute()==='burst'?.22:state.weapon==='sword'&&activeRoute()==='melee'?.18:.12;return Math.min(.75,base+(state.weapon==='bow'?.03*talentRank('crit'):0)+(comboCount>=30?.08:0)+(classBuff()&&trained(4,3,1)?.12:0));}
-  const criticalMultiplier=()=>practice?.critDamage!==undefined?practice.critDamage/100:1.75+(state.weapon==='bow'?.1*talentRank('crit'):0);
+  function criticalChance(skill=true){
+    if(practice?.crit!==undefined)return practice.crit/100;
+    const bow=state.weapon==='bow';
+    let rate=state.weapon==='sword'&&activeRoute()==='melee'?.18:.12;
+    if(bow&&skill)rate+=.1+.03*talentRank('crit')+(activeRoute()==='burst'?.1:0)+(player.buffs.bowFocus>0?.15:0);
+    if(bow&&!skill&&player.buffs.bowHaste>0&&trained(5,4,1))rate+=.25;
+    if(classBuff()&&trained(4,3,1)&&(!bow||skill))rate+=.12;
+    return Math.min(.75,rate+(comboCount>=30?.08:0));
+  }
+  const criticalMultiplier=(skill=true)=>practice?.critDamage!==undefined?practice.critDamage/100:1.75+
+    (skill&&state.weapon==='bow'?.25+.1*talentRank('crit')+(player.buffs.bowFocus>0?.3:0):0);
   function channelState(){return state.channels[1];}
   {
     const b=channelState().bounty;
@@ -1485,7 +1501,7 @@
   }
   function renderBuffs(){
     const duration=id=>Math.ceil(id==='defense'?Math.max(player.buffs.defense,player.buffs.talentGuard):player.buffs[id]);
-    const buffs=[['attack','⚔','攻击 +6'],['defense','⬟','防御 +4'],['xp','×2','双倍经验'],['swift','➤','疾行'],['swordFury','♨','战意沸腾'],['staffGrace','✣','星泉祝福'],['bowFocus','✧','疾风专注'],['eliteBlessing','♛','精英余烬'],['weakness','▽','虚弱',true],['lost','◉','迷失',true],['slow','⌛','迟缓',true],['armorBreak','◇','破甲',true]].filter(([id])=>duration(id)>0);
+    const buffs=[['attack','⚔','攻击 +6'],['defense','⬟','防御 +4'],['xp','×2','双倍经验'],['swift','➤','疾行'],['swordFury','♨','战意沸腾'],['staffGrace','✣','星泉祝福'],['bowFocus','✧','精准'],['bowHaste','➤','迅捷'],['eliteBlessing','♛','精英余烬'],['weakness','▽','虚弱',true],['lost','◉','迷失',true],['slow','⌛','迟缓',true],['armorBreak','◇','破甲',true]].filter(([id])=>duration(id)>0);
     const shield=Math.ceil(player.shield||0);
     const skills=runSlots().map(slot=>{
       const {id,level,evo}=slot,cost=skillCost(id),cd=Math.ceil(player.skillCd[id]);
@@ -1503,8 +1519,9 @@
       [attack,'blade','锋刃淬炼 · 普攻伤害 +'+8*attack+'%',8*attack+'%'],
       [passive,'echo','余韵 · 被动持续 +'+passive+' 秒','+'+passive+'s']
     ].filter(([active])=>active).map(([,id,label,value])=>`<span data-buff="${id}" title="${label}" aria-label="${label}"><i></i><em>${value}</em></span>`).join('');
-    const signature=skills+boosts+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
-    $('#buffHud').innerHTML=skills+boosts+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒"><i>${glyph}</i><em>${duration(id)}</em></span>`).join('');
+    const shadow=bowShadow?`<span data-buff="bowShadow" title="箭影分身">${skillEmblem('bow',3)}<em>${Math.ceil(bowShadow.life)}</em></span>`:'';
+    const signature=skills+shadow+boosts+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
+    $('#buffHud').innerHTML=skills+shadow+boosts+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒">${id==='bowFocus'||id==='bowHaste'?skillEmblem('bow',id==='bowFocus'?4:5):'<i>'+glyph+'</i>'}<em>${duration(id)}</em></span>`).join('');
   }
   function eliteTimerText(){
     const line=channelState(),bounty=line.bounty;let text=bounty?.status==='available'?'精英已出现 · 接取并传送':'精英线索：当前无悬赏';if(bounty?.status==='active'){const left=Math.max(0,line.eliteExpiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);text=`目标：${bounty.location||'位置确认中'} · ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
@@ -2482,11 +2499,11 @@
     battleCue(player.x+player.w/2,player.y-120,buffData[state.weapon].name+' · '+time+' 秒',weaponData[state.weapon].color);
     syncHud();
   }
-  const attackTargetCaps={slash:1,orb:1,arrow:1,cleave:3,wave:5,spin:6,dash:4,jobBlade:12,orbBig:2,rootBurst:4,nova:6,meteor:8,pierce:4,rain:8,powerArrow:5,starfallPulse:12};
-  const skillTargetCaps={sword:[3,5,6,4,12],staff:[2,4,6,8,12],bow:[4,3,8,5,12]};
+  const attackTargetCaps={slash:1,orb:1,arrow:1,cleave:3,wave:5,spin:6,dash:4,jobBlade:12,orbBig:2,rootBurst:4,nova:6,meteor:8,rain:8,divine:12,starfallPulse:12};
+  const skillTargetCaps={sword:[3,5,6,4,12],staff:[2,4,6,8,12],bow:[3,28,8,1,12]};
   const attackGroup=(maxTargets)=>({maxTargets,targets:new Set()});
-  function combatMods(kind){return ({cleave:{knock:85,stun:.25},wave:{knock:120,slow:.9},spin:{knock:55,stun:.7},dash:{knock:180,stun:.45},orbBig:{slow:1.5},rootBurst:{knock:18},nova:{knock:95,slow:1.4},meteor:{knock:170,stun:1.1},pierce:{knock:125},powerArrow:{knock:230,stun:.55},rain:{slow:2,stun:.2}}[kind]||{});}
-  function poiseDamage(kind,elite){const base=({cleave:15,wave:20,spin:25,dash:32,orbBig:24,rootBurst:38,nova:30,meteor:48,pierce:18,powerArrow:42,rain:22,starfallPulse:36}[kind]||7);return base*(elite&&state.weapon==='sword'?1+.12*talentRank('breaker'):1);}
+  function combatMods(kind){return ({cleave:{knock:85,stun:.25},wave:{knock:120,slow:.9},spin:{knock:55,stun:.7},dash:{knock:180,stun:.45},orbBig:{slow:1.5},rootBurst:{knock:18},nova:{knock:95,slow:1.4},meteor:{knock:170,stun:1.1},rain:{slow:2,stun:.2}}[kind]||{});}
+  function poiseDamage(kind,elite){const base=({cleave:15,wave:20,spin:25,dash:32,orbBig:24,rootBurst:38,nova:30,meteor:48,heavy:19,split:21,shard:9,divine:85,rain:22,starfallPulse:36}[kind]||7);return base*(elite&&state.weapon==='sword'?1+.12*talentRank('breaker'):1);}
   const POISE_BREAK_TIME=4,POISE_EMPTY_TIME=.4;
   function damagePoise(e,kind,critical,factor=1){
     if(!e.maxPoise||e.dead||e.poiseBroken)return;
@@ -2528,9 +2545,13 @@
     if(trained(6,4,2))comboTimer=8;
     if(evolved(6,1)){player.skillCd.fill(0);state.mp=state.maxMp;}
     if(hasJob()){
+      if(state.weapon==='bow')group.aim=cx;
       audio.skill(state.weapon,4,jobSkillUpgraded());
       castSkill(4,group);
-    }else if(state.weapon==='bow')chaseVolley(e,5,true,.8,group);
+    }else if(state.weapon==='bow'){
+      chaseVolley(e,5,true,.8,group);
+      if(bowShadow)chaseVolley(e,5,true,.8,shadowGroup(group));
+    }
     else addAttack({kind:state.weapon==='sword'?'jobBlade':'nova',x:cx-170,y:e.floorY-160,w:340,h:215,laneY:e.floorY,damage:attackPower()*3.5,dir:player.dir,color:'#d9fff1',life:.75,maxLife:.75,maxTargets:8,stun:.45,group});
   }
   function countHit(e){
@@ -2593,8 +2614,8 @@
       }
       return 1.7;
     }
-    if(mark==='剑痕'&&a.kind==='spin'||mark==='风印'&&a.kind==='arrow')return 1.35;
-    const next=a.kind==='cleave'?'剑痕':a.kind==='pierce'?'风印':frost?'凝霜':fire?'灼热':a.kind==='rootBurst'&&(runSkill(3)||a.group.branch?.markTime)?'霜缚':null;
+    if(mark==='剑痕'&&a.kind==='spin'||mark==='风印'&&a.kind==='split')return 1.35;
+    const next=a.kind==='cleave'?'剑痕':a.kind==='heavy'?'风印':frost?'凝霜':fire?'灼热':a.kind==='rootBurst'&&(runSkill(3)||a.group.branch?.markTime)?'霜缚':null;
     if(next){e.mark=next;e.markUntil=e.animTime+4+(a.group.branch?.markTime||0);}
     else if(mark&&a.group.branch?.markTime)e.markUntil=Math.max(e.markUntil,e.animTime+4+a.group.branch.markTime);
     return 1;
@@ -2605,20 +2626,21 @@
     // A travelling projectile hits the front edge before it reaches the target's centre.
     return (a.vx||a.x<cx+12&&a.x+a.w>cx-12)&&a.y<cy+12&&a.y+a.h>cy-12;
   }
-  const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,orbBig:.86,sporeSeal:1.24,rootBurst:.72,iceSpike:1.16,nova:.79,meteor:1.45,jobBlade:1.32,powerArrow:1.21};
+  const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,orbBig:.86,sporeSeal:1.24,rootBurst:.72,iceSpike:1.16,nova:.79,meteor:1.45,jobBlade:1.32,triple:.56,heavy:1.15,split:.98,shard:.58,divine:1.5};
   function resolveAttackHit(a,e){
     const firstTarget=!a.group.targets.has(e);
     a.hits.add(e);a.group.targets.add(e);
     if(state.auto&&e===player.autoTarget)player.autoTargetTime=0;
     const branch=a.group.branch||{};
-    const resist=e.type==='boss'?.45:e.type==='elite'?.65:1,critical=a.group.guaranteed||Math.random()<criticalChance()+(a.criticalBonus||0)+(branch.crit||0);
+    const skill=a.group.skill!==undefined||a.group.finisher===true;
+    const resist=e.type==='boss'?.45:e.type==='elite'?.65:1,critical=a.group.guaranteed||a.kind==='heavy'&&branch.sure||Math.random()<criticalChance(skill)+(a.criticalBonus||0)+(branch.crit||0);
     const core=coreHit(a,e),vulnerable=e.poiseBroken?1.5:1,rawDefense=(e.type==='boss'?.35:e.type==='elite'?.42:e.enraged?.78:1)*(e.damageTaken||1);
     const armorPierce=state.weapon==='bow'&&critical?.04*talentRank('armorPierce'):0,defense=rawDefense+Math.max(0,1-rawDefense)*armorPierce;
     const ratio=e.hp/e.maxHp,controlled=e.stun>0||e.slow>0;
     // 霜缚 can replace 凝霜 during skillLink. Check the incoming mark first.
     const frostCombo=a.kind==='rootBurst'&&e.mark==='凝霜'&&e.markUntil>e.animTime;
     const bonus=(classBuff()&&trained(4,2,0)?1.1:1)*(a.group.finisher&&e.maxPoise&&trained(6,4,1)?1.35:1)*(ratio<.5?1+(branch.execute||0):1)*(controlled?1+(branch.controlled||0):1)*(regularMob(e)?1:1+(branch.elite||0))*skillLink(a,e)*(comboBurst>0&&a.group.skill<4?1.2:1)*(core?1.25:1);
-    let damage=a.damage*bonus*(critical?criticalMultiplier():1)*vulnerable*defense*gearHitBonus(a,e),knock=a.dir*(a.knock||13),stun=a.stun;
+    let damage=a.damage*bonus*(critical?criticalMultiplier(skill):1)*vulnerable*defense*gearHitBonus(a,e),knock=a.dir*(a.knock||13),stun=a.stun;
     if(branch.pull)knock=clamp((a.x+a.w/2-e.x-e.w/2)*4,-branch.pull,branch.pull);
     if(state.weapon==='sword'){
       const cap=2*talentRank('bleed');
@@ -2644,13 +2666,10 @@
         knock=clamp(dx*3.8,-limit,limit);
       }
     }else{
-      if(ratio<=.5)damage*=1+.05*talentRank('weakpoint');
+      if(skill&&ratio<=.5)damage*=1+.05*talentRank('weakpoint');
       if(a.kind==='rain'&&a.group.evo===2&&e.maxPoise)damage*=1.6;
-      if(a.kind==='powerArrow'){
-        const rain=attacks.find(area=>area.kind==='rain'&&area.h<H&&area.life>0);
-        if(rain)knock=clamp((rain.x+rain.w/2-e.x-e.w/2)*4,-390,390);
-      }
-      if(Math.abs(e.x+e.w/2-(player.x+player.w/2))>210)damage*=1+.04*talentRank('steadyAim');
+      if(a.kind==='divine')knock=(Math.sign(e.x+e.w/2-a.x-a.w/2)||a.dir)*215;
+      if(skill&&Math.abs(e.x+e.w/2-(player.x+player.w/2))>210)damage*=1+.04*talentRank('steadyAim');
       if(critical&&ratio>=.8&&talentRank('headshot'))damage*=1.6;
       const snare=talentRank('snare');
       if(snare){
@@ -2662,6 +2681,7 @@
     const dealt=Math.max(1,Math.round(damage));
     const weight=clamp((a.slammed?1.48:hitWeights[a.kind]||1)+(critical?.32:0)+(e.hp<=dealt?.15:0)-(a.talentEcho?.2:0),.5,1.5);
     if(!damageEnemy(e,dealt,knock*resist,critical,weight))return;
+    if(a.kind==='split'||a.kind==='shard')splitArrow(a,e);
     if(firstTarget&&!a.talentEcho){
       const x=e.x+e.w/2,laneY=e.floorY;
       if(a.kind==='orbBig'&&a.group.seal){
@@ -2676,13 +2696,13 @@
           group:{...attackGroup(1),passive:true}});
       }
     }
-    if(a.group.finisher&&!a.group.triggered){
+    if(a.group.finisher&&!a.group.triggered&&!a.group.shadow){
       a.group.triggered=true;
       if(trained(6,2,1))stun+=1;
       if(trained(6,3,0))addAttack({kind:'nova',x:e.x+e.w/2-115,y:e.floorY-145,w:230,h:160,laneY:e.floorY,
         damage:attackPower()*1.5,dir:a.dir,color:'#fff1af',life:.55,maxLife:.55,group:{...attackGroup(8),passive:true}});
     }
-    if(a.group.skill!==undefined&&!a.group.linked&&!a.talentEcho){
+    if(a.group.skill!==undefined&&!a.group.linked&&!a.talentEcho&&!a.group.shadow){
       if(branch.heal)state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*branch.heal));
       if(branch.mana)state.mp=Math.min(state.maxMp,state.mp+branch.mana);
       if(branch.shield)branchShield(branch.shield,3);
@@ -2692,11 +2712,8 @@
       if(branch.dodge)player.dashCd=Math.max(0,player.dashCd-branch.dodge);
       a.group.linked=true;
       if(a.kind==='spin'&&runSkill(1))launchWave(80,{...attackGroup(4),passive:true},true);
-      const cool=a.kind==='dash'?0:a.kind==='arrow'||a.kind==='orbBig'?2:-1;
+      const cool=a.kind==='dash'?0:a.kind==='split'||a.kind==='orbBig'?2:-1;
       if(cool>=0&&runSkill(cool))player.skillCd[cool]=Math.max(0,player.skillCd[cool]-1);
-      if(a.kind==='powerArrow'&&a.group.evo===1){
-        addAttack({x:e.x+e.w/2-90,y:e.floorY-125,w:180,h:145,kind:'nova',vx:0,damage:a.damage*.55,dir:a.dir,color:'#ffd481',life:.44,maxLife:.44,gearProc:true});
-      }
     }
     if(!a.gearProc&&!a.talentEcho&&!a.group.passive&&(a.group.comboHits||0)<5){
       a.group.comboHits=(a.group.comboHits||0)+1;countHit(e);
@@ -2705,7 +2722,7 @@
       e.coreFlash=.18;
       if(a.group.skill!==undefined&&!a.group.coreHit){a.group.coreHit=true;burst(e.x+e.w/2,e.y+e.h*.6,'#fff6aa',16);}
     }
-    addDamageNumber(e.x+e.w/2,enemyBarY(e)+9,dealt,critical,false,e);damagePoise(e,a.kind,critical,(a.kind==='rain'&&a.group.evo===2?2:a.group.poise||1)*(1+(branch.poise||0)));
+    addDamageNumber(e.x+e.w/2,enemyBarY(e)+9,dealt,critical,false,e);damagePoise(e,a.kind,critical,(a.kind==='rain'&&a.group.evo===2||a.kind==='heavy'&&a.group.evo===1?2:a.group.poise||1)*(1+(branch.poise||0)));
     gearOnHit(a,e,dealt,critical);
     if(state.weapon==='sword'){
       if(controlled&&talentRank('guard'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.35*talentRank('guard'));
@@ -2713,7 +2730,7 @@
       if(e.swordWounds&&talentRank('lifesteal'))state.hp=Math.min(state.maxHp,state.hp+Math.max(1,Math.round(dealt*.006*talentRank('lifesteal'))));
     }
     if(state.weapon==='staff'&&stun>0&&talentRank('frostArmor'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.4*talentRank('frostArmor'));
-    if(state.weapon==='bow'&&critical)shortenSkills(.08*talentRank('mobileHunter')+.4*talentRank('endless'));
+    if(state.weapon==='bow'&&critical&&!a.group.shadow)shortenSkills(.08*talentRank('mobileHunter')+.4*talentRank('endless'));
     if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist);
     if(a.kind==='rootBurst'&&!a.gearProc&&!e.poiseBroken&&stun>0){
       e.frozen=Math.max(e.frozen||0,stun*resist);
@@ -2723,7 +2740,7 @@
     const kind=state.weapon==='bow'?'impactPierce':state.weapon==='staff'?'impactMagic':'impactSlash';
     const orb=a.kind==='orb',x=orb?(a.dir>0?e.x:e.x+e.w):e.x+e.w/2-a.dir*e.w*.18,y=orb?a.y+a.h/2:e.y+e.h*.48;
     const impactLife=orb?.18:.34,impactSkill=a.kind==='sporeSeal'?0:a.kind==='iceSpike'?1:a.group.skill;
-    effects.push({weight,critical,attackKind:a.kind,skill:impactSkill,group:kind==='impactMagic'?a.group:null,talentEcho:a.talentEcho,x,y,ground:e.floorY,dir:a.dir,kind,life:impactLife,maxLife:impactLife,color:a.color,
+    effects.push({weight,critical,shadow:a.group.shadow,attackKind:a.kind,skill:impactSkill,group:kind==='impactMagic'?a.group:null,talentEcho:a.talentEcho,x,y,ground:e.floorY,dir:a.dir,kind,life:impactLife,maxLife:impactLife,color:a.color,
       stopped:!a.target&&(a.kind==='arrow'||a.kind==='orbBig'||a.group.targets.size>=a.group.maxTargets),travel:(x-a.originX)*a.dir,offset:a.y+a.h/2-y});
   }
   const bossDebuffs=[['weakness','虚弱',7,'#c57aff'],['lost','迷失',4,'#ff5e9d'],['slow','迟缓',6,'#6edbff'],['armorBreak','破甲',7,'#ff765e']];
@@ -2751,7 +2768,7 @@
       }
     }
     if(evo===2){
-      if(kind==='cleave'||kind==='pierce'||kind==='dash'){
+      if(kind==='cleave'||kind==='dash'){
         spec.damage*=kind==='cleave'?1.45:1.5;group.poise=kind==='dash'?1.8:2;
       }
       if(kind==='cleave'){
@@ -2827,7 +2844,6 @@
           }
         }
       }
-      if(kind==='powerArrow'){spec.damage*=1+.06*talentRank('retreatShot');spec.knock=(spec.knock||0)*(1+.12*talentRank('retreatShot'));}
     }
     group.prepared=true;
     if(kind==='rain'&&spec.h<H)spec.x=clamp(spec.x,0,zoneWidth-spec.w);
@@ -2836,7 +2852,7 @@
       attack.w+=mistTip;
       attack.x=attack.originX-(attack.dir>0?0:attack.w);
     }
-    if(kind==='rain'){attack.rainSeed=player.animTime;attack.arrows=rainArrows(attack);}
+    if(kind==='rain'){attack.rainSeed=player.animTime+(group.shadow?17:0);attack.arrows=rainArrows(attack);}
     if(kind==='orbBig'){
       for(let i=0;i<group.bolts;i++){
         const spread=group.bolts===1?0:2*i/(group.bolts-1)-1;
@@ -2855,11 +2871,10 @@
     if(group.evo===1){
       if(kind==='cleave')repeat(.65,170);
       if(kind==='dash'||kind==='rootBurst')repeat(.7,230);
-      if(kind==='pierce'||kind==='nova')repeat(.75,170);
+      if(kind==='nova')repeat(.75,170);
       if(kind==='meteor'){repeat(.55,250);repeat(.55,500);}
     }
-    if(group.evo===2&&kind==='powerArrow')repeat(.75,155);
-    if(group.echo)repeat(group.echo,state.weapon==='sword'?180:260);
+    if(group.echo&&kind!=='shard')repeat(group.echo,state.weapon==='sword'?180:260);
     if(group.branch?.echo)repeat(group.branch.echo,group.branch.echoDelay||180);
     if(kind==='meteor'&&talentRank('comet')&&Math.random()<.1*talentRank('comet'))repeat(.45,380);
     return attack;
@@ -2870,15 +2885,20 @@
       const orb=kind==='orb',magic=orb||kind==='orbBig';
       const x=magic?player.x+player.w/2+dir*(orb?40:26)-w/2:dir>0?player.x:player.x+player.w-w;
       const y=orb?player.y+player.h-24-h/2-leapHeight():player.y+18+yOffset;
-      addAttack({x,y,launchY:magic?undefined:player.y+player.h-42-leapHeight(),w,h,life,maxLife:life,damage,dir,color,kind,vx:dir*speed,group,...combatMods(kind)});
-      if(magic||kind==='arrow'&&delay>0)return;
+      addAttack({x:x+(group?.shadow?shadowOffset(dir):0),y,launchY:magic?undefined:player.y+player.h-42-leapHeight(),w,h,life,maxLife:life,damage,dir,color,kind,vx:dir*speed,group,...combatMods(kind)});
+      if(magic||group?.shadow)return;
       effects.push({x:player.x+player.w/2,y:player.y+21-leapHeight(),dir,kind:'bowShot',life:.31,maxLife:.31,color});
-    },kind==='powerArrow'?delay:delay+releaseDelay*1000);
+    },delay+releaseDelay*1000);
   }
   function attackInterval(){
     const swordFrenzy=state.weapon==='sword'?.05*talentRank('frenzy')*(1-state.hp/state.maxHp):0;
-    const bowMomentum=state.weapon==='bow'?.02*talentRank('windQuiver')*(comboCount%6):0;
-    return (state.weapon==='sword'?.34:state.weapon==='staff'?.48:.42)/(player.buffs.bowFocus>0?1.4:player.buffs.swordFury>0?1.2:1)*(state.weapon==='bow'?1-.06*talentRank('speed'):1)*(1-swordFrenzy)*(1-bowMomentum)/(comboCount>=10?1.05:1);
+    const combo=comboCount>=10?1.05:1;
+    if(state.weapon==='bow'){
+      const haste=player.buffs.bowHaste>0?.25+(trained(5,3,0)?.2:0):0;
+      const speed=1.15+haste+.06*talentRank('speed')+.02*talentRank('windQuiver')*(comboCount%6)+(activeRoute()==='speed'?.25:0);
+      return .42/speed/combo;
+    }
+    return (state.weapon==='sword'?.34:.48)/(player.buffs.swordFury>0?1.2:1)*(1-swordFrenzy)/combo;
   }
   function doAttack(mult=1,range=activeRange(),kind,group=null){
     clickMoveTarget=null;
@@ -2892,9 +2912,12 @@
       const rhythm=talentRank('rhythm');
       if(player.talentRhythm==='skill'&&rhythm)mult*=1+.08*rhythm;
       player.talentRhythm='basic';
-      fireProjectile('arrow',mult,670,.58,78,88,0,-42,attackGroup(1));
-      const extras=talentRank('multishot')+(player.buffs.bowFocus>0?1:0);
-      for(let n=0;n<extras;n++)fireProjectile('arrow',mult*.32,690,.58,78,88,45+n*38,-66+n*12,{...attackGroup(1),passive:true});
+      mult*=(1+.08*talentRank('multishot'))*(player.buffs.bowHaste>0&&trained(5,2,0)?1.25:1);
+      player.shotDir=player.dir;
+      const shot=attackGroup(1);
+      if(player.buffs.bowHaste>0&&trained(5,3,1))shot.branch={slow:1};
+      fireProjectile('arrow',mult,670,.58,78,88,0,-42,shot);
+      if(bowShadow)fireProjectile('arrow',mult,670,.58,78,88,0,-42,shadowGroup(shot));
       return;
     }
     kind=kind||'slash';const x=player.dir>0?player.x:player.x-range,color=kind==='cleave'?'#69f0c5':weaponData[state.weapon].color,life=kind==='cleave'?.42:.32;
@@ -2917,11 +2940,101 @@
       addAttack({x,y:player.y-8,w:64,h:68,life:.58,maxLife:.58,damage:attackPower()*1.15,dir,color:'#7de8ff',kind:'wave',vx:dir*430,group,...combatMods('wave')});effects.push({x:player.x+player.w/2,y:player.y+30,dir,kind:'wave',life:.45,maxLife:.45,color:'#7de8ff'});
     },delay+releaseDelay*1000);
   }
-  function castSkyDomain(damage,group=attackGroup(12)){
-    const enhanced=jobSkillUpgraded(),duration=enhanced?5:3,pulses=duration*2,castZone=state.zone;
-    effects.push({kind:'skyBow',x:combatViewX()+BASE_W/2,y:94,dir:1,life:duration,maxLife:duration,color:'#ffca68'});
-    for(let n=0;n<pulses;n++)scheduleAttack(()=>{if(state.zone!==castZone)return;audio.sfx('skyPulse',{last:n===pulses-1});const x=combatViewX();addAttack({x,y:0,w:BASE_W,h:H,life:.52,maxLife:.52,damage:damage*(enhanced?1.25:1.15),dir:player.dir,color:'#fff09b',kind:'rain',vx:0,knock:90,slow:2.5,stun:.3,group});effects.push({x:x+BASE_W/2,y:H-92,dir:1,kind:'rainMark',radius:BASE_W*.48,life:.52,maxLife:.52,color:'#fff09b'});},n*500);
-    notify(`苍穹箭域 · 持续 ${duration} 秒`);
+  const bowFX=window.DaylessBowFX;
+  const bowKinds=['triple','split','rain','clone','divine'],bowRelease=[.48,.32,.32,.13,.48];
+  // Keep both bows facing the cast while the player can still move in either direction.
+  const heroFacing=()=>state.weapon==='bow'&&player.attackTime>.055&&player.dash<=0?player.shotDir||player.dir:player.dir;
+  const shadowOffset=(dir=heroFacing())=>clamp(player.x-62*dir,0,zoneWidth-player.w)-player.x;
+  function shadowGroup(source){
+    // The clone copies the cast, never its MP cost, on-cast rewards or combo triggers.
+    const {branch,bonus,evo}=bowShadow,art=source.skill!==undefined||source.finisher;
+    const power=bonus*(1+((art?branch.skill:branch.basic)||0))*(1+.06*talentRank('retreatShot'));
+    const mods={...source.branch};
+    for(const [k,v] of Object.entries({slow:branch.slow,controlled:branch.controlled,crit:.03*talentRank('retreatShot'),execute:evo===2?.3:0})){
+      if(v)mods[k]=(mods[k]||0)+v;
+    }
+    return {...source,...attackGroup(source.maxTargets),branch:mods,passive:true,shadow:true,bonus:(source.bonus||1)*power};
+  }
+  function castBow(i,group,damage,counterX){
+    const dir=player.dir,origin=player.x+player.w/2,kind=bowKinds[i];
+    const charge=bowRelease[i];
+    player.shotDir=dir;player.attackTime=charge+.19;player.releaseAt=.19;
+    player.attackCd=Math.max(player.attackCd,charge+.065);
+    if(i===3){
+      const b=group.branch,life=6+(b.duration||0)+(group.evo===1?3:0);
+      bowShadow={life,branch:b,evo:group.evo,bonus:.4*group.bonus*(group.evo===2?1.35:1)};
+      if(b.dodge)player.dashCd=Math.max(0,player.dashCd-b.dodge);
+      if(b.heal)state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*b.heal));
+      if(b.shield)branchShield(b.shield,3);
+      effects.push({kind:'bowDraw',style:kind,dir,x:origin,y:player.y,shadow:true,life:.4,maxLife:.4});
+      burst(origin+shadowOffset(),player.y+18,'#ad91ee',14);
+      return;
+    }
+    const copies=bowShadow?[group,shadowGroup(group)]:[group];
+    const ahead=(group.aim-origin)*dir;
+    const aim=counterX??(i===4&&ahead>=0&&ahead<420?group.aim:origin+dir*195);
+    const laneY=actorFloorY(platforms()[0],player.laneOffset);
+    for(const source of copies){
+      const shadow=source.shadow,xAtRelease=()=>player.x+player.w/2+(shadow?shadowOffset(dir):0);
+      effects.push({kind:'bowDraw',style:kind,x:origin,y:player.y,dir,life:charge,maxLife:charge,shadow});
+      if(i<2){
+        const shoot=(type,mult,delay,offset)=>scheduleAttack(()=>{
+          const cx=xAtRelease(),heavy=type==='heavy',split=type==='split',speed=heavy?920:split?820:745;
+          const y=player.y+player.h-41-leapHeight()+offset;
+          addAttack({kind:type,bowArrow:true,originX:cx,x:cx+dir*29-6,y:y-6,w:12,h:12,vx:dir*speed,life:.64,maxLife:.64,
+            dir,group:source,damage:damage*mult,knock:heavy?68:12,stun:heavy&&group.evo===1?.8:0,
+            color:shadow?'#bda2ef':split?'#6cf4cc':'#ffdb89'});
+        },delay);
+        if(i===0){
+          shoot('triple',.68,40,-4);shoot('triple',.68,160,4);
+          shoot('heavy',1.26*(1+(group.branch.heavy||0))*(group.evo===2?1.6:1),charge*1000,0);
+        }else shoot('split',1.85,charge*1000,0);
+        continue;
+      }
+      scheduleAttack(()=>{
+        const x=xAtRelease()+dir*35,y=player.y+player.h-44-leapHeight();
+        effects.push({kind:'bowLaunch',style:kind,x,y,dir,life:.4,maxLife:.4,shadow});
+        if(i===2){
+          scheduleAttack(()=>addAttack({x:aim-155,y:laneY-270,laneY,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,
+            dir,color:shadow?'#bda2ef':'#f1d36c',kind:'rain',vx:0,group:source,...combatMods('rain')}),320);
+        }else if(!shadow){
+          // Both upward shots converge into a single falling arrow and one crater.
+          const enhanced=jobSkillUpgraded(),r=enhanced?156:124,cx=clamp(aim,20,zoneWidth-20);
+          addAttack({kind:'divine',x:cx-r,y:laneY-245,w:r*2,h:255,laneY,dir,delay:.62,life:.7,maxLife:.7,
+            group,damage:damage*(enhanced?10.5:7.5),shadowCast:copies[1],stun:enhanced?1.6:1.1,color:'#ffdf8c'});
+        }
+      },charge*1000);
+    }
+  }
+  function splitArrow(a,e){
+    const group=a.group,branch=group.branch,secondary=a.kind==='shard';
+    if(secondary&&(group.evo!==1||a.secondary))return;
+    const dir=a.dir,x=e.x+e.w/2,y=e.y+e.h*.48,reach=1+(branch.fan||0);
+    const count=secondary?2:3+(branch.shards||0)+(group.evo===2?3:0);
+    const power=secondary?a.basePower*.65:a.damage/(group.bonus||1)*.52*(1+(branch.shardPower||0))*(group.evo===2?1.35:1);
+    const reserved=group.reserved??=new Set();
+    reserved.add(e);
+    const targets=enemies.filter(t=>!t.dead&&t!==e&&!reserved.has(t)&&(t.x+t.w/2-x)*dir>0&&
+      Math.abs(t.x+t.w/2-x)<315*reach&&Math.abs(t.floorY-e.floorY)<46*reach)
+      .sort((l,r)=>dir*(l.x+l.w/2-r.x-r.w/2));
+    if(!group.shadow)soundAt('arrowSplit',x,'bow',secondary?.55:1);
+    burst(x,y,group.shadow?'#ac91e3':'#73f2cd',8);
+    for(let j=0;j<count;j++){
+      const target=targets[j],fan=(j%2?1:-1)*(1+Math.floor(j/2)) / Math.ceil(count/2);
+      if(target)reserved.add(target);
+      const dx=target?target.x+target.w/2-x:dir*255*reach,flight=.08+Math.abs(dx)/760;
+      addAttack({kind:'shard',secondary,basePower:power,dir,group,target,originX:x,originY:y,x:x-4,y:y-4,w:8,h:8,
+        toX:x+dx,toY:y+fan*(fan>0?30:100),bend:fan*(fan>0?26:64),life:flight+.02,maxLife:flight+.02,delay:flight,damage:power,color:a.color});
+    }
+  }
+  function moveShard(a,t){
+    const e=a.target;
+    if(e&&(e.dead||!enemies.includes(e)||(e.x+e.w/2-a.originX)*a.dir<=0)){a.life=0;return;}
+    const dx=(e?e.x+e.w/2:a.toX)-a.originX,dy=(e?e.y+e.h*.48:a.toY)-a.originY;
+    a.x=a.originX+dx*t-a.w/2;
+    a.y=a.originY+dy*t+4*a.bend*t*(1-t)-a.h/2;
+    a.angle=Math.atan2(dy+4*a.bend*(1-2*t),dx);
+    if(t>=1){if(e)resolveAttackHit(a,e);a.life=0;}
   }
   function castStarfallUltimate(damage,group=attackGroup(12)){
     const enhanced=jobSkillUpgraded(),duration=enhanced?5:4,pulses=duration*2,castZone=state.zone;
@@ -2969,11 +3082,9 @@
     }
     const last=counters.lastSkill;
     if(last!==undefined&&last!==i&&runSkill(last)&&player.animTime-counters.lastCast<4){
-      if(state.weapon==='bow'&&last===3&&i===1)group.extraShots=2;
       const frostTide=state.weapon==='staff'&&last===1&&i===2;
       if(frostTide)group.frostTide=true;
-      if((state.weapon==='bow'&&last===3&&i===0)||
-         (state.weapon==='sword'&&last===3&&(i===1||i===2))||
+      if((state.weapon==='sword'&&last===3&&(i===1||i===2))||
          frostTide)group.bonus*=1.35;
     }
     counters.lastSkill=i;counters.lastCast=player.animTime;
@@ -2986,9 +3097,8 @@
   function castSkill(i,group){
     const damage=attackPower(),{shape,evo}=group;
     const attacker=player.retaliation?.attacker,counterX=attacker&&!horizontalInput()?attacker.x+attacker.w/2:null;
-    if(shape&&i===0&&state.weapon==='bow')group.maxTargets+=2;
     if(evo)battleCue(player.x+player.w/2,player.y-95,skillGrowth[state.weapon][i].evolutions[evo-1][0],weaponData[state.weapon].color);
-    if(state.weapon!=='staff'||i>=3)effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'skillSigil',weapon:state.weapon,rank:i,life:i===4?.9:.52,maxLife:i===4?.9:.52,color:weaponData[state.weapon].color});
+    if(state.weapon==='sword'||state.weapon==='staff'&&i>=3)effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'skillSigil',weapon:state.weapon,rank:i,life:i===4?.9:.52,maxLife:i===4?.9:.52,color:weaponData[state.weapon].color});
     if(state.weapon==='sword')effects.push({x:player.x+player.w/2,y:player.y+30,dir:player.dir,kind:'swordAccent',rank:i,life:i===4?1.15:.62,maxLife:i===4?1.15:.62,color:'#8effcf'});
     if(state.weapon==='staff'&&i>=3){const ice=talentRank('ice'),wood=talentRank('wood');effects.push({x:player.x+player.w/2,y:player.y+25,dir:1,kind:'mageAccent',rank:i,life:i===4?1.35:.78,maxLife:i===4?1.35:.78,color:ice>wood?'#8edcff':wood?'#78d18a':'#ffb45f'});}
     if(state.weapon==='sword'){
@@ -3016,20 +3126,7 @@
       if(i===3){const target=counterX??(player.autoTarget&&!player.autoTarget.dead?player.autoTarget.x+player.autoTarget.w/2:player.x+player.dir*210),x=clamp(target-95,25,zoneWidth-215),ground=actorFloorY(basePlatformAt(state.zone,target)),impactX=x+95,impactY=ground-20,startX=player.x+player.w/2-player.dir*230,startY=Math.max(-90,player.y-270);const meteor=addAttack({x,y:ground-250,w:190,h:250,life:1.1,maxLife:1.1,delay:shape?.4:.62,damage:damage*3.4,dir:player.dir,color:'#ffb45f',kind:'meteor',vx:0,startX,startY,impactX,impactY,group,...combatMods('meteor')});effects.push({x:impactX,y:ground-8,dir:1,kind:'meteorMark',radius:meteor.w*.5,life:meteor.delay,maxLife:meteor.delay,color:'#ff8a55'});}
       if(i===4)castStarfallUltimate(damage,group);
     }
-    if(state.weapon==='bow'){
-      if(i===0)fireProjectile('pierce',2,820,.8,112,92,0,-44,group);
-      if(i===1){
-        const count=(evo===1?6:shape?4:3)+(group.extraShots||0);
-        if(evo===2)group.maxTargets=6;
-        for(let n=0;n<count;n++)fireProjectile('arrow',.85,720,.65,82,86,n*(evo===1?55:90),[-42,-52,-32][n%3],group);
-      }
-      if(i===2){
-        const laneY=actorFloorY(platforms()[0],player.laneOffset),x=(counterX??player.x+player.w/2+player.dir*195)-155;
-        addAttack({x,y:laneY-270,laneY,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,dir:player.dir,color:'#f1d36c',kind:'rain',vx:0,group,...combatMods('rain')});
-      }
-      if(i===3){const shotDir=player.dir;player.attackTime=.72;player.releaseAt=.44;player.leapTime=.38;player.vy=-250;player.dash=.3;player.dashCd=1-.15*talentRank('tailwind');player.dashX=-shotDir;player.dashY=0;player.inv=shape?.8:.5;effects.push({x:player.x+player.w/2,y:player.y+28,dir:shotDir,kind:'bowCharge',life:.28,maxLife:.28,color:'#ffe373'});fireProjectile('powerArrow',3.2,980,.85,190,92,280,-48,group);}
-      if(i===4)castSkyDomain(damage,group);
-    }
+    if(state.weapon==='bow')return castBow(i,group,damage,counterX);
     if(state.weapon==='sword'&&talentRank('swordDomain')&&i<4)launchWave(260,{...attackGroup(3),passive:true},true);
     if(state.weapon==='sword'&&talentRank('immovable')&&group.prison)addAttack({x:player.x-150,y:player.y-110,w:340,h:190,life:.9,maxLife:.9,damage:damage*1.4,dir:player.dir,color:'#78c9c0',kind:'spin',vx:0,knock:80,stun:2,gearProc:true,group:attackGroup(8)});
     if(state.weapon==='staff'&&talentRank('astralFall')&&i>=3)for(let pulse=0;pulse<3;pulse++)scheduleAttack(()=>addAttack({x:combatViewX(),y:0,w:BASE_W,h:H,life:.36,maxLife:.36,damage:damage*.6,dir:player.dir,color:'#ffc878',kind:'starfallPulse',vx:0,knock:120,stun:.35,gearProc:true,group:attackGroup(12)}),450+pulse*270);
@@ -3101,11 +3198,11 @@
   }
   function chaseVolley(target,count,passive=false,mult=.8,group=null){
     for(let i=0;i<count;i++)scheduleAttack(()=>{
-      const x=player.x+player.w/2,y=player.y+10+i*6;
+      const x=player.x+player.w/2+(group?.shadow?shadowOffset():0),y=player.y+10+i*6;
       const victim=!target.dead?target:enemies.find(e=>!e.dead&&Math.abs(e.x-x)<360&&Math.abs(e.floorY-player.y-player.h)<=46);
       if(!victim)return;
       trackingArrow(x,y,victim,mult,passive,group);
-      audio.attack('bow');
+      if(!group?.shadow)audio.attack('bow');
     },i*85);
   }
   function perfectDodge(e){
@@ -3117,10 +3214,14 @@
     if(trained(5,2,2))state.mp=Math.min(state.maxMp,state.mp+12);
     if(trained(5,3,2))branchShield(.1,2);
     if(trained(5,4,0))player.buffs.slow=0;
+    if(state.weapon==='bow'){
+      player.buffs.bowHaste=4+runBoost('passive')+(evolved(5,0)?3:0);
+      battleCue(x,y-110,'迅捷 · '+player.buffs.bowHaste+' 秒','#84f8de');
+      return;
+    }
     const counter=scale=>{
       const group={...attackGroup(6),bonus:scale*(trained(5,2,0)?1.25:1),bind:trained(5,3,1),guaranteed:trained(5,4,1),passive:scale!==1};
-      if(state.weapon==='bow')chaseVolley(e,3,false,.8,group);
-      else if(state.weapon==='sword'){
+      if(state.weapon==='sword'){
         addAttack({kind:'dash',x:dir>0?x-28:x-160,y:y-100,w:188,h:116,dir,color,damage:attackPower()*2.3,life:.36,maxLife:.36,stun:.32,group});
       }else{
         scheduleAttack(()=>addAttack({kind:'nova',x:x-145,y:y-158,w:290,h:200,laneY:y,dir,color,damage:attackPower()*2.4,life:.64,maxLife:.64,slow:1.4,group}),260);
@@ -3199,7 +3300,7 @@
       });
     });
     if(!ready||player.buffs.lost>0)return doAttack();
-    player.attackCd=attackInterval();
+    player.attackCd=state.weapon==='bow'?.42:attackInterval();
     useSkill(ready.id);
     // Tailwind can reset the interval. Let the shot leave before the next attack.
     player.attackCd=Math.max(player.attackCd,player.attackTime-player.releaseAt+.065);
@@ -3327,7 +3428,7 @@
     const playerSupport=platforms()[player.platformId],onLaneGround=player.onGround&&(state.zone==='forest'||state.zone==='boss')&&playerSupport?.kind==='ground';
     if(player.dash>0){player.dash-=dt;player.vx=player.dashX*520;if(onLaneGround&&player.dashY){player.laneOffset=clamp(player.laneOffset+player.dashY*520*dt,GROUND_LANE_MIN,GROUND_LANE_MAX);player.y=actorFloorY(playerSupport,player.laneOffset)-player.h;player.vy=0;}else player.vy=player.dashY*520;}
     else{
-      const speed=(player.attackTime>0?185*(1+.04*talentRank('rapidStep')):240)*(player.buffs.swift>0?1.3:1)*(player.buffs.slow>0?.62:1)*(1+.03*talentRank('mobility'))*(player.buffs.bowFocus>0?1.1:1);
+      const speed=(player.attackTime>0?185*(1+.04*talentRank('rapidStep')):240)*(player.buffs.swift>0?1.3:1)*(player.buffs.slow>0?.62:1)*(1+.03*talentRank('mobility'))*(player.buffs.bowHaste>0?1.1:1);
       if(onLaneGround&&clickMoveTarget){
         const dx=desiredMove?clickMoveTarget.x-player.x-player.w/2:0,dy=((clickMoveTarget.laneOffset??0)-player.laneOffset)/.62;
         const distance=Math.max(speed*dt,Math.hypot(dx,dy));
@@ -3349,6 +3450,7 @@
     if(player.shield>0&&(player.shieldTime-=dt)<=0)player.shield=player.shieldTime=0;
     if(state.weapon==='bow'&&(desiredMove||desiredLane)&&talentRank('mobileHunter'))shortenSkills(.03*talentRank('mobileHunter')*dt);
     player.animTime+=dt;
+    if(bowShadow&&(bowShadow.life-=dt)<=0)bowShadow=null;
     // Measure real ground travel, undoing the depth scale. Footfalls land on run frames 0 and 2.
     const speed=Math.min(1,Math.hypot(player.x-startX,(player.laneOffset-startLane)/.62)/(240*dt));
     if(wasGrounded&&player.onGround&&!dashing&&player.hurtTime<=0&&player.attackTime<=.055&&speed>.1){
@@ -3356,7 +3458,7 @@
       if(Math.floor(next/2)!==Math.floor(stride/2))audio.sfx('step',{zone:state.zone,speed,volume:(.25+.15*speed)/3});
       player.stride=next%4;
     }else player.stride=null;
-    player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.bowFocus>0?.25:player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
+    player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
     const eliteActive=enemies.some(e=>e.type==='elite'&&!e.expedition&&!e.dead);
     enemies.forEach(e=>{
       if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
@@ -3408,7 +3510,7 @@
     attacks.forEach(a=>{
       // Landed arrows stay visible without extending the damage window.
       if(a.kind==='rain'&&a.life<=0){a.life-=dt;return;}
-      if(a.kind==='rain'&&a.h<H&&!a.talentEcho){
+      if(a.kind==='rain'&&a.h<H&&!a.talentEcho&&!a.group.shadow){
         const age=a.maxLife-a.life+1e-8;
         const arrow=a.arrows.find(p=>age<p.land&&age+dt>=p.land);
         if(arrow)soundAt('rainLand',arrow.x,'bow',.58);
@@ -3424,6 +3526,7 @@
         a.x=e.x+(e.w-a.w)/2;a.y+=e.floorY-a.laneY;a.laneY=e.floorY;
       }
       const elapsed=age+dt+1e-8;
+      if(a.kind==='shard'){moveShard(a,Math.min(1,elapsed/a.delay));return;}
       if(a.waterTornado){
         if(a.slammed)return;
         a.x=clamp(a.x+a.vx*Math.min(dt,Math.max(0,a.travelTime-age)),0,zoneWidth-a.w);
@@ -3438,14 +3541,18 @@
         }
       }
       else a.x+=(a.vx||0)*dt;
-      const eruption=a.kind==='sporeSeal'||a.kind==='iceSpike'||a.kind==='meteor';
+      const eruption=a.kind==='divine'||a.kind==='sporeSeal'||a.kind==='iceSpike'||a.kind==='meteor';
       const active=elapsed>=a.delay&&(!eruption||age+1e-8<a.delay);
       if(a.lastPulse!==undefined&&active&&age+1e-8<a.delay){
         audio.sfx('starPulse',{last:a.lastPulse});
         shake=Math.max(shake,a.lastPulse?7:2);
       }
       if(eruption&&active){
-        if(a.kind==='meteor'){
+        if(a.kind==='divine'){
+          const x=a.x+a.w/2;
+          effects.push({kind:'divineCrater',x,y:a.laneY,radius:a.w/2,life:1.6,maxLife:1.6});
+          soundAt('divineLand',x,'bow');shake=Math.max(shake,9);
+        }else if(a.kind==='meteor'){
           effects.push({kind:'meteorCrater',x:a.impactX,y:a.impactY+12,radius:a.w*.44,life:2.8,maxLife:2.8});
           soundAt('meteorLand',a.impactX,'staff',a.talentEcho?.55:1);
           shake=Math.max(shake,a.talentEcho?2:5);
@@ -3467,11 +3574,11 @@
       }
       if(!active)return;
       const px=player.x+player.w/2,py=player.y+player.h/2;
-      const laneReach=a.h>=H?Infinity:a.kind==='rain'?RAIN_REACH:['meteor','starfallPulse','nova','jobBlade','sporeSeal'].includes(a.kind)?46:30;
-      const bolt=a.kind==='orb'||a.kind==='orbBig',mist=a.mist&&window.DaylessMageFX.mistSpan(a);
+      const laneReach=a.h>=H?Infinity:a.kind==='rain'||a.kind==='divine'?RAIN_REACH:['meteor','starfallPulse','nova','jobBlade','sporeSeal'].includes(a.kind)?46:30;
+      const bolt=a.bowArrow||a.kind==='orb'||a.kind==='orbBig',mist=a.mist&&window.DaylessMageFX.mistSpan(a);
       const candidates=enemies.filter(e=>{
         if(e.dead||a.hits.has(e)||Math.abs(e.floorY-a.laneY)>laneReach||a.spikeTarget&&e!==a.spikeTarget)return false;
-        if(a.kind==='rain')return a.x<e.x+e.w&&a.x+a.w>e.x;
+        if(a.kind==='rain'||a.kind==='divine')return a.x<e.x+e.w&&a.x+a.w>e.x;
         if(bolt){
           // Test the swept flight path in this lane, including short enemies under the upper arc.
           const prev=age===0?a.originX:a.x+a.w/2-a.vx*dt,tip=a.x+a.w/2+a.dir*a.w/2;
@@ -3487,7 +3594,8 @@
       for(const e of candidates){
         if(a.waterTornado?a.hits.size>=a.group.maxTargets:!bolt&&!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;
         resolveAttackHit(a,e);
-        const spent=bolt||a.kind==='arrow'&&(a.group.evo!==2||a.hits.size>=3)||(['pierce','powerArrow'].includes(a.kind)&&a.hits.size>=a.group.maxTargets);
+        if(a.shadowCast&&!e.dead)resolveAttackHit({...a,group:a.shadowCast,shadowCast:null,hits:new Set(),damage:a.damage*a.shadowCast.bonus/a.group.bonus},e);
+        const spent=bolt||a.kind==='arrow';
         if(spent){a.life=0;break;}
       }
     });attacks=attacks.filter(a=>a.life>0||a.kind==='rain'&&a.life>-ARROW_HOLD);
@@ -3617,8 +3725,9 @@
     for(const a of attacks)if(a.kind==='rain'&&a.life>0&&a.h<H&&!a.talentEcho&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawRainField(a);
     for(const a of attacks)if(backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     for(const f of effects){
-      if(f.kind!=='skyBow'&&!isWorldVisible(f.x,f.y,0,0,320))continue;
-      if(f.kind.startsWith('impact')||f.kind==='battleCue'||f.kind==='playerHit'||f.kind==='potionUse'||f.kind==='enemyDive'||f.kind==='enemySpore')frontEffects.push(f);
+      if(!isWorldVisible(f.x,f.y,0,0,320))continue;
+      if(f.kind==='divineCrater'){bowFX.impact(ctx,f.x,f.y,1-f.life/f.maxLife,f.radius,false,true);frontEffects.push(f);}
+      else if(f.kind==='bowDraw'||f.kind==='bowLaunch'||f.kind.startsWith('impact')||f.kind==='battleCue'||f.kind==='playerHit'||f.kind==='potionUse'||f.kind==='enemyDive'||f.kind==='enemySpore')frontEffects.push(f);
       else drawEffect(f);
     }
     for(const card of state.run?.queue||[])if(card.age<.82)drawCardDrop(card);
@@ -3848,7 +3957,8 @@
     });
   }
   function drawRainField(a){
-    const {center,radius}=rainDepth(a),age=a.maxLife-a.life,r=a.w*.5,full=state.effectLevel!=='reduced';
+    if(a.group.shadow)return;
+    const {center,radius}=rainDepth(a),age=a.maxLife-a.life,r=a.w*.5;
     const open=1-(1-Math.min(1,age/.18))**3,alpha=open*Math.min(1,a.life/.26);
     const tint=a.wind?'#53ffd7':a.group.evo===1?'#8deaff':a.group.evo===2?'#ff834e':'#ffbc47',light=a.wind?'#daffef':'#fff0ad';
     ctx.save();ctx.translate(a.x+r,center);
@@ -3859,29 +3969,6 @@
       fxRing(0,0,r*.94,radius-5,light,alpha,1.3,0,-1.12,1.12);
       fxSpark(r,0,10,light,alpha);
       ctx.restore();
-    }
-    // The spectral bow opens once and stays drawn throughout the rain.
-    ctx.translate(0,-a.h+18+(1-open)*32);
-    const span=r*(.45+.38*open),draw=9+22*(1-open);
-    fxHalo(0,0,span*1.4,tint,alpha*.42,60);
-    for(const side of [-1,1]){
-      ctx.save();ctx.scale(side,1);
-      fxRibbon(0,-draw,span,-12,0,1.5,light,alpha*.96);
-      fxRibbon(0,0,span,-12,34,12,'#60351c',alpha*.88);
-      fxBeam(0,0,span,-12,34,8,tint,alpha);
-      for(let j=0;j<3;j++){
-        const x=span*(.46+j*.12);
-        fxRibbon(x,13-j*3,x+span*.39,1-j*10,9,5-j*.7,light,alpha*.94);
-      }
-      fxSpark(span,-12,7,light,alpha);ctx.restore();
-    }
-    fxBeam(0,-draw-12,0,37,0,5,tint,alpha);
-    fxArt(a.wind?'jade':'star',0,0,55,55,alpha);
-    fxSpark(0,0,13,light,alpha);
-    if(full)for(let i=0;i<18;i++){
-      const t=(age*1.8+i*.382)%1,x=r*.96*Math.sin(i*11.38),y=16+t*(a.h-54);
-      fxRibbon(x,y,x,y+38,0,1.4,light,alpha*.63*Math.sin(t*Math.PI));
-      if(i%3===0)fxSpark(x,y+38,4,light,alpha*Math.sin(t*Math.PI));
     }
     ctx.restore();
   }
@@ -3894,6 +3981,11 @@
       const tipY=since<0?y+((1+since/flight)**2-1)*a.h:y;
       const length=sky?95:a.group.evo===2?116:86+6*(i%3),fade=alpha*Math.min(1,(ARROW_HOLD-since)/.09);
       ctx.save();ctx.translate(x,tipY);
+      if(a.group.shadow){
+        ctx.globalAlpha=fade*.9;
+        bowFX.arrow(ctx,0,0,Math.PI/2,'triple',true,age);
+        ctx.restore();continue;
+      }
       if(since<0){
         fxBeam(0,-length*1.8,0,0,0,8,color,alpha*.94);
         fxHalo(0,-28,31,color,alpha*.84,74);
@@ -3946,11 +4038,29 @@
     ctx.restore();
   }
   const backAttack=a=>a.kind==='rootBurst'||a.kind==='sporeSeal'||a.kind==='nova'||a.kind==='meteor'&&a.maxLife-a.life>=a.delay;
+  function drawDivine(x,y,r,age,delay){
+    if(age>=delay)return;
+    const t=clamp((age-delay+.29)/.29,0,1),pulse=age/delay;
+    ctx.save();
+    fxRing(x,y,r,r*.26,'#f4b352',.85*pulse,2);
+    fxRing(x,y,r*(1-pulse),r*.26*(1-pulse),'#fff2bc',pulse,1.5);
+    ctx.restore();
+    if(t>0){
+      ctx.save();ctx.translate(x,y-510*(1-t*t));
+      bowFX.arrow(ctx,0,0,Math.PI/2,'divine',false,age);ctx.restore();
+    }
+  }
   function drawAttack(a){
     const t=clamp(1-a.life/a.maxLife,0,1),alpha=Math.min(1,(1-t)*3)*(a.talentEcho?.55:1);
+    if(a.kind==='divine')return drawDivine(a.x+a.w/2,a.laneY,a.w/2,a.maxLife-a.life,a.delay);
+    if(a.bowArrow||a.kind==='shard'||a.kind==='arrow'&&a.group?.shadow&&!a.target){
+      const tip=a.kind==='shard'?0:a.dir*a.w/2;
+      return bowFX.arrow(ctx,a.x+a.w/2+tip,a.y+a.h/2,a.angle??(a.dir===1?0:Math.PI),a.kind==='arrow'?'basic':a.kind,a.group.shadow,a.maxLife-a.life);
+    }
     if(a.target){
       const e=a.target,u=clamp((a.maxLife-a.life)/a.delay,0,1);
       const angle=Math.atan2(e.y+e.h/2-a.originY+160*(2*u-1),e.x+e.w/2-a.originX);
+      if(a.group.shadow)return bowFX.arrow(ctx,a.x+a.w/2,a.y+a.h/2,angle,'basic',true,u);
       ctx.save();ctx.translate(a.x+a.w/2,a.y+a.h/2);ctx.rotate(angle);
       fxBeam(-60,0,12,0,4,6,a.color,alpha);fxArt('arrow',0,0,62,22,alpha);fxSpark(26,0,10,'#fffada',alpha);
       ctx.restore();return;
@@ -4046,14 +4156,13 @@
         fxHalo(x,0,45,'#73a7e7',shine*.54);
         fxArt('star',x,0,size,size,shine,t*2+i*.34);ctx.restore();
       }
-    }else if(a.kind==='arrow'||a.kind==='pierce'||a.kind==='powerArrow'){
-      const power=a.kind==='powerArrow',pierce=a.kind==='pierce',length=power?166:pierce?119:76;
+    }else if(a.kind==='arrow'){
+      const length=76;
       const tip=w,tail=tip-clamp(elapsed*Math.abs(a.vx)+32,0,length*1.42);
       fxHalo((tip+tail)*.5,0,length*.85,'#ec9e3f',alpha*.68,length*.28);
       fxBeam(tail,0,tip,0,0,length*.09,'#ffc654',alpha);
-      if(power||pierce)for(const side of [-1,1])fxRibbon(tail,side*22,tip-16,0,side*15,5,'#ffe287',alpha);
       const shaft=Math.min(length,Math.max(26,tip-tail));
-      fxArt('arrow',tip-shaft*.49,0,shaft,shaft*(power?.33:.28),alpha);
+      fxArt('arrow',tip-shaft*.49,0,shaft,shaft*.28,alpha);
       fxSpark(tip-4,0,length*.15,light,alpha);
     }
     ctx.restore();
@@ -4079,26 +4188,22 @@
       }
       ctx.restore();return;
     }
-    if(kind==='skyBow'){
-      const beat=((f.maxLife-f.life)*2)%1,shine=Math.min(1,t*10,alpha*8),span=full?145:96;
-      ctx.save();ctx.translate(combatViewX()+BASE_W/2,88+beat*7);
-      fxHalo(0,4,span*1.24,'#ff9631',.55*shine,60);
-      for(const side of [-1,1]){
-        ctx.save();ctx.scale(side,1);
-        fxBeam(0,35,span,-18,-49,11,color,shine);
-        fxRibbon(0,-23+beat*55,span,-18,0,2.4,'#fff4b0',shine);
-        if(full)for(let i=0;i<3;i++){
-          const x=span*(.41+i*.17),y=-3-i*8;
-          fxArt('arrow',x,y,58-i*8,26,shine*.94,-.28-i*.21);
-        }
-        fxSpark(span,-18,13,'#fff5c6',shine);ctx.restore();
-      }
-      fxArt('arrow',0,beat*62,108,44,shine*(1-beat**3),Math.PI/2);
-      fxSpark(0,35,14+beat*8,'#fff7bc',shine);ctx.restore();return;
+    if(kind==='divineCrater')return bowFX.impact(ctx,f.x,f.y,t,f.radius,false,false);
+    if(kind==='bowDraw'){
+      const p=f.style==='triple'?(t-.42)/.58:t;
+      const x=player.x+player.w/2+(f.shadow?shadowOffset(f.dir):0);
+      if(p>0)bowFX.charge(ctx,x+f.dir*35,player.y+player.h-44-leapHeight(),f.dir,p,f.style,f.shadow);
+      return;
     }
-    const charging=kind==='bowCharge';
-    ctx.save();ctx.translate(charging?player.x+player.w/2:f.source?f.source.x+f.source.w/2:f.x,charging?player.y+21-leapHeight():f.y);
+    if(kind==='bowLaunch')return bowFX.launch(ctx,f.x,f.y,f.dir,t,f.style,f.shadow);
+    ctx.save();ctx.translate(f.source?f.source.x+f.source.w/2:f.x,f.y);
     ctx.scale(Math.sign(f.dir)||1,1);
+    if(f.shadow){
+      fxHalo(0,0,32,'#492e76',alpha);
+      fxSpark(0,0,16*alpha,'#d4bdff',alpha);
+      fxRing(0,0,6+ease*19,6+ease*19,'#ab8beb',alpha,1.5);
+      ctx.restore();return;
+    }
     if(kind==='impactMagic'&&f.attackKind==='orb'){
       const r=9+ease*12;
       fxHalo(0,0,30,'#60fff0',alpha*.9);
@@ -4123,7 +4228,7 @@
       }
       // A close shot can arrive on its first active frame. Keep its shaft visible at contact.
       if(pierce&&f.stopped&&!rain&&t<.48){
-        const trail=1-(t/.48)**2,power=f.attackKind==='powerArrow';
+        const trail=1-(t/.48)**2,power=f.attackKind==='heavy';
         const length=clamp(f.travel-12,35,power?140:f.skill===1?66:96);
         ctx.save();ctx.rotate(Math.atan2(-f.offset,Math.max(f.travel,35)));
         const tip=6+t*28;
@@ -4229,10 +4334,9 @@
         }
         if(full)fxShards(t,r*1.38,color,alpha,9);
       }
-    }else if(kind==='bowShot'||kind==='bowCharge'){
-      const charge=kind==='bowCharge',r=charge?46-37*ease:14+ease*22;
-      const edge='#ffdb63',glow='#ff9727',shine=charge?t:alpha;
-      ctx.translate(36+(charge?0:ease*11),-3);
+    }else if(kind==='bowShot'){
+      const r=14+ease*22,edge='#ffdb63',glow='#ff9727',shine=alpha;
+      ctx.translate(36+ease*11,-3);
       fxHalo(0,0,59,glow,shine*.86,41);
       fxSpark(0,0,25*shine,'#fff7c8',shine);
       for(let i=0;i<3;i++){
@@ -4240,8 +4344,7 @@
         fxRing(0,0,r*.38,r,edge,alpha*.88,1.9,0,a,a+1.68);
         fxSpark(Math.cos(a)*r*.38,Math.sin(a)*r,6,edge,alpha);
       }
-      if(charge)fxArt('arrow',-20,0,79,23,t);
-      else for(const side of [-1,1])fxRibbon(-28,side*17,44,side*2,side*10,4,edge,alpha);
+      for(const side of [-1,1])fxRibbon(-28,side*17,44,side*2,side*10,4,edge,alpha);
     }else if(kind==='slash'||kind==='cleave'||kind==='wave'||kind==='spin'){
       fxRing(0,28,18+ease*47,5+ease*7,color,alpha*.75,2,0,t*4,t*4+4.7);
     }else if(kind==='dash'||kind==='evade'||kind==='bowLift'||kind==='swordLeap'){
@@ -4524,7 +4627,7 @@
     c.save();c.setTransform(s,0,0,s,-x*s,-y*s);
     drawCover(c);
     c.globalCompositeOperation='source-in';
-    c.save();c.translate(box.cx,box.foot);c.scale(player.dir,1);
+    c.save();c.translate(box.cx,box.foot);c.scale(heroFacing(),1);
     drawHeroFrame(c,heroArt,row,frame,bottom);c.restore();
     // Keep the ink strokes visible inside the overlap, without an outer glow.
     c.globalCompositeOperation='source-atop';
@@ -4670,7 +4773,7 @@
     if(player.hurtTime>0&&player.dash<=0){
       const t=1-player.hurtTime/.26;
       pose=t<.46?0:1;
-      dx=player.hitDir*player.dir*player.hitWeight*5*Math.sin(Math.PI*Math.sqrt(t));
+      dx=player.hitDir*heroFacing()*player.hitWeight*5*Math.sin(Math.PI*Math.sqrt(t));
     }else if(row===2&&frame>=2){
       if(elapsed<0&&elapsed>-.018)pose=2;
       if(elapsed>.125)pose=3;
@@ -4686,15 +4789,39 @@
   function playerArtFrame(){
     let row=0,frame=Math.floor(player.animTime*4)%4;
     if(player.dash>0&&!player.leapTime){row=2;frame=1;}
-    else if(player.attackTime>.055){row=2;frame=player.attackTime>player.releaseAt+1e-8?2:3;}
+    else if(player.attackTime>.055){
+      row=2;frame=player.attackTime>player.releaseAt+1e-8?2:3;
+      if(state.weapon==='bow'&&effects.some(f=>f.kind==='bowDraw'&&f.style==='triple'&&
+        (f.life<=.44&&f.life>.375||f.life<=.32&&f.life>.255)))frame=3;
+    }
     else if(!player.onGround){row=2;frame=player.vy<40?0:1;}
     else if(player.stride!==null){row=1;frame=Math.floor(player.stride);}
     const runBottom={sword:[.884,.832,.884,.879],staff:[.885,.843,.876,.887],bow:[.885,.818,.893,.888]};
     return{row,frame,bottom:row===1?runBottom[state.weapon][frame]:[[.89,.89,.89,.89],[.884,.832,.884,.879],[.884,.785,.884,.884]][row][frame]};
   }
   const currentHeroArt=()=>state.weapon==='staff'?art.staffHero:state.weapon==='bow'?art.bowHero:art.hero;
+  // Tint the actual dressed frame as one silhouette, independent of the world behind it.
+  const shadowArt=document.createElement('canvas');
+  shadowArt.width=shadowArt.height=320;
+  function drawBowShadow(x,y,dir,opacity,paint){
+    const c=shadowArt.getContext('2d');
+    c.clearRect(0,0,320,320);c.save();c.translate(160,258);c.scale(2,2);
+    paint(c);
+    c.restore();c.save();c.globalCompositeOperation='source-atop';
+    const ink=c.createLinearGradient(0,54,0,270);
+    ink.addColorStop(0,'rgba(53,38,85,.92)');ink.addColorStop(1,'rgba(16,11,30,.97)');
+    c.fillStyle=ink;c.fillRect(0,0,320,320);c.restore();
+    ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.globalAlpha=opacity;
+    ctx.shadowColor='#ae8bff';ctx.shadowBlur=5;
+    ctx.drawImage(shadowArt,-80,-129,160,160);ctx.restore();
+  }
   function drawPlayer(){
-    const {row,frame,bottom}=playerArtFrame();ctx.save();const footY=player.y+player.h;ctx.translate(player.x+player.w/2,footY);ctx.scale(player.dir,1);drawPersistentBuffAura();
+    const {row,frame,bottom}=playerArtFrame(),footY=player.y+player.h;
+    if(bowShadow&&art.bowHero.naturalWidth){
+      drawBowShadow(player.x+player.w/2+shadowOffset(),footY,heroFacing(),Math.min(.88,bowShadow.life*3),
+        c=>drawHeroFrame(c,art.bowHero,row,frame,bottom));
+    }
+    ctx.save();ctx.translate(player.x+player.w/2,footY);ctx.scale(heroFacing(),1);drawPersistentBuffAura();
     drawGroundShadow(0,2,25-leapHeight()*.19,6,.3-leapHeight()*.005);
     ctx.shadowBlur=5;ctx.shadowColor='rgba(33,25,19,.55)';
     if(player.hurtTime>.18)ctx.filter='brightness(1.23) saturate(.82)';
@@ -5092,7 +5219,7 @@
     const toggle=$('[data-atlas-toggle]');
     if(toggle)toggle.dataset.atlasToggle=map.id;
   }
-  const jobUpgradeText=()=>state.weapon==='bow'?`大范围箭域持续 ${jobSkillUpgraded()?5:3} 秒`:state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
+  const jobUpgradeText=()=>state.weapon==='bow'?(jobSkillUpgraded()?'巨箭伤害与落地塌陷范围已强化':'强化后扩大塌陷范围并提高伤害'):state.weapon==='sword'?(jobSkillUpgraded()?'断界范围、伤害与控制已强化':'强化后扩大断界范围并增强控制'):(jobSkillUpgraded()?'星体持续时间与每段伤害已强化':'全屏星体持续坠落，强化后延长至 5 秒');
   const jobPanel=()=>{const canJob=state.level>=100&&state.jobPermit;return `<section class="job-change ${hasJob()?'complete':''}">${visualIcon(hasJob()?(jobSkillUpgraded()?'150':'✹'):'100','#c99b47')}<div><small>CLASS ADVANCEMENT</small><h3>${hasJob()?jobNames[state.weapon]:'百级转职'}</h3><p>${hasJob()?`每 100 连自动释放「${skillNames()[4]}」 · ${jobUpgradeText()}`:`等级 ${state.level}/100 · 主线转职资格：${state.jobPermit?'已取得':'未取得'}。完成「百级转职试炼」后才能转职。`}</p></div>${hasJob()?(jobSkillUpgraded()?`<span class="job-badge">技能已强化</span>`:`<button data-job-upgrade ${state.level<150?'disabled':''}>${state.level>=150?'强化职业技能':`150级强化 · ${state.level}/150`}</button>`):`<button data-job-change ${canJob?'':'disabled'}>${canJob?'完成转职':state.level<100?'等级不足':'完成主线获取资格'}</button>`}</section>`;};
   const routePanel=()=>hasJob()?`<section class="route-panel"><div><small>GROWTH ROUTE</small><h3>选择成长路线</h3><p>路线会写入存档，Demo 阶段可随时切换。</p></div><div class="route-options">${routeData[state.weapon].map(([id,name,desc])=>`<button data-route="${id}" class="${activeRoute()===id?'active':''}"><b>${name}</b><span>${desc}</span></button>`).join('')}</div></section>`:'';
   const gearQuality=gear=>gearQualities[gear?.quality]||gearQualities.common;
@@ -5591,7 +5718,7 @@
     const sets=equipmentSets.map(set=>{const n=Object.values(state.equipment).filter(g=>g?.setId===set.id).length;return n?`<span>${set.name}　${n}/6${suit?.id===set.id?' · '+gearQualities[gearQualityOrder[suit.rank]].name+'光效'+(suit.enhance?' +'+suit.enhance:''):''}</span>`:'';}).join('');
     return `<div class="character-details-panel"><nav class="inventory-filters">${tabs.map(([id,label])=>`<button data-inventory-subpanel="${id}" class="${tab===id?'active':''}">${label}</button>`).join('')}</nav>
       ${tab==='growth'?jobPanel()+routePanel():`<div class="stat-vitals">${row('hp','生命')}${row('mp','魔力')}</div>
-      <div class="stat-columns"><section><h4>当前战斗属性</h4>${row('attack','攻击力')}${row('defense','防御力')}${row('crit','暴击率')}${row('critDamage','暴击伤害')}${row('shield','护盾值')}${row('reduction','天赋减伤')}</section>
+      <div class="stat-columns"><section><h4>当前战斗属性</h4>${row('attack','攻击力')}${row('defense','防御力')}${row('crit',state.weapon==='bow'?'技能暴击率':'暴击率')}${row('critDamage',state.weapon==='bow'?'技能暴击伤害':'暴击伤害')}${row('shield','护盾值')}${row('reduction','天赋减伤')}</section>
       <section><h4>装备贡献</h4>${row('gearAttack','装备攻击')}${row('gearDefense','装备防御')}${row('setAttack','其中 · 套装攻击')}${row('setDefense','其中 · 套装防御')}${row('proficiency','武器熟练度')}
         <footer>${sets||'暂无套装'}</footer></section></div>`}</div>`;
   }
@@ -5923,7 +6050,7 @@
       </div><div class="practice-options">${toggle('life','生命不减')}${toggle('mana','无限魔力')}${toggle('cooldown','无冷却')}${toggle('immortal','目标不死亡')}${toggle('moving','目标主动攻击')}${toggle('ultimate','终极技能进阶')}</div>
       <button class="primary" data-practice="player">应用角色与战斗设置</button><button data-practice="talents">基本天赋</button><button data-practice="battle">技能树</button></section>
       <section><h3>技能与升级分支</h3><p>每个技能单独配置。练功房可同时测试四个主动技能，两个被动与终极技能。</p>${skills}<button class="primary" data-practice="skills">应用技能配置</button></section>
-      <section><h3>增益与异常状态</h3><div class="practice-fields">${select('buff','状态效果',Object.keys(player.buffs).map(key=>[key,({swift:'移速提升',talentGuard:'天赋防御',attack:'攻击提升',defense:'防御提升',xp:'经验提升',swordFury:'战意沸腾',staffGrace:'星泉祝福',bowFocus:'疾风专注',eliteBlessing:'精英祝福',weakness:'虚弱',lost:'迷失',slow:'减速',armorBreak:'破甲'})[key]||key]),'attack')}${number('duration','持续秒数',15,1,600)}${number('combo','连击数',50,0,1000)}</div><button data-practice="buff">施加状态</button><button data-practice="buffClear">清除全部状态</button><button data-practice="combo">模拟连击触发</button></section>
+      <section><h3>增益与异常状态</h3><div class="practice-fields">${select('buff','状态效果',Object.keys(player.buffs).map(key=>[key,({swift:'移速提升',talentGuard:'天赋防御',attack:'攻击提升',defense:'防御提升',xp:'经验提升',swordFury:'战意沸腾',staffGrace:'星泉祝福',bowFocus:'精准',bowHaste:'迅捷',eliteBlessing:'精英祝福',weakness:'虚弱',lost:'迷失',slow:'减速',armorBreak:'破甲'})[key]||key]),'attack')}${number('duration','持续秒数',15,1,600)}${number('combo','连击数',50,0,1000)}</div><button data-practice="buff">施加状态</button><button data-practice="buffClear">清除全部状态</button><button data-practice="combo">模拟连击触发</button></section>
       <section><h3>测试目标</h3><div class="practice-fields">${select('enemy','类型',[['mush','地面小怪'],['moth','飞行小怪'],['elite','精英'],['boss','章节首领']],practice.enemy)}${select('chapter','怪物章节',chapterDefs.map((c,i)=>[i,c.name]),practice.chapter)}
       ${number('count','数量',practice.count,1,20)}${number('enemyLevel','目标等级',practice.enemyLevel,1,MAX_LEVEL)}${number('enemyHp','单体生命',practice.enemyHp,1)}${number('enemyAttack','目标攻击',practice.enemyAttack)}${number('poise','精英 / 首领硬直',practice.poise,1,999999)}${number('distance','目标距离',practice.distance,60,600)}</div>
       <button class="primary" data-practice="targets">生成 / 重置目标</button><button data-practice="clear">清除目标与特效</button></section>
@@ -5977,7 +6104,7 @@
   }
   function syncPracticeBar(){
     if(!practice)return;
-    $('#practiceSkills').innerHTML=skillNames().map((name,i)=>`<button data-practice="cast-${i}">${i+1} · ${name}</button>`).join('')+`<button data-practice="passive">职业被动</button><button data-practice="dodge">完美闪避</button>`;
+    $('#practiceSkills').innerHTML=skillNames().map((name,i)=>`<button data-practice="cast-${i}">${i+1} · ${name}</button>`).join('')+`<button data-practice="passive">${state.weapon==='bow'?'精准':'职业被动'}</button><button data-practice="dodge">${state.weapon==='bow'?'迅捷 · 闪避':'完美闪避'}</button>`;
     $('#miniMapZone').textContent='练功房';$('#practiceDamage').textContent='累计伤害 '+Math.round(practice.damage).toLocaleString();
   }
   function practiceGear(slot){
@@ -6014,7 +6141,13 @@
     if(action==='player'){
       const job=$('#lab-job').value,changed=job!==state.weapon;state.weapon=job;state.jobs[job]=true;state.level=practiceValue('level',35,1,MAX_LEVEL);
       for(const [key,id] of [['maxHp','hp'],['maxMp','mp'],['attack','attack'],['defense','defense']])state[key]=practiceValue(id,state[key],key==='defense'?0:1);
-      state.hp=state.maxHp;state.mp=state.maxMp;practice.crit=practiceValue('crit',12,0,100);practice.critDamage=practiceValue('critDamage',175,100,5000);
+      state.hp=state.maxHp;state.mp=state.maxMp;
+      // Unedited fields follow the current class, talents and buffs. Clearing restores this behaviour.
+      for(const key of ['crit','critDamage']){
+        const field=$('#lab-'+key);
+        if(!field.value.trim())delete practice[key];
+        else if(field.value!==field.defaultValue)practice[key]=key==='crit'?practiceValue(key,12,0,100):practiceValue(key,175,100,5000);
+      }
       for(const flag of ['life','mana','cooldown','immortal','moving','ultimate'])practice[flag]=$('#lab-'+flag).checked;
       state.jobUpgrades[job]=practice.ultimate;
       if(changed){state.equipment=Object.fromEntries(gearSlotOrder.map(id=>[id,null]));state.skillPaths={};state.run.slots=[0,1,2,3].map(id=>({id,level:1,evo:0,branches:[]}));}
@@ -6259,7 +6392,7 @@
   const classTraits={
     sword:['近战', '力量 · 控制', '击退并震晕前方敌人'],
     staff:['中程', '术能 · 回复', '引落群星，持续轰击全图敌人'],
-    bow:['远程', '攻速 · 暴击', '张开长弓，箭雨覆盖整个战场']
+    bow:['远程', '攻速 · 暴击', '蓄力向天射出一箭，巨箭坠地，震裂前方区域']
   };
   const roster=$('#selectHero'),slots=$('#heroSlots');
   let demoSkill=0,demoAt=0,lastDemoTime=-1,selectedSlot=activeSlot,creationSlot=0;
@@ -6306,7 +6439,7 @@
     $('#originPath').textContent=weaponData[id].name+'　·　转职'+jobNames[id];
     $('#originTraits').innerHTML='<b>'+classTraits[id][0]+'　·　属性方向</b>'+classTraits[id][1];
     $('#originSkills').innerHTML=weaponSkills[id].map((name,i)=>
-      `<button type="button" data-skill="${i}" aria-label="演示${name}">${skillEmblem(id,i)}${i===4?'终技':name}</button>`).join('');
+      `<button type="button" data-skill="${i}" aria-label="演示${name}">${skillEmblem(id,id==='bow'&&i===4?6:i)}${i===4?'终技':name}</button>`).join('');
     previewSkill(4,!reduceMotion);
   }
   function previewSkill(i,play=true){
@@ -6328,7 +6461,7 @@
   // Preview the combat artwork on a separate clock, without casting into a live run.
   function drawCreation(now){
     const selecting=creator.hidden;
-    const id=selecting?heroSlot(selectedSlot).weapon:creator.dataset.weapon,i=demoSkill,age=selecting?10:(now-demoAt)/1000,t=age-.26;
+    const id=selecting?heroSlot(selectedSlot).weapon:creator.dataset.weapon,i=demoSkill,age=selecting?10:(now-demoAt)/1000,t=id==='bow'?age:age-.26;
     if(now-idleDrawAt<(age>4.4?75:16))return;
     idleDrawAt=now;
     const mid=W*(selecting?.28:.239),floor=395,clock=reduceMotion?0:now*.001;
@@ -6359,14 +6492,21 @@
     }
     ctx.globalAlpha=1;
     const advance=clamp(age/.24,0,1)*clamp((1.4-age)/.45,0,1);
-    const lunge=i===3&&id!=='staff'?Math.sin(Math.PI*clamp(t/.73,0,1)):0;
-    const x=-55*advance+(id==='sword'?112:-52)*lunge,y=floor-(id==='bow'?80:17)*lunge;
+    const lunge=i===3&&id==='sword'?Math.sin(Math.PI*clamp(t/.73,0,1)):0;
+    const x=-55*advance+112*lunge,y=floor-17*lunge;
     drawGroundShadow(x,floor,71,12,.84);
-    if(age<.75&&(id!=='staff'||i>=3))drawEffect({kind:'skillSigil',rank:i,x,y:floor-31,life:.75-age,maxLife:.75,color,radius:139});
+    if(age<.75&&(id==='sword'||id==='staff'&&i>=3))drawEffect({kind:'skillSigil',rank:i,x,y:floor-31,life:.75-age,maxLife:.75,color,radius:139});
     const hero={sword:art.hero,staff:art.staffHero,bow:art.bowHero}[id];
-    const frame=age<.26?2:age<.66?3:Math.floor(clock*3)%4,row=age<.66?2:0;
+    const release=id==='bow'?(i===3?.43:bowRelease[i]):.26;
+    const quick=id==='bow'&&!i&&(age>.04&&age<.1||age>.16&&age<.22);
+    const row=age<release+.4?2:0,frame=!row?Math.floor(clock*3)%4:age<release&&!quick?2:3;
     if(hero.naturalWidth){
       const w=hero.naturalWidth/4,h=hero.naturalHeight/3,size=selecting?315:264;
+      if(id==='bow'&&i===3&&t>=0&&t<3){
+        ctx.save();ctx.translate(x-115,y);ctx.scale(size/114,size/114);
+        drawBowShadow(0,0,1,Math.min(.9,t*5,(3-t)*3),c=>c.drawImage(hero,frame*w,row*h,w,h,-57*w/h,-101,114*w/h,114));
+        ctx.restore();
+      }
       if(selecting){
         const selected=heroSlot(selectedSlot);
         drawHeroCell(ctx,selected,hero,frame,x-size/2,y-size*.887,size,true);
@@ -6377,6 +6517,11 @@
         if(lastDemoTime<0)audio.skill(id,i);
         if(i===2&&lastDemoTime<waterTiming.slamAt&&t>=waterTiming.slamAt)audio.sfx('waterSlam');
         if(i===3&&lastDemoTime<.62&&t>=.62)audio.sfx('meteorLand');
+        lastDemoTime=t;
+      }
+      if(id==='bow'){
+        if(i===1&&lastDemoTime<.5&&t>=.5)audio.sfx('arrowSplit');
+        if(i===4&&lastDemoTime<1.1&&t>=1.1)audio.sfx('divineLand');
         lastDemoTime=t;
       }
       drawSkillDemo(id,i,t,x,y);
@@ -6413,21 +6558,28 @@
         if(t>=delay&&t<delay+2.8)window.DaylessMageFX.crater(ctx,{x:impactX,y:impactY+12,radius:190*.44,maxLife:2.8,life:delay+2.8-t});
       }
       if(i===4)attack('starfallPulse',0,195,490,387,.5,{laneY:392,delay:.15},t%.5);
-    }else if(i===2||i===4){
-      const sky=i===4,duration=sky?3:1.25;
-      if(t>duration+.5)return;
-      if(sky&&t<duration){
-        ctx.save();ctx.translate(-combatViewX()-BASE_W/2,0);
-        drawEffect({kind:'skyBow',life:duration-t,maxLife:duration,color:'#ffca68'});ctx.restore();
-      }
-      const arrows=Array.from({length:sky?60:17},(_,j)=>({i:j,x:(sky?-228:34)+seeded(j+51)*(sky?456:184),
-        y:394+seeded(j)*24-12,land:.32+(duration-.32)*j/(sky?59:16),flight:.32}));
-      attack('rain',0,190,460,sky?H:400,duration+.5,{group:{},arrows});
     }else{
-      const kind=i===0?'pierce':i===1?'arrow':'powerArrow';
-      for(let j=0;j<(i===1?3:1);j++){
-        const age=t-j*.14;
-        attack(kind,hand+480*age,aim+12*j,112,72,.65,{vx:480},age);
+      const release=i===3?.43:bowRelease[i],kind=bowKinds[i],since=t-release;
+      if(since<0&&(i!==0||t>.2))bowFX.charge(ctx,hand,aim,1,i===0?(t-.2)/.28:t/release,kind,i===3);
+      const shot=(age,style,offset=0,shadow=false)=>{
+        if(age>=0&&age<.58)bowFX.arrow(ctx,hand+age*590+offset,aim,0,style,shadow,age);
+      };
+      if(i===0){shot(t-.04,'triple');shot(t-.16,'triple');shot(since,'heavy');}
+      if(i===1){
+        if(t<.5)shot(since,'split');
+        else if(t<.84)for(const a of [-.56,0,.56]){
+          const d=(t-.5)*526;
+          bowFX.arrow(ctx,hand+106+Math.cos(a)*d,aim+Math.sin(a)*d,a,'shard',false,t);
+        }
+      }
+      if(i===3){shot(since,'basic');shot(since,'basic',-115,true);}
+      if(i===2||i===4){
+        if(since>=0&&since<.4)bowFX.launch(ctx,hand,aim,1,since/.4,kind,false);
+        if(i===2){
+          const arrows=Array.from({length:9},(_,j)=>({i:j,x:20+seeded(j+51)*160,y:y+seeded(j)*24-12,land:.15+.12*j,flight:.15}));
+          attack('rain',100,190,180,370,1.65,{group:{},arrows},since-.32);
+        }else if(since>=0&&since<.62)drawDivine(108,y,110,since,.62);
+        else if(since>=.62&&since<2.22)for(const back of [true,false])bowFX.impact(ctx,108,y,(since-.62)/1.6,110,false,back);
       }
     }
   }
@@ -6894,7 +7046,7 @@
   function renderDraft({title,subtitle,choices,refreshes,canRefresh,canBack,canSkip,recommendation}){
     const slots=runSlots();
     const cards=choices.map(({action,tag,id,icon,name,level,description,detail,kind},i)=>{
-      icon??=mageSkillIcon(state.weapon,id);
+      icon??=classSkillIcon(state.weapon,id);
       const imageIcon=typeof icon==='string',art=Array.isArray(icon)?icon.map(v=>v*100/6+'%').join(' '):id==null?'100% 66.6667%':`${(id+2)*100/6}% var(--weapon-y)`;
       const recommended=action===recommendation?.action;
       return `<button type="button" data-pick="${escapeHtml(action)}" class="draft-card ${kind}${recommended?' recommended':''}">
