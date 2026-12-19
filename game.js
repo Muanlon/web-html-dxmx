@@ -514,7 +514,7 @@
     staff:{name:'孢光法杖',range:210,preferred:165,min:112,color:'#68b7aa'},
     bow:{name:'风痕弓',range:290,preferred:235,min:158,color:'#d39a47'}
   };
-  const weaponSkills={sword:['裂空斩','剑潮','旋刃','踏月','天穹断界'],staff:['孢光弹','寒霜吐息','水龙卷','星陨','星界坠灭'],bow:['三连击','分裂箭','箭雨','箭影分身','箭神一击']};
+  const weaponSkills={sword:['裂空斩','剑潮','旋刃','踏月','天穹断界'],staff:['火球术','连锁落雷','扩散天雷','星陨','星界坠灭'],bow:['三连击','分裂箭','箭雨','箭影分身','箭神一击']};
   const growth=(shape,first,second,rain=false)=>({
     steps:[rain?'每段 12 支，伤害 +20%':'伤害 +20%',shape,rain?'范围 +20%，冷却 −15%':'冷却时间 −15%'],
     evolutions:[first,second]
@@ -527,9 +527,9 @@
       growth('踏月时无敌 0.25 秒',['月影突袭','突进后追加 70% 残影'],['落月破阵','伤害 +50%，额外削韧 80%'])
     ],
     staff:[
-      growth('三弹齐发，伤害提高 15%',['双生之印','印记追加一次 70% 威力的爆发'],['冰晶孢子','冻结 1.6 秒，伤害 +30%']),
-      growth('冰锥破土，追加 60% 伤害',['双重吐息','追加一道 70% 威力冰雾'],['极冰囚笼','冻结时间增加 1.6 秒，削韧翻倍']),
-      growth('水龙卷范围 +25%',['双涡回旋','追加一道 75% 威力水龙卷'],['极寒漩涡','冻结 2 秒并恢复 10 点魔力']),
+      growth('三枚火球齐发，伤害提高 15%',['双生之印','印记追加一次 70% 威力的爆发'],['熔核震爆','震慑 1.6 秒，伤害 +30%']),
+      growth('追雷再击，追加 60% 伤害',['双重闪击','追加一道 70% 威力连锁落雷'],['轰雷囚笼','麻痹时间增加 1.6 秒，削韧翻倍']),
+      growth('扩散天雷范围 +25%',['雷域共振','追加一道 75% 威力扩散天雷'],['雷鸣震荡','麻痹 2 秒并恢复 10 点魔力']),
       growth('坠落前摇缩短至 0.4 秒',['连续坠星','追加两颗 55% 伤害陨星'],['巨型陨星','扩大 30%，伤害 +60%'])
     ],
     bow:[
@@ -542,7 +542,7 @@
   const synergyText={
     bow:['分裂箭命中风印目标增伤 35%','箭雨引爆风印，手动刷新闪避','分身复制三连击，包括蓄力重箭','分裂箭命中缩短箭雨冷却','影箭命中后也能分裂','分身同步射出暗影箭雨'],
     sword:['剑潮引爆剑痕','旋刃追击剑痕','踏月命中缩短裂空冷却','旋刃命中追加剑气','踏月强化下次剑潮','踏月强化下次旋刃'],
-    staff:['冰雾命中凝霜目标，额外冻结 1 秒','孢光命中缩短水龙卷冷却','凝霜与灼热互相引爆','冰雾强化下次水龙卷','星陨引爆霜缚','凝霜与灼热互相引爆']
+    staff:['落雷命中灼印目标，额外麻痹 1 秒','火球命中缩短扩散天雷冷却','灼印与灼热互相引爆','连锁落雷强化下次扩散天雷','星陨引爆雷缚','雷痕与灼热互相引爆']
   };
   function skillSynergy(a,b){
     const pairs=['01','02','03','12','13','23'];
@@ -572,7 +572,7 @@
       ...talentBranch('森灵召生','#4f8f62',[
         ['wood',0,5,'♧','森灵亲和','法术增伤 4%/点，施法恢复 1% 生命和 2 魔力/点',[['awakening',1]]],['regrowth',1,5,'♥','复苏','森灵亲和回复量 +20%/点',[['wood',3]]],['overgrowth',1,5,'⌘','蔓生','非全屏法术范围 +6%/点',[['wood',3]]],['seedDrain',2,5,'◉','汲取种子','击杀恢复 0.6% 生命和 1 魔力/点',[['regrowth',3]]],['vinePrison',2,5,'♒','藤牢','法术附加 0.04 秒/点 缠绕',[['overgrowth',3]]],['worldTree',3,1,'♜','世界树庇护','施法防御 +4 持续 4 秒。法术溢出治疗转 8 秒护盾，上限生命 20%',[['seedDrain',3],['vinePrison',3]]]]),
       ...talentBranch('星辉爆发','#aa744c',[
-        ['star',0,5,'✦','星辉共鸣','水龙卷、星陨与星界坠灭增伤 5%/点',[['awakening',1]]],['orbit',1,5,'⊙','星轨','星系法术多命中 1 人/点，非全屏范围 +4%/点',[['star',3]]],['gravity',1,5,'◒','引力','星陨向落点牵引，最大速度 +36/点',[['star',3]]],['comet',2,5,'☄','彗星连坠','星陨冷却 −3%/点，10%/点 概率追加 45% 伤害星陨',[['orbit',3]]],['starEcho',2,5,'✧','星海回声','每（25−阶数×2）连击使下次水龙卷或星陨追加 10%/点 伤害回响',[['gravity',3]]],['astralFall',3,1,'✺','诸星陨落','星陨和星界坠灭追加 3 轮轰炸，每轮伤害 60%',[['comet',3],['starEcho',3]]]]),
+        ['star',0,5,'✦','星辉共鸣','扩散天雷、星陨与星界坠灭增伤 5%/点',[['awakening',1]]],['orbit',1,5,'⊙','星轨','星系法术多命中 1 人/点，非全屏范围 +4%/点',[['star',3]]],['gravity',1,5,'◒','引力','星陨向落点牵引，最大速度 +36/点',[['star',3]]],['comet',2,5,'☄','彗星连坠','星陨冷却 −3%/点，10%/点 概率追加 45% 伤害星陨',[['orbit',3]]],['starEcho',2,5,'✧','星海回声','每（25−阶数×2）连击使下次扩散天雷或星陨追加 10%/点 伤害回响',[['gravity',3]]],['astralFall',3,1,'✺','诸星陨落','星陨和星界坠灭追加 3 轮轰炸，每轮伤害 60%',[['comet',3],['starEcho',3]]]]),
       {id:'seasons',branch:'元素融汇',tier:4,max:5,gate:25,requires:[['ice',1],['wood',1],['star',1]],icon:'☯',name:'三相轮转',desc:'每 5 连击轮转，依次强化森灵回复 15%/点、伤害 6%/点、减速 0.2 秒/点',color:'#728f7d'},
       {id:'cycleMaster',branch:'元素融汇',tier:5,max:5,gate:45,requires:[['seasons',3]],icon:'∞',name:'元素循环','desc':'每次施法缩短普通技能冷却 0.05 秒/点',color:'#8ca07a'},
       {id:'frozenBloom',branch:'元素融汇',tier:6,max:1,gate:70,requires:[['cycleMaster',5]],icon:'❈',name:'霜木星华',desc:'对同时减速和眩晕的目标增伤 35%',color:'#a4bd85'}],
@@ -645,7 +645,7 @@
   const skillBrief={
     sword:['正面斩击，留下剑痕','剑气贯穿，引爆剑痕','近身旋斩，横扫周围','突进斩击，穿过敌群'],
     bow:['速射两箭，短蓄力后射出第三箭，轻微击退并留下风印','蓄力命中后分裂 3 支小箭，追击目标身后的敌人','蓄力斜射上空，向前方降下 9 支箭，减速并引爆风印','召唤随行剪影 6 秒，同步动作、普攻及全部技能，造成 40% 伤害'],
-    staff:['发射一枚孢光弹，命中首个敌人后消散并施加凝霜','从杖尖向前喷出短程冰雾，攻击近处敌人','地浪疾行后形成漩涡并施加凝霜，最后水球砸地击退敌人','陨星坠落，引爆凝霜']
+    staff:['火球命中首个敌人时爆裂并留下灼印','电弧连接前方三个落点，依次引下雷击','主雷落下后，冲击波与两圈金雷向外扩散，留下雷痕','陨星坠落，引爆灼印或雷痕']
   };
   const runPlan=()=>state.draftPlans?.[state.weapon]||{order:[],evo:1,swap:false,refresh:false};
   const draftRolls=()=>2+Number(state.proficiency>=4)+Number(campLevel('lab')>=2);
@@ -701,7 +701,7 @@
     syncHud();
   }
   const skillNode=(icon,name,description)=>({icon:[icon%7,Math.floor(icon/7)],name,description});
-  const classSkillIcon=(weapon,id,stage=0)=>Number.isInteger(id)&&(weapon==='staff'&&id<3||weapon==='bow')?window.DaylessBranchIcons.icon(weapon,id,-1,stage,'',''):null;
+  const classSkillIcon=(weapon,id,stage=0)=>Number.isInteger(id)&&(weapon==='staff'&&(id<3||id===6)||weapon==='bow')?window.DaylessBranchIcons.icon(weapon,id,-1,stage,'',''):null;
   function skillEmblem(weapon,id,slot){
     const stage=!slot?0:id===0?Math.min(3,slot.level-1):id===1?(hasBranch(slot,3,0)?2:Number(slot.level>=2)):0;
     const icon=classSkillIcon(weapon,id,stage);
@@ -2673,9 +2673,9 @@
   function skillLink(a,e){
     if(a.group.skill===undefined||a.talentEcho)return 1;
     const mark=e.markUntil>e.animTime?e.mark:null;
-    const frost=a.kind==='orbBig'||a.kind==='nova',fire=a.kind==='meteor';
+    const sigil=a.kind==='orbBig'?'灼印':a.kind==='nova'?'雷痕':null,fire=a.kind==='meteor';
     const reaction=mark==='剑痕'&&a.kind==='wave'?'剑痕引爆':mark==='风印'&&a.kind==='rain'?'风印引爆':
-      (mark==='凝霜'&&fire||mark==='灼热'&&frost)?'冰火共鸣':mark==='霜缚'&&fire?'碎晶引爆':null;
+      (['灼印','雷痕'].includes(mark)&&fire||mark==='灼热'&&sigil)?'元素共鸣':mark==='雷缚'&&fire?'雷缚引爆':null;
     if(reaction){
       e.mark=null;
       const x=e.x+e.w/2,color=state.weapon==='bow'?'#ffe280':state.weapon==='staff'?'#a6deff':'#97ffe2';
@@ -2688,7 +2688,7 @@
       return 1.7;
     }
     if(mark==='剑痕'&&a.kind==='spin'||mark==='风印'&&a.kind==='split')return 1.35;
-    const next=a.kind==='cleave'?'剑痕':a.kind==='heavy'?'风印':frost?'凝霜':fire?'灼热':a.kind==='rootBurst'&&(runSkill(3)||a.group.branch?.markTime)?'霜缚':null;
+    const next=a.kind==='cleave'?'剑痕':a.kind==='heavy'?'风印':sigil?sigil:fire?'灼热':a.kind==='rootBurst'&&(runSkill(3)||a.group.branch?.markTime)?'雷缚':null;
     if(next){e.mark=next;e.markUntil=e.animTime+4+(a.group.branch?.markTime||0);}
     else if(mark&&a.group.branch?.markTime)e.markUntil=Math.max(e.markUntil,e.animTime+4+a.group.branch.markTime);
     return 1;
@@ -2699,7 +2699,7 @@
     // A travelling projectile hits the front edge before it reaches the target's centre.
     return (a.vx||a.x<cx+12&&a.x+a.w>cx-12)&&a.y<cy+12&&a.y+a.h>cy-12;
   }
-  const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,orbBig:.86,sporeSeal:1.24,rootBurst:.72,iceSpike:1.16,nova:.79,meteor:1.45,jobBlade:1.32,triple:.56,heavy:1.15,split:.98,shard:.58,divine:1.5};
+  const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,orbBig:.86,fireSeal:1.24,rootBurst:.72,returnBolt:1.16,nova:.79,meteor:1.45,jobBlade:1.32,triple:.56,heavy:1.15,split:.98,shard:.58,divine:1.5};
   // Normalize lane depth separately so the center matches the projected impact ellipse.
   const divineDistance=(a,e)=>Math.hypot((e.x+e.w/2-a.x-a.w/2)/(a.w/2),(e.floorY-a.laneY)/RAIN_REACH);
   function divineWave(a){
@@ -2729,8 +2729,8 @@
     const core=coreHit(a,e),vulnerable=e.poiseBroken?1.5:1,rawDefense=(e.type==='boss'?.35:e.type==='elite'?.42:e.enraged?.78:1)*(e.damageTaken||1);
     const armorPierce=state.weapon==='bow'&&critical?.04*talentRank('armorPierce'):0,defense=rawDefense+Math.max(0,1-rawDefense)*armorPierce;
     const ratio=e.hp/e.maxHp,controlled=e.stun>0||e.slow>0;
-    // 霜缚 can replace 凝霜 during skillLink. Check the incoming mark first.
-    const frostCombo=a.kind==='rootBurst'&&e.mark==='凝霜'&&e.markUntil>e.animTime;
+    // Check the incoming mark before skillLink replaces it.
+    const shockCombo=a.kind==='rootBurst'&&e.mark==='灼印'&&e.markUntil>e.animTime;
     const bonus=(classBuff()&&trained(4,2,0)?1.1:1)*(a.group.finisher&&e.maxPoise&&trained(6,4,1)?1.35:1)*(ratio<.5?1+(branch.execute||0):1)*(controlled?1+(branch.controlled||0):1)*(regularMob(e)?1:1+(branch.elite||0))*skillLink(a,e)*(comboBurst>0&&a.group.skill<4?1.2:1)*(core?1.25:1);
     let damage=a.damage*bonus*(critical?criticalMultiplier(skill):1)*vulnerable*defense*gearHitBonus(a,e),knock=a.dir*(a.knock||13),stun=a.stun;
     if(branch.pull)knock=clamp((a.x+a.w/2-e.x-e.w/2)*4,-branch.pull,branch.pull);
@@ -2745,13 +2745,12 @@
         e.swordWounds=Math.min(cap,(e.swordWounds||0)+1);
       }
     }else if(state.weapon==='staff'){
-      if(a.waterTornado){
-        // The passing crest nudges enemies. Save the strong knockback for the falling core.
+      if(a.radii){
         if(a.slammed)knock=(Math.sign(e.x+e.w/2-a.x-a.w/2)||a.dir)*155;
-        else if(!branch.pull)knock=a.dir*(a.vx?42:8);
+        else if(!branch.pull)knock=a.dir*8;
       }
       if(e.slow>0)damage*=1+.05*talentRank('frostSpread');
-      if(frostCombo)stun+=1;
+      if(shockCombo)stun+=1;
       if(e.slow>0&&e.stun>0&&talentRank('frozenBloom'))damage*=1.35;
       if(a.kind==='meteor'&&talentRank('gravity')){
         const dx=a.impactX-(e.x+e.w/2),limit=36*talentRank('gravity');
@@ -2778,12 +2777,12 @@
       const x=e.x+e.w/2,laneY=e.floorY;
       if(a.kind==='orbBig'&&a.group.seal){
         const radius=a.group.wide?99:84;
-        addAttack({kind:'sporeSeal',x:x-radius,y:laneY-110,w:radius*2,h:120,laneY,dir:a.dir,
-          damage:attackPower()*.95*(1+(branch.sealPower||0)),color:'#9effb5',life:1,maxLife:1,delay:.45,
+        addAttack({kind:'fireSeal',x:x-radius,y:laneY-110,w:radius*2,h:120,laneY,dir:a.dir,
+          damage:attackPower()*.95*(1+(branch.sealPower||0)),color:'#ff9446',life:1,maxLife:1,delay:.45,
           group:{...attackGroup(6),passive:true,echo:a.group.evo===1?.7:0}});
       }
       if(a.kind==='rootBurst'&&a.group.shape){
-        addAttack({kind:'iceSpike',x:x-29,y:laneY-82,w:58,h:90,laneY,dir:a.dir,spikeTarget:e,
+        addAttack({kind:'returnBolt',x:x-29,y:laneY-82,w:58,h:90,laneY,dir:a.dir,spikeTarget:e,
           damage:attackPower()*2.1*.6*a.group.bonus,color:'#adeaff',life:.66,maxLife:.66,delay:.18,
           group:{...attackGroup(1),passive:true}});
       }
@@ -2833,14 +2832,15 @@
       e[control]=2;e.vx=0;e.attackTime=0;e.attackHitPending=false;e.animState='hit';
     }
     if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist,e.frozen||0,e.paralyzed||0);
-    if(a.kind==='rootBurst'&&!a.gearProc&&!e.poiseBroken&&stun>0){
-      e.frozen=Math.max(e.frozen||0,stun*resist);
+    if((a.nodes||a.radii&&a.group.evo===2)&&!e.poiseBroken&&stun>0){
+      e.paralyzed=Math.max(e.paralyzed||0,stun*resist);e.controlShadow=false;
     }
     if(e.stun>0&&e.attackHitPending){e.attackTime=0;e.attackHitPending=false;e.animState='hit';}
     e.slow=Math.max(e.slow,a.slow*resist);
     const kind=state.weapon==='bow'?'impactPierce':state.weapon==='staff'?'impactMagic':'impactSlash';
     const orb=a.kind==='orb',x=orb?(a.dir>0?e.x:e.x+e.w):e.x+e.w/2-a.dir*e.w*.18,y=orb?a.y+a.h/2:e.y+e.h*.48;
-    const impactLife=orb?.18:.34,impactSkill=a.kind==='sporeSeal'?0:a.kind==='iceSpike'?1:a.group.skill;
+    if(a.kind==='orbBig')soundAt('fireBurst',x,'staff',a.talentEcho?.5:.85);
+    const impactLife=orb?.18:a.kind==='orbBig'?.5:.34,impactSkill=a.kind==='fireSeal'?0:a.kind==='returnBolt'?1:a.kind==='starfallPulse'&&!a.gearProc?4:a.group.skill;
     effects.push({weight,critical,shadow:a.group.shadow,attackKind:a.kind,skill:impactSkill,group:kind==='impactMagic'?a.group:null,talentEcho:a.talentEcho,x,y,ground:e.floorY,dir:a.dir,kind,life:impactLife,maxLife:impactLife,color:a.color,
       stopped:!a.target&&(a.kind==='arrow'||a.kind==='orbBig'||a.group.targets.size>=a.group.maxTargets),travel:(x-a.originX)*a.dir,offset:a.y+a.h/2-y});
   }
@@ -2853,9 +2853,10 @@
   }
   const releaseDelay=.04;
   const contactDelay={slash:releaseDelay,cleave:releaseDelay,spin:releaseDelay,dash:releaseDelay,jobBlade:.085,rootBurst:.075,nova:.09,rain:.15,starfallPulse:.15};
-  const mistTip=40,mistLength=120,waterSpeed=480,waterTiming={travelTime:.72,slamAt:2.34};
+  const chainBeats=[.54,.83,1.12],stormBeats=[.4,.55,.71,.94],stormRadii=[.27,.42,.62,1];
+  const chainLength=270;
   const staffArea=(skill,control,orbit=0)=>1+(skill&&player.buffs.staffGrace>0?.2:0)+.06*talentRank('overgrowth')+.04*orbit+(control?.04*talentRank('frostNova'):0);
-  const mistReach=slot=>mistTip+mistLength*(1+(skillBranchEffects(slot).range||0))*staffArea(true,slot.level>=2||talentRank('ice')||talentRank('vinePrison')||player.talentCounters.freeze||activeRoute()==='support');
+  const chainReach=slot=>chainLength*(1+(skillBranchEffects(slot).range||0))*staffArea(true,slot.level>=2||talentRank('ice')||talentRank('vinePrison')||player.talentCounters.freeze||activeRoute()==='support');
   function applySkillShape(spec,group){
     const {kind}=spec,{evo}=group;
     if(group.branch?.range)scaleAttack(spec,1+group.branch.range);
@@ -2950,9 +2951,20 @@
     if(kind==='rain'&&spec.h<H)spec.x=fieldX(spec.x,0,zoneWidth-spec.w);
     const attack={delay:contactDelay[kind]||0,laneY:player.y+player.h,originX:player.x+player.w/2,...spec,group,hits:new Set()};
     if(group.shadow)attack.color=bowFX.shadowColor;
-    if(attack.mist){
-      attack.w+=mistTip;
+    if(attack.nodes){
       attack.x=attack.originX-(attack.dir>0?0:attack.w);
+      // Keep three distinct contacts, snapping each third of the path to a nearby foe.
+      const step=attack.w/3;
+      attack.nodes=chainBeats.map((_,i)=>{
+        const mid=step*(i+.5);
+        let dx=mid,dy=[7,-19,4][i],best=step*.5;
+        for(const e of enemies){
+          const d=(e.x+e.w/2-attack.originX)*attack.dir,offset=e.floorY-attack.laneY;
+          if(e.dead||Math.abs(offset)>30||Math.abs(d-mid)>=best)continue;
+          best=Math.abs(d-mid);dx=clamp(d,mid-step*.33,mid+step*.33);dy=offset;
+        }
+        return {dx,dy};
+      });
     }
     if(kind==='rain'){attack.rainSeed=player.animTime+(group.shadow?17:0);attack.arrows=rainArrows(attack);}
     if(kind==='orbBig'){
@@ -2989,6 +3001,7 @@
       const y=orb?player.y+player.h-24-h/2-leapHeight():player.y+18+yOffset;
       const offset=group?.shadow?shadowOffset(dir):0,originX=player.x+player.w/2+offset;
       addAttack({x:x+offset,y,originX,launchY:magic?undefined:player.y+player.h-42-leapHeight(),w,h,life,maxLife:life,damage,dir,color,kind,vx:dir*speed,group,...combatMods(kind)});
+      if(kind==='orbBig')effects.push({kind:'fireCast',x:originX+dir*37,y:player.y+player.h-24,dir,life:.25,maxLife:.25});
       if(magic)return;
       effects.push({x:originX,y:player.y+21-leapHeight(),dir,kind:'bowShot',shadow:group?.shadow,life:.31,maxLife:.31,color});
     },delay+releaseDelay*1000);
@@ -3172,7 +3185,16 @@
   function castStarfallUltimate(damage,group=attackGroup(12)){
     const enhanced=jobSkillUpgraded(),duration=enhanced?5:4,pulses=duration*2,castZone=state.zone;
     starfallUltimate={life:duration,maxLife:duration,zone:castZone,enhanced};
-    for(let n=0;n<pulses;n++)scheduleAttack(()=>{if(state.zone!==castZone||!starfallUltimate)return;addAttack({x:inEndless()?player.x-zoneWidth/2:0,y:0,w:zoneWidth,h:H,life:.46,maxLife:.46,damage:damage*(enhanced?1.45:1.2),dir:player.dir,color:'#ffd36f',kind:'starfallPulse',vx:0,slow:1.2,stun:.18,lastPulse:n===pulses-1,group});},n*500);
+    // The orbit opens at 40%, with the last impact just before the sky fades.
+    const sky=starfallUltimate;
+    for(let n=0;n<pulses;n++){
+      const at=duration*(.4+.5*n/(pulses-1));
+      scheduleAttack(()=>{
+        if(state.zone!==castZone||starfallUltimate!==sky)return;
+        addAttack({x:inEndless()?player.x-zoneWidth/2:0,y:0,w:zoneWidth,h:H,life:.46,maxLife:.46,damage:damage*(enhanced?1.45:1.2),
+          dir:player.dir,color:'#ffd36f',kind:'starfallPulse',vx:0,slow:1.2,stun:.18,lastPulse:n===pulses-1,group});
+      },(at-contactDelay.starfallPulse)*1000);
+    }
     notify(`星界坠灭 · 星体降临 ${duration} 秒`);
   }
   function useSkill(i){
@@ -3215,10 +3237,9 @@
     }
     const last=counters.lastSkill;
     if(last!==undefined&&last!==i&&runSkill(last)&&player.animTime-counters.lastCast<4){
-      const frostTide=state.weapon==='staff'&&last===1&&i===2;
-      if(frostTide)group.frostTide=true;
+      const stormCombo=state.weapon==='staff'&&last===1&&i===2;
       if((state.weapon==='sword'&&last===3&&(i===1||i===2))||
-         frostTide)group.bonus*=1.35;
+         stormCombo)group.bonus*=1.35;
     }
     counters.lastSkill=i;counters.lastCast=player.animTime;
     gearSkill(i,group);
@@ -3231,9 +3252,9 @@
     const damage=attackPower(),{shape,evo}=group;
     const attacker=player.retaliation?.attacker,counterX=attacker&&!horizontalInput()?attacker.x+attacker.w/2:null;
     if(evo)battleCue(player.x+player.w/2,player.y-95,skillGrowth[state.weapon][i].evolutions[evo-1][0],weaponData[state.weapon].color);
-    if(state.weapon==='sword'||state.weapon==='staff'&&i>=3)effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'skillSigil',weapon:state.weapon,rank:i,life:i===4?.9:.52,maxLife:i===4?.9:.52,color:weaponData[state.weapon].color});
+    if(state.weapon==='sword'||state.weapon==='staff'&&i===3)effects.push({x:player.x+player.w/2,y:player.y+28,dir:1,kind:'skillSigil',weapon:state.weapon,rank:i,life:i===4?.9:.52,maxLife:i===4?.9:.52,color:weaponData[state.weapon].color});
     if(state.weapon==='sword')effects.push({x:player.x+player.w/2,y:player.y+30,dir:player.dir,kind:'swordAccent',rank:i,life:i===4?1.15:.62,maxLife:i===4?1.15:.62,color:'#8effcf'});
-    if(state.weapon==='staff'&&i>=3){const ice=talentRank('ice'),wood=talentRank('wood');effects.push({x:player.x+player.w/2,y:player.y+25,dir:1,kind:'mageAccent',rank:i,life:i===4?1.35:.78,maxLife:i===4?1.35:.78,color:ice>wood?'#8edcff':wood?'#78d18a':'#ffb45f'});}
+    if(state.weapon==='staff'&&i===3){const ice=talentRank('ice'),wood=talentRank('wood');effects.push({x:player.x+player.w/2,y:player.y+25,dir:1,kind:'mageAccent',rank:i,life:.78,maxLife:.78,color:ice>wood?'#8edcff':wood?'#78d18a':'#ffb45f'});}
     if(state.weapon==='sword'){
       if(i===0){
         if(evo===1){
@@ -3253,9 +3274,19 @@
     if(state.weapon==='staff'){
       if(i===0)fireProjectile('orbBig',1.8*[1,.65,.5][group.bolts-1],390,.9,24,84,0,-67,group);
       if(i===1){
-        addAttack({x:player.x,y:player.y+player.h-99,w:mistLength,h:105,life:.68,maxLife:.68,damage:damage*2.1,dir:player.dir,color:'#96dbff',kind:'rootBurst',mist:true,tipX:mistTip,group,...combatMods('rootBurst')});
+        addAttack({x:player.x,y:player.y+player.h-99,w:chainLength,h:105,life:1.85,maxLife:1.85,damage:damage*2.1,
+          dir:player.dir,color:'#96dbff',kind:'rootBurst',nodes:true,beats:chainBeats,delay:chainBeats[0],group,...combatMods('rootBurst')});
       }
-      if(i===2){if(evo===2)state.mp=Math.min(state.maxMp,state.mp+10);addAttack({x:player.x+player.w/2-58,y:player.y+player.h-170,w:116,h:170,life:3,maxLife:3,...waterTiming,waterTornado:true,ticks:4,nextTick:1,damage:damage*.65,dir:player.dir,color:'#8ac9d1',kind:'nova',vx:player.dir*waterSpeed,group,...combatMods('nova')});}
+      if(i===2){
+        if(evo===2)state.mp=Math.min(state.maxMp,state.mp+10);
+        const origin=player.x+player.w/2,floor=player.y+player.h,reach=240*(1+(group.branch.speed||0));
+        const aim=enemies.filter(e=>!e.dead&&Math.abs(e.floorY-floor)<=46&&(e.x+e.w/2-origin)*player.dir>=-e.w/2&&
+          Math.abs(e.x+e.w/2-origin)<=reach).sort((a,b)=>Math.abs(a.x+a.w/2-origin)-Math.abs(b.x+b.w/2-origin))[0];
+        const center=fieldX(counterX??(aim?aim.x+aim.w/2:origin+player.dir*reach),30,zoneWidth-30);
+        addAttack({x:center-160,y:floor-150,w:320,h:170,laneY:aim?.floorY??floor,life:1.68,maxLife:1.68,
+          beats:stormBeats,radii:stormRadii,delay:stormBeats[0],slamAt:stormBeats[3],damage:damage*.65,
+          dir:player.dir,color:'#ffdb86',kind:'nova',group,...combatMods('nova')});
+      }
       if(i===3){const target=counterX??(player.autoTarget&&!player.autoTarget.dead?player.autoTarget.x+player.autoTarget.w/2:player.x+player.dir*210),x=fieldX(target-95,25,zoneWidth-215),ground=actorFloorY(basePlatformAt(state.zone,target)),impactX=x+95,impactY=ground-20,startX=player.x+player.w/2-player.dir*230,startY=Math.max(-90,player.y-270);const meteor=addAttack({x,y:ground-250,w:190,h:250,life:1.1,maxLife:1.1,delay:shape?.4:.62,damage:damage*3.4,dir:player.dir,color:'#ffb45f',kind:'meteor',vx:0,startX,startY,impactX,impactY,group,...combatMods('meteor')});effects.push({x:impactX,y:ground-8,dir:1,kind:'meteorMark',radius:meteor.w*.5,life:meteor.delay,maxLife:meteor.delay,color:'#ff8a55'});}
       if(i===4)castStarfallUltimate(damage,group);
     }
@@ -3403,8 +3434,8 @@
     const retaliating=target===player.retaliation?.attacker;
     if(laneReady&&!retaliating&&tryAutoEvade(target))return 0;
     if(abs<=activeRange()*.92){
-      const mist=state.weapon==='staff'&&runSkill(1);
-      if(mist&&player.skillCd[1]<=0&&state.mp>=skillCost(1)&&abs>mistReach(mist))return toward;
+      const chain=state.weapon==='staff'&&runSkill(1);
+      if(chain&&player.skillCd[1]<=0&&state.mp>=skillCost(1)&&abs>chainReach(chain))return toward;
       player.vx=0;
       if(retaliating)player.dir=toward;
       else if(abs>28)faceAuto(toward);
@@ -3430,7 +3461,7 @@
       const id=slot.id;
       if(player.skillCd[id]>0||state.mp<skillCost(id))return false;
       if(state.weapon!=='staff'||id!==1)return true;
-      const reach=mistReach(slot),origin=player.x+player.w/2;
+      const reach=chainReach(slot),origin=player.x+player.w/2;
       return enemies.some(e=>{
         const d=(e.x+e.w/2-origin)*player.dir;
         return !e.dead&&d+e.w/2>=0&&d-e.w/2<=reach&&Math.abs(e.floorY-player.y-player.h)<=30;
@@ -3669,31 +3700,26 @@
       }
       const age=a.maxLife-a.life;
       a.life-=dt;
-      if(a.mist&&!a.talentEcho&&age<.32&&player.dir===a.dir&&player.dash<=0){
-        const x=player.x+player.w/2,y=player.y+player.h;
-        a.x+=x-a.originX;a.y+=y-a.laneY;a.originX=x;a.laneY=y;
-      }
       if(a.spikeTarget&&age<a.delay&&!a.spikeTarget.dead){
         const e=a.spikeTarget;
         a.x=e.x+(e.w-a.w)/2;a.y+=e.floorY-a.laneY;a.laneY=e.floorY;
       }
       const elapsed=age+dt+1e-8;
       if(a.kind==='shard'){moveShard(a,Math.min(1,elapsed/a.delay));return;}
-      if(a.waterTornado){
-        if(a.slammed)return;
-        a.x=fieldX(a.x+a.vx*Math.min(dt,Math.max(0,a.travelTime-age)),0,zoneWidth-a.w);
-        if(elapsed>=a.travelTime)a.vx=0;
-        if(elapsed>=a.slamAt){
-          a.slammed=true;
-          if(!a.talentEcho){
-            const x=a.x+a.w/2;
-            soundAt('waterSlam',x,'staff');
-            if(isWorldVisible(x,a.laneY,0,0,0))shake=Math.max(shake,4);
-          }
+      if(a.beats){
+        // A chain visits each sector once. Expanding waves hit the centre again on every pulse.
+        const beat=a.beats.findIndex(at=>age+1e-8<at&&elapsed>=at);
+        if(beat<0)return;
+        a.beat=beat;
+        if(a.radii){a.hits.clear();a.slammed=beat===3;}
+        if(!a.talentEcho){
+          const x=a.nodes?a.originX+a.dir*a.nodes[beat].dx:a.x+a.w/2;
+          soundAt(a.nodes?'chainBolt':'thunderRing',x,'staff',a.slammed||!beat?1:.68);
+          if(isWorldVisible(x,a.laneY,0,0,0))shake=Math.max(shake,a.slammed?4:2);
         }
       }
-      else a.x+=(a.vx||0)*dt;
-      const eruption=a.kind==='divine'||a.kind==='sporeSeal'||a.kind==='iceSpike'||a.kind==='meteor';
+      a.x+=(a.vx||0)*dt;
+      const eruption=a.kind==='divine'||a.kind==='fireSeal'||a.kind==='returnBolt'||a.kind==='meteor';
       const active=elapsed>=a.delay&&(!eruption||age+1e-8<a.delay);
       if(a.lastPulse!==undefined&&active&&age+1e-8<a.delay){
         audio.sfx('starPulse',{last:a.lastPulse});
@@ -3709,7 +3735,7 @@
           effects.push({kind:'meteorCrater',x:a.impactX,y:a.impactY+12,radius:a.w*.44,life:2.8,maxLife:2.8});
           soundAt('meteorLand',a.impactX,'staff',a.talentEcho?.55:1);
           shake=Math.max(shake,a.talentEcho?2:5);
-        }else soundAt(a.kind==='iceSpike'?'iceSpike':'sporeBurst',a.x+a.w/2,'staff',a.talentEcho?.6:1);
+        }else soundAt(a.kind==='returnBolt'?'chainBolt':'fireBurst',a.x+a.w/2,'staff',a.talentEcho?.6:1);
       }
       if(a.target){
         const e=a.target;
@@ -3723,13 +3749,13 @@
         return;
       }
       if(a.nextTick&&a.nextTick<(a.ticks||3)){
-        const next=a.waterTornado&&a.nextTick===3?a.slamAt:a.delay+a.maxLife*a.nextTick/(a.ticks||3);
+        const next=a.delay+a.maxLife*a.nextTick/(a.ticks||3);
         if(elapsed>=next){a.hits.clear();a.nextTick++;}
       }
       if(!active)return;
       const px=player.x+player.w/2,py=player.y+player.h/2;
-      const laneReach=a.h>=H?Infinity:a.kind==='rain'||a.kind==='divine'?RAIN_REACH:['meteor','starfallPulse','nova','jobBlade','sporeSeal'].includes(a.kind)?46:30;
-      const bolt=a.bowArrow||a.kind==='orb'||a.kind==='orbBig',mist=a.mist&&window.DaylessMageFX.mistSpan(a);
+      const laneReach=a.h>=H?Infinity:a.kind==='rain'||a.kind==='divine'?RAIN_REACH:['meteor','starfallPulse','nova','jobBlade','fireSeal'].includes(a.kind)?46:30;
+      const bolt=a.bowArrow||a.kind==='orb'||a.kind==='orbBig';
       const candidates=enemies.filter(e=>{
         if(e.dead||a.hits.has(e)||Math.abs(e.floorY-a.laneY)>laneReach||a.spikeTarget&&e!==a.spikeTarget)return false;
         if(a.element)return divineDistance(a,e)<=1;
@@ -3739,15 +3765,16 @@
           const prev=age===0?a.originX:a.x+a.w/2-a.vx*dt,tip=a.x+a.w/2+a.dir*a.w/2;
           return Math.min(prev,tip)<e.x+e.w&&Math.max(prev,tip)>e.x;
         }
-        if(mist){
-          const distance=(e.x+e.w/2-a.originX)*a.dir;
-          return distance+e.w/2>=mist.back&&distance-e.w/2<=mist.front;
+        if(a.nodes){
+          const d=(e.x+e.w/2-a.originX)*a.dir,step=a.w/3;
+          return d+e.w/2>=step*a.beat&&d-e.w/2<=step*(a.beat+1);
         }
+        if(a.radii)return Math.abs(e.x+e.w/2-a.x-a.w/2)<=a.w/2*a.radii[a.beat]+e.w/2;
         return rects(a,e);
       }).sort((left,right)=>bolt?(a.dir>0?left.x-right.x:right.x+right.w-left.x-left.w):
         left===attacker?-1:right===attacker?1:Math.hypot(left.x+left.w/2-px,left.y+left.h/2-py)-Math.hypot(right.x+right.w/2-px,right.y+right.h/2-py));
       for(const e of candidates){
-        if(a.waterTornado?a.hits.size>=a.group.maxTargets:!bolt&&!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;
+        if(a.radii?a.hits.size>=a.group.maxTargets:!bolt&&!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;
         resolveAttackHit(a,e);
         const spent=bolt||a.kind==='arrow';
         if(spent){a.life=0;break;}
@@ -3859,7 +3886,6 @@
   function draw(){
     prepareSceneGradients();ctx.fillStyle=sceneGradients.sky;ctx.fillRect(0,0,W,H);
     drawBackgroundArt();
-    if(starfallUltimate)drawStarfallUltimate();
     const tremor=state.effectLevel==='reduced'?0:shake;
     let drop=0;
     if(tremor&&!reduceMotion){
@@ -3874,6 +3900,11 @@
     const front=[];
     if(state.zone==='forest'){drawSectionProps();drawEnvironmentItems(front);drawForegroundLandmarks();drawExploration();}else drawPlatforms();
     if(state.zone==='camp')drawCamp();else if(state.zone==='boss'&&!practice)drawBossProps();
+    if(starfallUltimate){
+      ctx.save();ctx.translate(-viewX,-viewY);
+      window.drawAstralSky(ctx,starfallUltimate,W,H,player.x+player.w/2+viewX,player.y+player.h+viewY,state.effectLevel==='reduced');
+      ctx.restore();
+    }
     const frontEffects=[];
     // Tall eruptions behind the actors. Their contact sparks stay on top.
     for(const a of attacks)if(a.kind==='rain'&&a.life>0&&a.h<H&&!a.talentEcho&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawRainField(a);
@@ -3904,8 +3935,6 @@
     for(const a of attacks)if(!backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     frontEffects.forEach(drawEffect);
     visibleEnemies.forEach(drawEnemyStatus);
-    // Let the rising and falling orb pass in front of the bars without moving them.
-    for(const a of attacks)if(a.waterTornado&&isWorldVisible(a.x,a.y,a.w,a.h,180))window.DaylessMageFX.tornado(ctx,a,true);
     drawPlayerIdentity();
     particles.forEach(p=>{if(!isWorldVisible(p.x,p.y,0,0,24))return;ctx.globalAlpha=clamp(p.life*1.8,0,1);ctx.shadowBlur=0;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(p.x,p.y-3);ctx.lineTo(p.x+3,p.y);ctx.lineTo(p.x,p.y+3);ctx.lineTo(p.x-3,p.y);ctx.closePath();ctx.fill();});ctx.globalAlpha=1;damageNumbers.forEach(d=>{if(isWorldVisible(d.x,d.y,0,0,48))drawDamageNumber(d);});ctx.shadowBlur=0;ctx.globalAlpha=1;drawMapEditor();drawGroundEditorOutline();ctx.restore();drawEliteAtmosphere();
     drawCaveLedge();
@@ -3956,22 +3985,6 @@
     c.rotate(player.dir>0?Math.PI/2:-Math.PI/2);
     c.fillStyle='#ffe191';c.beginPath();c.moveTo(0,-5);c.lineTo(3.7,3.6);c.lineTo(0,2);c.lineTo(-3.7,3.6);c.closePath();c.fill();
     c.restore();
-  }
-  function drawStarfallUltimate(u=starfallUltimate,width=W){
-    const t=clamp(1-u.life/u.maxLife,0,1),fade=Math.min(1,t*7,(1-t)*6),r=u.enhanced?66:52;
-    const x=width*(.62-.12*t),y=H*(.18+.12*t)-88*(1-fade),reduced=state.effectLevel==='reduced';
-    ctx.save();
-    const sky=ctx.createLinearGradient(0,0,0,H*.72);sky.addColorStop(0,'#121b46');sky.addColorStop(1,'transparent');
-    ctx.fillStyle=sky;ctx.globalAlpha=fade*(reduced?.32:.75);ctx.fillRect(0,0,width,H*.72);
-    for(let i=0;i<(reduced?8:28);i++)fxSpark((i*141+40)%width,21+(i*53)%165,2+i%4,'#e4edff',fade*(.55+.28*Math.sin(t*14+i)));
-    ctx.translate(x,y);fxHalo(0,0,r*2.9,'#76b9ff',fade*.92);ctx.rotate(-.29);
-    fxRing(0,0,r*1.86,r*.43,'#9acfff',fade,2,0,Math.PI,Math.PI*2);
-    const moon=ctx.createRadialGradient(-r*.45,-r*.6,0,0,0,r);moon.addColorStop(0,'#282852');moon.addColorStop(.72,'#6251a0');moon.addColorStop(.98,'#ffba73');moon.addColorStop(1,'#fff3ba');
-    ctx.globalAlpha=fade;ctx.fillStyle=moon;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
-    fxRing(0,0,r*1.86,r*.43,'#fff1ae',fade,2,0,0,Math.PI);
-    fxArt('star',0,0,r*1.56,r*1.56,fade*.94,-t*1.3);
-    const sx=r*1.86*Math.cos(t*13),sy=r*.43*Math.sin(t*13);
-    fxRing(0,0,r*2.1,r*.5,'#ffeabc',fade*.64,1);fxHalo(sx,sy,49,'#ffae47',fade);fxSpark(sx,sy,18,'#fffce1',fade);ctx.restore();
   }
   function drawGroundShadow(x,y,rx,ry,alpha=.34){ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const shadow=ctx.createRadialGradient(0,0,0,0,0,1);shadow.addColorStop(0,`rgba(12,10,8,${alpha})`);shadow.addColorStop(.42,`rgba(12,10,8,${alpha*.68})`);shadow.addColorStop(.78,`rgba(12,10,8,${alpha*.18})`);shadow.addColorStop(1,'rgba(12,10,8,0)');ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();}
   const lootFrames={hp:0,mp:1,attack:2,defense:3,exp:4,xp:5,gold:6,mushroomCap:8,venom:9};
@@ -4218,7 +4231,7 @@
     }
     ctx.restore();
   }
-  const backAttack=a=>a.kind==='rootBurst'||a.kind==='sporeSeal'||a.kind==='nova'||a.kind==='meteor'&&a.maxLife-a.life>=a.delay;
+  const backAttack=a=>a.kind==='rootBurst'&&!a.nodes||a.kind==='fireSeal'||a.kind==='nova'||a.kind==='meteor'&&a.maxLife-a.life>=a.delay;
   function drawBowLayer(shadow,x,y,w,h,paint){
     if(shadow)bowFX.shadowLayer(ctx,x,y,w,h,paint);
     else paint(ctx);
@@ -4251,13 +4264,14 @@
       ctx.restore();return;
     }
     if(a.kind==='meteor')return drawMeteor(a,alpha);
-    if(a.kind==='orbBig')return window.DaylessMageFX.orb(ctx,a);
-    if(a.kind==='sporeSeal')return window.DaylessMageFX.seal(ctx,a);
-    if(a.kind==='iceSpike')return window.DaylessMageFX.iceSpike(ctx,a);
+    const reduced=state.effectLevel==='reduced';
+    if(a.kind==='orbBig')return window.DaylessMageFX.orb(ctx,a,reduced);
+    if(a.kind==='fireSeal')return window.DaylessMageFX.seal(ctx,a,reduced);
+    if(a.nodes||a.kind==='returnBolt')return window.DaylessStormFX.chain(ctx,a,reduced);
+    if(a.radii)return window.DaylessStormFX.spread(ctx,a,reduced);
     if(a.kind==='rootBurst')return window.DaylessMageFX.roots(ctx,a);
-    if(a.waterTornado)return window.DaylessMageFX.tornado(ctx,a);
     if(a.kind==='rain')return drawArrowRain(a);
-    if(a.kind==='starfallPulse')return drawVolley(a,alpha);
+    if(a.kind==='starfallPulse'){if(a.gearProc)drawVolley(a,alpha);return;}
     const w=a.w/2,h=a.h/2,full=state.effectLevel!=='reduced',light='#fffbd7';
     const sweep=1-(1-t)**3;
     ctx.save();ctx.translate(a.x+w,a.y+h);ctx.scale(a.dir,1);
@@ -4363,7 +4377,11 @@
     if(f.source&&(f.source.dead||f.source.attackTime<=0))return;
     if(kind==='meteorCrater')return window.DaylessMageFX.crater(ctx,f);
     if(kind==='impactReturn')return window.DaylessMageFX.recover(ctx,f,player.x+player.w/2,player.y+player.h*.45-leapHeight());
-    if(kind==='impactMagic'&&Number.isInteger(f.skill)&&f.skill<3)return window.DaylessMageFX.impact(ctx,f);
+    if(kind==='fireCast')return window.DaylessMageFX.fireCast(ctx,f.x,f.y,t,f.dir,!full);
+    if(kind==='impactMagic'){
+      if(f.skill===0)return window.DaylessMageFX.fireBurst(ctx,f.x,f.y,t,f.attackKind==='fireSeal'?42:f.group.bolts>1?49:65,!full);
+      if(f.skill===1||f.skill===2||f.skill===4)return window.DaylessStormFX.hit(ctx,f,!full);
+    }
     if(kind==='battleCue'){
       ctx.save();ctx.translate(clamp(f.x,camera+39,camera+W-39),f.y-16*ease);ctx.textAlign='center';ctx.lineJoin='round';
       ctx.font='900 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#241b24';ctx.fillStyle=color;ctx.globalAlpha=Math.min(1,alpha*3);
@@ -5114,7 +5132,7 @@
     if(!e.dead&&e.mark&&e.markUntil>e.animTime){
       const x=cx+(e.type==='boss'?66:46),y=enemyBarY(e)-2;
       ctx.save();ctx.font='bold 10px sans-serif';ctx.lineWidth=2;ctx.strokeStyle='#34212c';
-      ctx.fillStyle=e.mark==='灼热'?'#ff9864':e.mark==='风印'?'#ffe597':'#adfff1';
+      ctx.fillStyle=e.mark==='灼热'||e.mark==='灼印'?'#ff9864':e.mark==='风印'?'#ffe597':'#adfff1';
       ctx.strokeText(e.mark,x,y);ctx.fillText(e.mark,x,y);
       ctx.fillRect(x,y+2,21*(e.markUntil-e.animTime)/4,1.5);ctx.restore();
     }
@@ -6632,7 +6650,7 @@
   const firstRun=$('#firstRun'),creator=$('#createHero'),originInput=$('#originInput');
   const classTraits={
     sword:['近战', '力量 · 控制', '击退并震晕前方敌人'],
-    staff:['中程', '术能 · 回复', '引落群星，持续轰击全图敌人'],
+    staff:['中程', '术能 · 回复', '展开星座，升起星核，群星沿星轨轰击全场'],
     bow:['远程', '攻速 · 暴击', '向天蓄射，巨箭震裂地面。满级可选雷电麻痹或冰霜冻结']
   };
   const roster=$('#selectHero'),slots=$('#heroSlots');
@@ -6680,7 +6698,7 @@
     $('#originPath').textContent=weaponData[id].name+'　·　转职'+jobNames[id];
     $('#originTraits').innerHTML='<b>'+classTraits[id][0]+'　·　属性方向</b>'+classTraits[id][1];
     $('#originSkills').innerHTML=weaponSkills[id].map((name,i)=>
-      `<button type="button" data-skill="${i}" aria-label="演示${name}">${skillEmblem(id,id==='bow'&&i===4?6:i)}${i===4?'终技':name}</button>`).join('');
+      `<button type="button" data-skill="${i}" aria-label="演示${name}">${skillEmblem(id,id!=='sword'&&i===4?6:i)}${i===4?'终技':name}</button>`).join('');
     previewSkill(4,!reduceMotion);
   }
   function previewSkill(i,play=true){
@@ -6716,7 +6734,7 @@
     ctx.fillStyle=selecting?'#160c0c47':'#110d18a6';ctx.fillRect(0,0,W,H);
     ctx.translate(mid,0);
     if(id==='staff'&&i===4&&t>=0&&t<4){
-      ctx.save();ctx.translate(-mid,0);drawStarfallUltimate({maxLife:4,life:4-t},mid*2.2);ctx.restore();
+      ctx.save();ctx.translate(-mid,0);window.drawAstralSky(ctx,{maxLife:4,life:4-t},mid*2.2,H,mid,floor,state.effectLevel==='reduced');ctx.restore();
     }
     fxHalo(0,279,215,color,.3,215);
     for(let j=0;j<28;j++){
@@ -6736,7 +6754,7 @@
     const lunge=i===3&&id==='sword'?Math.sin(Math.PI*clamp(t/.73,0,1)):0;
     const x=-55*advance+112*lunge,y=floor-17*lunge;
     drawGroundShadow(x,floor,71,12,.84);
-    if(age<.75&&(id==='sword'||id==='staff'&&i>=3))drawEffect({kind:'skillSigil',rank:i,x,y:floor-31,life:.75-age,maxLife:.75,color,radius:139});
+    if(age<.75&&(id==='sword'||id==='staff'&&i===3))drawEffect({kind:'skillSigil',rank:i,x,y:floor-31,life:.75-age,maxLife:.75,color,radius:139});
     const hero={sword:art.hero,staff:art.staffHero,bow:art.bowHero}[id];
     const release=id==='bow'?(i===3?.43:bowRelease[i]):.26;
     const quick=id==='bow'&&!i&&(age>.04&&age<.1||age>.16&&age<.22);
@@ -6756,7 +6774,11 @@
     if(t>=0&&t<4){
       if(id==='staff'){
         if(lastDemoTime<0)audio.skill(id,i);
-        if(i===2&&lastDemoTime<waterTiming.slamAt&&t>=waterTiming.slamAt)audio.sfx('waterSlam');
+        if(i===0&&lastDemoTime<.48&&t>=.48)audio.sfx('fireBurst');
+        if(i===1||i===2)for(const beat of i===1?chainBeats:stormBeats){
+          if(lastDemoTime<beat&&t>=beat)audio.sfx(i===1?'chainBolt':'thunderRing');
+        }
+        if(i===4&&lastDemoTime<1.6&&t>=1.6)audio.sfx('starPulse');
         if(i===3&&lastDemoTime<.62&&t>=.62)audio.sfx('meteorLand');
         lastDemoTime=t;
       }
@@ -6784,21 +6806,18 @@
       const edge=W*.22;
       if(i===0){
         const target=Math.min(209,edge-28),speed=(target-37)/.48;
+        if(t<.25)drawEffect({kind:'fireCast',x:37,y:y-55,dir:1,life:.25-t,maxLife:.25});
         if(t<.48)attack('orbBig',37+speed*t,y-70,24,84,.6,{originX:-55,tipX:92,tipH:55,laneY:y,vx:speed});
-        if(t>=.48&&t<.82)window.DaylessMageFX.impact(ctx,{x:target,y:y-70,skill:0,life:.82-t,maxLife:.34});
+        if(t>=.48&&t<.98)window.DaylessMageFX.fireBurst(ctx,target,y-70,(t-.48)/.5,69,state.effectLevel==='reduced');
       }
-      if(i===1)attack('rootBurst',110,y-50,92+mistLength*.75,105,.68,{originX:-55,tipX:92,tipH:55,laneY:y});
-      if(i===2&&t<3){
-        const travel=waterTiming.travelTime;
-        const wave={...waterTiming,x:-55-58+Math.min(t/travel,1)*Math.min(waterSpeed*travel,edge-8),w:116,life:3-t,maxLife:3,dir:1,originX:-55,laneY:y};
-        window.DaylessMageFX.tornado(ctx,wave);window.DaylessMageFX.tornado(ctx,wave,true);
-      }
+      if(i===1)attack('rootBurst',60,y-50,270,105,1.85,{originX:-55,tipX:92,tipH:55,laneY:y,beats:chainBeats,
+        nodes:[{dx:85,dy:10},{dx:159,dy:-24},{dx:236,dy:2}]});
+      if(i===2)attack('nova',55,y-72,300,170,1.68,{laneY:y,beats:stormBeats,delay:stormBeats[0],radii:stormRadii});
       if(i===3){
         const delay=.62,impactX=115,impactY=y-20;
         attack('meteor',impactX,y-125,190,250,1.1,{delay,startX:-128,startY:-72,impactX,impactY});
         if(t>=delay&&t<delay+2.8)window.DaylessMageFX.crater(ctx,{x:impactX,y:impactY+12,radius:190*.44,maxLife:2.8,life:delay+2.8-t});
       }
-      if(i===4)attack('starfallPulse',0,195,490,387,.5,{laneY:392,delay:.15},t%.5);
     }else{
       const release=i===3?.43:bowRelease[i],kind=bowKinds[i],since=t-release;
       if(since<0&&(i!==0||t>.2))bowFX.charge(ctx,hand,aim,1,i===0?(t-.2)/.28:t/release,kind,i===3);

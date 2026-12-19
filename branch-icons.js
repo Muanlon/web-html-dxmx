@@ -52,69 +52,58 @@ window.DaylessBranchIcons=(()=>{
     mark:'<path d="M7 4q13-4 26 0v25q-13-4-26 0ZM13 9l12 13M25 9 13 22M13 31h15"/>',
     evolve:'<path d="m20 1 4 10 11-4-5 11 8 7-12-1-6 11-5-11-12 1 8-8L6 6l11 5Z"/>'
   };
-  const spore=`<path stroke-linejoin="round" stroke="#392d21" stroke-width="3" fill="#35816a" d="M4 59Q11 49 13 31Q16 11 44 10Q56 10 54 23Q50 43 30 46Q16 48 4 59Z"/>
-     <path fill="#78c68a" d="M8 54Q18 38 16 30Q22 10 48 12Q25 20 23 35Q43 22 52 22Q41 40 26 41Z"/>
-     <path fill="#d0f6a4" d="M7 56Q28 31 28 19L28 29L45 17Q37 32 30 33L39 34Q26 35 7 56M17 29Q21 14 39 13Q25 18 17 29"/>
-     <path fill="#ffdf87" d="M44 2Q47 17 62 20Q48 23 44 39Q40 23 25 20Q41 16 44 2"/>
-     <path fill="#fffdd5" d="M44 6Q46 18 59 20Q46 22 44 34Q42 22 30 20Q42 18 44 6"/>`;
-  const seal=`<circle cx="32" cy="32" r="24" stroke="#392d21" stroke-width="4" fill="#326358"/>
-     <circle cx="32" cy="32" r="23" stroke="#9fe7a5" stroke-width="4" fill="none"/>
-     <path fill="#79c881" d="M7 7L32 21L57 7L43 32L57 57L32 43L7 57L21 32Z"/>
-     <path fill="#ffe295" d="M32 1Q36 28 63 32Q36 36 32 63Q28 36 1 32Q28 28 32 1"/>
-     <path fill="#fffdd5" d="M32 15L37 27L49 32L37 37L32 49L27 37L15 32L27 27Z"/>`;
-  const mist=`<path stroke-linejoin="round" stroke="#392e25" stroke-width="3" fill="#497bab" d="M3 59Q13 48 14 32Q13 19 25 18C23 3 44 0 48 14C61 11 66 29 55 35C61 45 48 55 39 49Q29 47 21 54L26 47Q16 49 3 59Z"/>
-     <path fill="#89cbe8" d="M6 56Q16 46 16 32Q17 19 28 21C23 8 43 1 46 17C59 12 65 34 47 33C60 39 49 52 37 45Q29 42 24 49Q28 41 34 40Q29 35 6 56"/>
-     <path fill="#d6f7ff" d="M6 56C21 42 16 22 28 23Q22 29 22 36C37 18 49 34 38 36Q45 27 27 38ZM28 21C23 9 41 3 45 17Q33 7 28 21M41 24C53 6 65 32 49 30Q59 19 41 24M18 52Q34 35 49 42Q31 42 18 52"/>
-     <path fill="#e3fbff" d="M11 13L13 19L18 21L13 23L11 29L9 23L4 21L9 19ZM46 51L50 56L46 62L42 56ZM56 3L59 7L56 11L53 7Z"/>`;
-  const ice=`<path stroke-linejoin="round" stroke="#392e25" stroke-width="3" fill="#4778ad" d="M27 56L13 44L5 17L25 29L32 48L40 26L59 16L52 43L37 56Z"/>
-     <path fill="#a5dcf5" d="M6 19L24 30L28 52ZM58 18L51 42L35 56Z"/>
-     <path stroke-linejoin="round" stroke="#35414b" stroke-width="2.5" fill="#659ece" d="M32 3L45 26L37 56L27 58L19 26Z"/>
-     <path fill="#c1edff" d="M32 4L34 23L27 56L20 26ZM34 23L44 26L32 4Z"/>
-     <path fill="#f4ffff" d="M32 4L27 26L20 26ZM34 23L37 25L28 55ZM6 19L22 30L16 32ZM58 18L43 36L42 27Z"/>
-     <path fill="#9fc9ef" d="M10 52L15 57L5 58ZM49 54L60 49L57 58Z"/>`;
-  const snowflake='M16 4V28M5 10L27 22M5 22L27 10M11 6L16 11L21 6M11 26L16 21L21 26';
-  const mageArt=[
-    [spore,
-      `<g transform="scale(.7)">${spore}</g><g transform="translate(18 20) scale(.7)">${spore}</g>`,
-      `<g transform="scale(.56)">${spore}</g><g transform="translate(14 14) scale(.56)">${spore}</g><g transform="translate(28 28) scale(.56)">${spore}</g>`,seal],
-    [mist,
-      `${mist}<g transform="translate(18 2) scale(1.4)" stroke-linecap="round" fill="none"><path stroke="#335882" stroke-width="6" d="${snowflake}"/><path stroke="#e8fcff" stroke-width="3" d="${snowflake}"/></g>`,
-      `${mist}<g transform="translate(20 1) scale(.71)">${ice}</g>`],
-    [`<path stroke-linejoin="round" stroke="#382e26" stroke-width="3" fill="#287e92" d="M4 15Q14 17 22 27Q21 13 12 8Q28 6 33 22Q43 4 58 16Q48 14 45 24C66 25 66 46 45 53Q31 57 30 61Q9 57 10 38Q11 24 4 15Z"/>
-     <path fill="#62d1c2" d="M5 16Q16 20 23 33Q25 17 14 9Q28 10 32 28Q42 7 57 16Q42 13 40 28C63 25 66 45 43 51Q22 56 14 45Q26 51 43 44C57 37 45 28 29 35L13 41Q15 25 5 16Z"/>
-     <path fill="#dcfff0" d="M12 35C23 19 60 17 58 34C56 51 19 52 20 39C21 30 45 28 43 36Q41 41 32 39Q42 35 35 34C19 35 23 48 43 41C62 34 49 15 12 35M18 50Q39 54 55 44Q46 56 28 56Z"/>
-     <path fill="#a7f1de" d="M37 15Q33 2 41 3Q49 5 37 15M10 30Q1 32 3 25Q6 21 10 30M55 24Q58 15 62 20Q64 25 55 24"/>`]
-  ];
-  // Rows follow the skill tree: three upgrades, then the two evolutions.
+  const fireball=`<path stroke="#512b23" stroke-width="3" stroke-linejoin="round" fill="#b94429" d="M3 5Q18 21 34 19L24 6Q38 17 48 20Q64 27 60 46C54 67 24 65 20 47L6 28L21 34Q9 24 3 5Z"/>
+    <path fill="#ee7835" d="M9 13Q20 26 41 24L34 17Q60 26 58 44Q54 60 38 58Q26 56 18 37L29 41Q15 30 9 13Z"/>
+    <path fill="#ffcf63" d="M14 19Q24 29 42 28A14 14 0 1 1 28 42Q28 33 14 19ZM5 28L15 31L10 24ZM41 7L48 15L42 13Z"/>
+    <circle cx="42" cy="42" r="11" fill="#c5512c"/>
+    <path fill="#fff1af" d="M29 38Q35 24 51 32L43 34L37 41L36 36ZM31 44L39 42L45 38L41 45L51 49Q47 55 36 52L41 48Z"/>`;
+  const fireSeal=`<circle cx="32" cy="32" r="26" fill="#913526" stroke="#4c2b22" stroke-width="3"/>
+    <circle cx="32" cy="32" r="23" fill="none" stroke="#ffbe60" stroke-width="3"/>
+    <path fill="#fa8639" d="M23 48Q11 40 20 25L24 33Q36 22 30 5Q44 17 40 29L48 21Q54 52 31 52Z"/>
+    <path fill="#ffed9c" d="M36 23Q38 35 29 40L27 35Q19 47 31 50Q47 48 36 23ZM3 11L17 15L12 21ZM47 15L61 8L53 21ZM3 54L11 43L17 50ZM48 49L53 43L61 56Z"/>`;
+  const chain=`<path stroke="#527cc1" stroke-width="8" fill="none" stroke-linejoin="round" d="M7 34L15 33L20 45L33 44L41 32L49 35L56 24"/>
+    <path stroke="#def4ff" stroke-width="3" fill="none" d="M7 34L15 33L20 45L33 44L41 32L49 35L56 24"/>
+    <path fill="#d5f8ff" d="M7 24L10 31L16 33L10 36L7 43L5 36L0 33L5 31ZM56 15L58 21L64 24L58 27L56 33L53 26L48 24L53 21ZM29 30L35 40L47 44L34 48L30 60L26 49L13 46L25 41Z"/>`;
+  const bolt=`<path stroke="#303a51" stroke-width="2.5" stroke-linejoin="round" fill="#75baff" d="M29 3L14 30L26 28L21 39L31 36L28 49L46 22L35 23L46 5Z"/>
+    <path fill="#f1ffff" d="M32 6L19 27L31 24L26 35L35 31L29 47L42 25L31 27L41 6Z"/>`;
+  const halo=`<g stroke-linejoin="round" stroke="#623d27" stroke-width="2.5">
+      <ellipse cx="32" cy="45" rx="29" ry="14" fill="#ab5e2c"/>
+      <path fill="#e6a443" d="M26 43L21 19L27 22L21 3L40 3L36 21L43 16L38 44Z"/>
+    </g>
+    <ellipse cx="32" cy="45" rx="27" ry="12" fill="none" stroke="#ffd370" stroke-width="3"/>
+    <path fill="#fff4b5" d="M27 3L31 28L25 24L30 41L17 45L29 47L32 56L36 47L49 45L36 41L40 22L33 29L36 3ZM4 18L12 33L15 28L14 40L22 44L14 46L11 52L9 46L3 43L10 41ZM53 13L48 30L53 27L51 40L44 42L51 45L53 52L55 45L62 42L55 40L59 21L54 24Z"/>`;
+  const orrery=`<circle cx="32" cy="29" r="23" fill="#403b61" stroke="#996537" stroke-width="3"/>
+    <path d="M6 23L17 13L32 26L42 14L56 18M32 3V59" fill="none" stroke="#a8e3ef" stroke-width="2.5"/>
+    <g fill="none" stroke="#f1bb60" stroke-width="3.5"><ellipse cx="32" cy="29" rx="29" ry="12" transform="rotate(-23 32 29)"/><ellipse cx="32" cy="50" rx="14" ry="6"/></g>
+    <path fill="#fff1b4" d="M32 4Q35 23 49 26Q35 29 32 46Q29 30 15 26Q29 22 32 4Z"/>
+    <circle cx="17" cy="13" r="4" fill="#c8f4ff"/><circle cx="55" cy="28" r="4" fill="#ffb25a"/><circle cx="11" cy="43" r="4" fill="#ffe6a0"/>`;
+  const mageArt={
+    0:[fireball,
+      `<g transform="translate(20 0) scale(.7)">${fireball}</g><g transform="translate(0 20) scale(.7)">${fireball}</g>`,
+      `<g transform="translate(29 0) scale(.54)">${fireball}</g><g transform="translate(14 14) scale(.54)">${fireball}</g><g transform="translate(0 29) scale(.54)">${fireball}</g>`,fireSeal],
+    1:[chain+bolt,
+      `${chain}${bolt}<path fill="#b6f5ff" d="M4 6L17 16L10 17L14 27ZM50 40L62 48L54 48L60 59L44 45L51 45Z"/>`,
+      `${chain}<g transform="translate(20 1) scale(.8)">${bolt}</g><g transform="translate(-6 6) scale(.9)">${bolt}</g>`],
+    2:[halo],
+    6:[orrery]
+  };
   const gold='#ffda88',mana='#90d6ff',frost='#c7efff',heal='#b9eb99',breakArmor='#ffa579',echo='#f4c1ff';
-  const mageMarks=[
-    [ // Spore bolts: focus/spread/mana, power/break/freeze, haste/echo/heal, twins/freeze
-      [[gold,'M17 4L20 13L29 16L20 19L17 29L13 19L4 16L13 13Z'],[gold,'M4 16H28M11 8L4 16L11 24M21 8L28 16L21 24'],[mana,'M16 4Q-5 29 16 29Q37 29 16 4ZM11 19Q10 23 15 23']],
-      [[gold,'M15 4L6 19H15L12 29L27 13H18L22 4Z'],[breakArmor,'M17 4L4 8L6 21L16 29L26 21L28 8ZM18 5L13 15L19 17L14 27'],[frost,snowflake]],
-      [[gold,'M5 6L15 16L5 26M17 6L27 16L17 26'],[echo,'M5 13A12 12 0 1 1 7 24M4 5L5 14L14 13'],[heal,'M16 28C-7 13 7 -2 16 11C25 -2 39 13 16 28Z']],
-      [[gold,'M11 12L14 18L20 21L14 23L11 29L9 23L3 21L9 18ZM23 3L25 8L29 10L25 12L23 17L21 12L17 10L21 8Z'],[frost,snowflake]]
-    ],
-    [ // Frost mist: freeze/area/mana, spikes/break/bind, haste/echo/ward, bloom/prison
-      [[frost,snowflake],[gold,'M4 16H28M11 8L4 16L11 24M21 8L28 16L21 24'],[mana,'M16 4Q-5 29 16 29Q37 29 16 4ZM11 19Q10 23 15 23']],
-      [[frost,'M4 12L12 18L16 4L20 18L28 12L23 26H9Z'],[breakArmor,'M5 6L9 23L16 28L24 23L28 6M17 4L12 13H20L15 21'],[frost,'M5 5H27M5 27H27M7 5Q7 13 16 16Q25 19 25 27M25 5Q25 13 16 16Q7 19 7 27']],
-      [[gold,'M16 5A11 11 0 1 1 15 5ZM16 11V17L21 20'],[echo,'M4 21L10 8L16 21L10 28ZM16 21L23 4L29 21L23 28Z'],[heal,'M4 8L16 4L28 8L26 21L16 29L6 21ZM16 11V21M11 16H21']],
-      [[gold,'M4 11Q14 12 16 27Q4 26 4 11ZM28 11Q18 12 16 27Q28 26 28 11ZM11 13L16 4L21 13'],[frost,'M6 27V10L10 5M26 27V10L22 5M16 4V28M4 13H28M4 23H28']]
-    ],
-    [ // Water vortex: power/area/mana, spread/break/pull, haste/echo/shield, twins/freeze
-      [[gold,'M16 28Q3 22 5 9L16 5L27 9Q29 22 16 28ZM16 20V11M11 16L16 11L21 16'],[gold,'M4 18Q16 -2 28 18M5 27Q16 12 27 27'],[mana,'M16 4Q-6 28 16 28Q38 28 16 4ZM6 20Q10 15 16 19T26 18']],
-      [[gold,'M5 16A11 6 0 1 0 27 16A11 6 0 1 0 5 16M6 6Q16 1 26 6M6 26Q16 31 26 26'],[breakArmor,'M4 8L12 4L9 14L16 17L10 27L4 23ZM21 5L28 9L27 24L18 28L23 16L17 13Z'],[frost,'M4 4L12 12H4M12 12V4M28 28L20 20H28M20 20V28M28 4L21 11M4 28L11 21']],
-      [[gold,'M5 14A11 11 0 1 1 8 24M4 6L5 15L14 14'],[echo,'M4 13Q18 16 16 9Q14 3 9 7M6 20Q30 26 28 14Q26 8 21 12M10 27H20'],[frost,'M4 8L16 4L28 8Q29 23 16 29Q3 23 4 8ZM6 17Q11 11 16 16T26 15']],
-      [[gold,'M5 25C0 4 22 0 21 11Q20 17 14 12M27 7C32 28 10 32 11 21Q12 15 18 20'],[frost,'M16 4Q-6 29 16 29Q38 29 16 4ZM16 13V23M11 15L21 21M11 21L21 15']]
-    ]
-  ];
+  // In tree order for each spell, with both evolutions last.
+  const mageMarks={
+    0:['power','split','mana','flame','break','stun','speed','shock','heal','duo','bind'],
+    1:['stun','branch','mana','lightning','break','bind','clock','echo','shield','duo','mark'],
+    2:['power','spread','mana','range','break','pull','speed','echo','shield','shock','stun'],
+    6:['power','stun','clock','shock','break','shield','wind','hunt','echo','crit','mana']
+  };
   function mageRune(id,tier,option){
-    if(tier===-1)return mageArt[id][option]??mageArt[id][0];
+    if(tier===-1)return `<g transform="translate(3 3) scale(.9)">${mageArt[id][option]??mageArt[id][0]}</g>`;
     const stage=id===0?Math.min(3,tier+1):id===1&&tier===1&&option===0?2:0;
-    const [color,d]=mageMarks[id][tier][option];
+    const key=mageMarks[id][tier*3+option],sign=signs[key];
+    const accent={mana,heal,shield:heal,break:breakArmor,echo,lightning:frost,bind:frost,stun:echo,flame:breakArmor}[key]||gold;
     // Keep the lower right free for the learned checkmark.
-    return `<g transform="translate(12 0) scale(.82)">${mageArt[id][stage]}</g>
-      <g transform="translate(2 25) scale(1.15)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path stroke="#31261f" stroke-width="8" d="${d}"/><path stroke="${color}" stroke-width="3.8" d="${d}"/>
+    return `<g transform="translate(12 3) scale(.75)">${mageArt[id][stage]}</g>
+      <g transform="translate(4 26) scale(.91)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#31261f" stroke-width="9">${sign}</g><g stroke="${accent}" stroke-width="4">${sign}</g>
       </g>`;
   }
   const arrow=(x,y,angle,size,light,dark)=>`<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size})">
