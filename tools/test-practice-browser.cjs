@@ -16,6 +16,15 @@ async function main(){
   const base='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,chromiumSandbox:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   try{
     if(process.env.CHECK_MOBILE_PANELS){await require('./test-mobile-panels.cjs')({browser,base});return;}
+    async function checkPracticeBar(screen){
+      const buttons=await screen.locator('#practiceControls button').evaluateAll(nodes=>nodes.map(b=>{
+        const box=b.getBoundingClientRect();
+        return {top:box.top,clickable:b.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))};
+      }));
+      assert.equal(buttons.length,11);
+      assert(buttons.every(b=>b.top===buttons[0].top&&b.clickable),'practice actions are accessible in one row');
+      assert(await screen.locator('#chatWindow').isHidden());
+    }
     const page=await browser.newPage({viewport:{width:1440,height:960}});
     page.setDefaultTimeout(8000);
     const errors=[];
@@ -26,6 +35,8 @@ async function main(){
     const run=script=>page.evaluate(code=>window.__practiceTest(code),script);
     await run("state=fresh();state.firstRun=null;state.playerName='练功房验证';running=true;title.classList.add('hidden');firstRun.hidden=true;gameWrap.classList.remove('opening');enterZone('camp',320,false);openPanel('settings')");
     const saved=await page.evaluate(()=>localStorage.getItem('dayless-v02'));
+    const positions=await page.locator('#panel [data-leave],#panel [data-debug-toggle],#panel [data-practice="enter"]').evaluateAll(buttons=>buttons.map(b=>b.offsetTop));
+    assert(positions.length===4&&positions[0]===positions[1]&&positions[1]<positions[2]&&positions[2]===positions[3]);
     await page.locator('[data-practice="enter"]').click();
     await page.locator('#lab-job').selectOption('staff');
     await page.locator('#lab-attack').fill('777');
@@ -37,6 +48,12 @@ async function main(){
     }
     await page.getByRole('button',{name:'应用技能配置',exact:true}).click();
     assert(await run('runSlots().every(s=>s.evo===2&&s.level===5)'));
+    await page.locator('[data-practice="battle"]').click();
+    await page.locator('[data-tree-action="refund"]').click();
+    await page.locator('[data-tree-action="reset"][data-value="all"]').click();
+    assert(await run('skillPoints()===35&&runSlots().length===4&&runSlots().every(s=>s.level===1)'));
+    await page.locator('.skill-tree [data-close-inventory-subpanel]').click();
+    assert.equal(await page.locator('#lab-evo-6').inputValue(),'0');
     await page.locator('#lab-enhance').fill('18');
     await page.locator('#lab-set').selectOption('core');
     await page.getByRole('button',{name:'生成并穿戴六件套',exact:true}).click();
@@ -47,6 +64,7 @@ async function main(){
     assert(panel.height<wrap.height*.9&&panel.width<=wrap.width*.8,'configuration stays within the inventory bounds');
     if(process.env.PRACTICE_PREVIEW)await page.locator('.game-wrap').screenshot({path:path.join(process.env.PRACTICE_PREVIEW,'practice-desktop.png')});
     await page.getByRole('button',{name:'开始验证 / 关闭配置',exact:true}).click();
+    await checkPracticeBar(page);
     for(let i=0;i<5;i++){
       await page.locator('#practiceControls [data-practice="ready"]').click();
       await page.locator('#practiceControls [data-practice="cast-'+i+'"]').click();
@@ -58,6 +76,7 @@ async function main(){
     if(process.env.PRACTICE_PREVIEW)await page.locator('.game-wrap').screenshot({path:path.join(process.env.PRACTICE_PREVIEW,'practice-combat.png')});
     await page.locator('#practiceControls [data-practice="exit"]').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('dayless-v02')),saved,'leaving restores exactly the original save');
+    assert(await page.locator('#chatWindow').isVisible());
     const phone=await browser.newPage({viewport:{width:932,height:430},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
     phone.setDefaultTimeout(8000);phone.on('pageerror',error=>errors.push(error.message));
     await phone.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
@@ -70,8 +89,29 @@ async function main(){
     await phone.getByRole('button',{name:'应用角色与战斗设置',exact:true}).tap();
     const check=script=>phone.evaluate(code=>window.__practiceTest(code),script);
     assert(await check('criticalChance(true)>criticalChance(false)&&criticalMultiplier(true)>criticalMultiplier(false)'));
+    await phone.locator('[data-practice="talents"]').tap();
+    const overlay=phone.locator('[data-inventory-subpanel-overlay]');
+    await overlay.locator('.mastery-actions [data-talent]').first().tap();
+    assert(await check('talentSpent()===1'));
+    await overlay.locator('[data-refund-preview]').tap();
+    await overlay.locator('[data-talent-reset]').tap();
+    assert(await check('talentSpent()===0&&state.talentPoints===MAX_TALENT_POINTS'));
+    await overlay.locator('[data-close-inventory-subpanel]').first().tap();
+    await phone.locator('[data-practice="battle"]').tap();
+    await overlay.locator('[data-tree-action="skill"][data-value="0"]').tap();
+    await overlay.locator('[data-tree-action="go"]').tap();
+    assert(await check('runSlots().length===4&&runSkill(0).level===2&&skillPoints()===34'));
+    await overlay.locator('[data-tree-action="refund"]').tap();
+    await overlay.locator('[data-tree-action="reset"][data-value="one"]').tap();
+    await overlay.locator('[data-tree-action="branch"][data-value="1,1"]').tap();
+    await overlay.locator('[data-tree-action="go"]').tap();
+    await overlay.locator('.skill-tree [data-close-inventory-subpanel]').tap();
+    assert.equal(await phone.locator('#lab-branch-0-0').inputValue(),'1');
+    await phone.getByRole('button',{name:'应用技能配置',exact:true}).tap();
+    assert(await check('runSkill(0).branches[0]===1&&runSlots().length===4'));
     await phone.getByRole('button',{name:'全部材料与金币补满',exact:true}).tap();
     await phone.getByRole('button',{name:'开始验证 / 关闭配置',exact:true}).tap();
+    await checkPracticeBar(phone);
     for(const i of [3,0,1,2,4]){
       await phone.locator('#practiceControls [data-practice="cast-'+i+'"]').tap();
       if(i===4)await phone.waitForFunction(()=>window.__practiceTest("effects.some(f=>f.kind==='divineCrater')"),null,{timeout:5000});

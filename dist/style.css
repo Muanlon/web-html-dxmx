@@ -951,4 +951,7 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .rotate-device span{animation:none}
 }
 
-#panel#panel .settings-session-actions{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:10px 0 12px;background:#2b211c;border-bottom:1px solid #96754c;margin-bottom:12px}#panel#panel .settings-session-actions button{flex:1;min-height:36px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700}#panel#panel .settings-session-actions button:last-child{color:#efbd9d}
+#panel#panel .settings-session-actions{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:10px 0;background:#2b211c}
+#panel#panel .settings-panel.debug-settings{grid-template-columns:1fr 1fr;gap:10px;padding:0;border:0;box-shadow:none;background:none}
+#panel#panel :is(.settings-session-actions,.debug-settings) button{flex:1;min-height:36px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700}
+#panel#panel .settings-session-actions button:last-child{color:#efbd9d}
