@@ -74,9 +74,11 @@ async function main(){
     await phone.getByRole('button',{name:'开始验证 / 关闭配置',exact:true}).tap();
     for(const i of [3,0,1,2,4]){
       await phone.locator('#practiceControls [data-practice="cast-'+i+'"]').tap();
-      await phone.waitForTimeout(i===4?1450:620);
+      if(i===4)await phone.waitForFunction(()=>window.__practiceTest("effects.some(f=>f.kind==='divineCrater')"),null,{timeout:5000});
+      else await phone.waitForTimeout(620);
     }
     assert(await check("practice.damage>0&&skillNames()[4]==='箭神一击'"));
+    assert(await check("effects.filter(f=>f.kind==='divineCrater').length===2&&effects.some(f=>f.kind==='divineCrater'&&f.shadow)"));
     const art=await phone.locator('#buffHud [data-skill] i').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).backgroundImage));
     assert.equal(new Set(art).size,4,'each archer skill has a distinct HUD icon');
     await phone.locator('#practiceControls [data-practice="config"]').tap();

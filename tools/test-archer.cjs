@@ -35,6 +35,9 @@ module.exports=({run,advance,assert})=>{
   advance(3);run('draw()');
   assert(run('attacks.length===2&&attacks.every(a=>a.dir===-1)&&attacks[1].group.shadow&&attacks[1].x-attacks[0].x===62'));
   assert(run('Math.abs(attacks[1].damage/attacks[0].damage-.4)<1e-6'));
+  assert(run("effects.some(f=>f.kind==='bowShot'&&f.shadow)"));
+  run("perfectDodge(enemies[0]);player.dashCd=0;doDodge(1);draw()");
+  assert(run("effects.some(f=>f.kind==='afterimage'&&f.shadow)&&effects.some(f=>f.kind==='bowLift'&&f.shadow)"));
   run("archer(1);useSkill(3);useSkill(0);player.dir=-1");
   advance(29);
   assert(run("heroFacing()===1&&attacks.length===2&&attacks.every(a=>a.kind==='heavy'&&a.dir===1)&&attacks[0].x-attacks[1].x===62"));
@@ -47,12 +50,42 @@ module.exports=({run,advance,assert})=>{
     advance(95);
     assert.equal(run('comboCount'),[3,4,4][i],'clone cannot recursively trigger combo');
   }
-  run('archer(1);useSkill(3);triggerFinisher(enemies[0])');
-  advance(61);run('draw()');
-  assert(run("attacks.length===1&&attacks[0].kind==='divine'&&attacks[0].shadowCast&&enemies[0].hp===5000"));
-  advance(8);run('draw()');
-  assert(run("enemies[0].hp<5000&&!comboCount&&effects.filter(f=>f.kind==='divineCrater').length===1"));
-  advance(300);assert(run("!bowShadow&&!effects.some(f=>f.kind==='divineCrater')"));
+  for(const dir of [-1,1]){
+    run(`archer(${dir});useSkill(3);triggerFinisher(enemies[0])`);
+    advance(31);
+    assert(run("effects.filter(f=>f.kind==='bowLaunch'&&f.style==='divine').length===2"));
+    advance(30);run('draw()');
+    assert(run("attacks.length===2&&attacks.every(a=>a.kind==='divine')&&enemies[0].hp===5000"),'two independent arrows before impact');
+    assert(run('!attacks[0].group.shadow&&attacks[1].group.shadow&&Math.abs(attacks[1].damage/attacks[0].damage-.4)<1e-6'));
+    assert(run('(attacks[1].x-attacks[0].x)*player.dir>50&&attacks[0].life===attacks[1].life'));
+    advance(8);run('draw()');
+    assert(run("enemies[0].hp<5000&&!comboCount&&attacks.length===2&&attacks.every(a=>a.hits.has(enemies[0]))"));
+    assert(run("effects.filter(f=>f.kind==='divineCrater').length===2&&effects.some(f=>f.kind==='divineCrater'&&f.shadow)"));
+  }
+  advance(310);assert(run("!bowShadow&&!effects.some(f=>f.kind==='divineCrater')"));
+  run("triggerFinisher(enemies[0])");advance(61);
+  assert(run("attacks.length===1&&attacks[0].kind==='divine'&&!attacks[0].group.shadow"));
+  for(const dir of [-1,1]){
+    run(`archer(${dir});player.x=player.dir===1?zoneWidth-160:120;enemies[0].x=(player.dir===1?zoneWidth-32:32)-enemies[0].w/2;
+      useSkill(3);triggerFinisher(enemies[0]);updateAttackQueue(.48)`);
+    assert(run('attacks.length===2&&attacks.every(a=>a.x+a.w/2>=20&&a.x+a.w/2<=zoneWidth-20)&&(attacks[0].x-attacks[1].x)*player.dir>50'));
+  }
+  run("archer(1);state.skillPaths={6:[0,0]};useSkill(3);triggerFinisher(enemies[0])");
+  advance(73);run("draw()");
+  assert(run("attacks.filter(a=>a.kind==='nova').length===2&&attacks.some(a=>a.kind==='nova'&&a.group.shadow)"));
+  advance(60);assert(run("!attacks.length&&!comboCount"));
+  run("archer(-1);state.jobs.bow=false;useSkill(3);triggerFinisher(enemies[0])");
+  advance(5);assert(run("attacks.length===2&&attacks[1].group.shadow"));
+  advance(55);assert(run("!attacks.length&&!comboCount&&enemies[0].hp<5000"));
+  run("archer(1);useSkill(3);state.talents.bow.barrage=state.talents.bow.skyNet=1;comboCount=29;countHit(enemies[0])");
+  advance(11);
+  assert(run("attacks.filter(a=>a.kind==='rain').length===2&&attacks.filter(a=>a.kind==='arrow').length===6&&attacks.filter(a=>a.group.shadow).length===4"));
+  advance(80);assert.equal(run('comboCount'),30,'mirrored talent attacks cannot feed themselves');
+  run("archer(1,2);useSkill(3);state.equipment.armor={trait:'chain'};gearOnHit({kind:'arrow',group:attackGroup(1)},enemies[0],10,false)");
+  assert(run("attacks.length===2&&attacks[1].group.shadow&&attacks.every(a=>a.gearProc&&a.target===enemies[1])"));
+  advance(35);assert(run("!attacks.length&&!comboCount"));
+  run("state.equipment.armor={trait:'shadow'};gearDodge(-1);draw()");
+  assert(run("attacks.length===2&&attacks[1].group.shadow&&attacks.every(a=>a.kind==='slash')"));
   run("archer(1);useSkill(3);useSkill(2);enterZone('camp')");
   assert(run('!bowShadow&&!pendingAttacks.length&&!attacks.length'));
   run('archer(1)');
@@ -64,5 +97,5 @@ module.exports=({run,advance,assert})=>{
   run('perfectDodge(enemies[0])');
   assert(run('attackInterval()')<interval);
   run("enterZone('camp');state=fresh()");
-  console.log('Checked triple timing, two-way split targeting, shadow synchronization, single impact and both archer passives');
+  console.log('Checked triple timing, two-way split targeting, shadow synchronization, twin impacts and both archer passives');
 };
