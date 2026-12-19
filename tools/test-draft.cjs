@@ -218,12 +218,12 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
     run(`finishMap(fieldMaps[${i}]);finishLine(fieldMaps[${i}].chapter);enterZone('forest',110,false,fieldMaps[${i}].id,true)`);
     assert(run("platforms().length===1&&player.x+player.w/2===zoneWidth/2&&player.y+player.h===420&&clickableAt(zoneWidth/2,350)?.kind!=='checkpoint'"),'ground centre without a stone '+i);
     assert(run("enemies.some(e=>Math.abs(e.x-zoneWidth/2)<125)"),'centre is open to enemy spawns '+i);
-    assert(run("enemies.length>=30&&enemies.length<=60&&enemies.every(e=>e.platformId===0&&e.x>=0&&e.x+e.w<=zoneWidth)"),'regular spawn bounds '+i);
+    assert(run("enemies.length>=60&&enemies.length<=90&&enemies.every(e=>e.platformId===0&&e.x>=0&&e.x+e.w<=zoneWidth)"),'regular spawn bounds '+i);
     run('for(const enemy of enemies)onCardKill(enemy)');
     assert.equal(run('state.run.queue.length'),2,'simultaneous kills keep only the two opening cards');
     const initial=run('enemies.pop();enemies.length');
-    run('for(let n=enemies.length;n<=60;n++)spawnReinforcement()');
-    assert(run(`enemies.length===60&&enemies.slice(${initial}).every(e=>e.platformId===0&&
+    run('for(let n=enemies.length;n<=90;n++)spawnReinforcement()');
+    assert(run(`enemies.length===90&&enemies.slice(${initial}).every(e=>e.platformId===0&&
       e.x>=0&&e.x+e.w<=zoneWidth&&Math.abs(e.x-player.x)>=140)`),'reinforcement positions '+i);
   }
   run("channelState().eliteReady=true;spawnElite()");
@@ -250,17 +250,33 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
       }
     }
   }
+  for(const dir of [-1,1]){
+    init();
+    run(`state.auto=false;state.run.defeated=17;player.dir=${dir};
+      player.x=player.dir*(zoneWidth*2-35);camera=targetCameraX();
+      enemies=[makeEnemy(player.dir>0?132:zoneWidth-132,'mush')];
+      enemies[0].stun=5;enemies[0].laneOffset=0;
+      ${dir<0?'mobileInput.axis=-1':'keys[state.keyBindings.right]=true'}`);
+    advance(19);
+    assert(run(`player.x*player.dir>zoneWidth*2&&Math.abs(player.x-camera-W*.42)<60&&
+      state.run.defeated===17&&enemies.length===1&&Math.abs(enemies[0].x-player.x)<155&&
+      enemies[0].homeX===enemies[0].x&&enemies[0].patrolTargetX>=enemies[0].minX&&enemies[0].patrolTargetX<=enemies[0].maxX`),'continuous movement and patrol across laps');
+    run('clearControls();draw();drawMiniMap();spawnReinforcement();setClickMoveTarget({x:player.x+player.dir*230,y:420})');
+    assert(run(`Math.abs(enemies[1].x-player.x)>=140&&Math.abs(enemies[1].x-player.x)<=zoneWidth/2&&
+      clickMoveTarget.x===player.x+player.dir*230&&shadowOffset()===-62*player.dir`),'respawns, click targets and shadows stay in the current lap');
+  }
   init();
   const count=run('enemies.length');
   run(`state.auto=true;state.autoMode='map';state.run.kills=3;
     damageEnemy(enemies[0],1e6);player.buffs.lost=20`);
-  assert(run('respawns.length===1&&respawns[0]>=2&&respawns[0]<=4'));
-  advance(115);
+  assert(run('respawns.length===1&&respawns[0]>=.8&&respawns[0]<=1.6'));
+  advance(40);
   assert.equal(run('enemies.length'),count-1);
-  advance(135);
-  assert.equal(run('enemies.length'),count,'auto map refills in 2–4 seconds');
+  advance(65);
+  assert.equal(run('enemies.length'),count,'auto map refills in 0.8–1.6 seconds');
   start();
   assert(run('!state.auto&&!inEndless()&&!respawns.length&&runSlots().length===2'),'exit resets the build');
+  assert(run("fieldX(-20,20,zoneWidth)===20&&fieldX(zoneWidth+90,20,zoneWidth)===zoneWidth"),'ordinary boundaries remain solid');
   run("player.buffs.lost=0;state.auto=true;enemies=[];updateAutoProgress(8)");
   assert(run('!state.auto&&!enemies.length'),'ordinary maps stop when cleared');
   run("state.auto=true;state.autoMode='progress';updateAutoProgress(8)");

@@ -2,9 +2,27 @@ window.DaylessBowFX=(()=>{
   const tau=2*Math.PI,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>1-(1-clamp(t))**3;
   const gold={edge:'#79401c',base:'#e78624',rim:'#ffcd64',light:'#fffada'};
   const jade={edge:'#215849',base:'#219888',rim:'#6cf4cc',light:'#edfff2'};
-  const ink={edge:'#110e22',base:'#35274f',rim:'#9673d1',light:'#dcc5ff'};
+  const black='#000000',opacity=.6,shadowColor=`rgba(0,0,0,${opacity})`;
+  const ink={edge:black,base:black,rim:black,light:black};
   const colors=(kind,shadow)=>shadow||kind==='clone'?ink:kind==='split'||kind==='shard'?jade:gold;
   const lengths={basic:53,triple:60,heavy:78,split:82,shard:35,divine:160};
+  // Apply opacity once to the assembled silhouette, including overlapping trails and sparks.
+  const layer=document.createElement('canvas');
+  const mask=layer.getContext('2d');
+  function shadowLayer(c,x,y,w,h,paint,tint=true){
+    // Leave transparent pixels around a cropped draw even when the next effect is smaller.
+    const sw=Math.ceil(w*2)+4,sh=Math.ceil(h*2)+4;
+    if(layer.width<sw)layer.width=sw;
+    if(layer.height<sh)layer.height=sh;
+    mask.clearRect(0,0,sw,sh);
+    mask.save();mask.scale(2,2);mask.translate(-x,-y);
+    paint(mask);mask.restore();
+    if(tint){
+      mask.save();mask.globalCompositeOperation='source-atop';
+      mask.fillStyle=black;mask.fillRect(0,0,sw,sh);mask.restore();
+    }
+    c.save();c.globalAlpha*=opacity;c.drawImage(layer,0,0,w*2,h*2,x,y,w,h);c.restore();
+  }
   function fill(c,color){c.fillStyle=color;c.fill();}
   function line(c,color,w){c.lineWidth=w;c.strokeStyle=color;c.stroke();}
   function glow(c,x,y,w,h,color,alpha){
@@ -21,9 +39,9 @@ window.DaylessBowFX=(()=>{
   }
   // All arrowheads share the same anchor, including the buried tip after impact.
   function shaft(c,kind,k){
-    const divine=kind==='divine',dark=k===ink;
+    const divine=kind==='divine';
     c.lineJoin='round';
-    c.beginPath();c.moveTo(-58,0);c.lineTo(-9,0);line(c,k.edge,3.1);line(c,dark?k.base:k.light,1.8);
+    c.beginPath();c.moveTo(-58,0);c.lineTo(-9,0);line(c,k.edge,3.1);line(c,k.light,1.8);
     for(const side of [-1,1]){
       c.save();c.scale(1,side);
       c.beginPath();c.moveTo(-53,0);c.lineTo(-60,divine?8:5.5);c.quadraticCurveTo(-49,6,-43,1);c.lineTo(-40,0);
@@ -42,13 +60,18 @@ window.DaylessBowFX=(()=>{
       c.restore();
     }
     c.beginPath();c.moveTo(0,0);c.lineTo(-15,-6.5);c.lineTo(-11,0);c.lineTo(-15,6.5);c.closePath();
-    fill(c,dark?k.base:k.rim);line(c,k.edge,1.1);line(c,k.rim,.45);
-    c.beginPath();c.moveTo(-.6,0);c.lineTo(-13,-5);c.lineTo(-10,0);fill(c,dark?k.rim:k.light);
-    c.beginPath();c.moveTo(-58,0);c.lineTo(-1,0);line(c,dark?k.rim:k.light,.68);
+    fill(c,k.rim);line(c,k.edge,1.1);line(c,k.rim,.45);
+    c.beginPath();c.moveTo(-.6,0);c.lineTo(-13,-5);c.lineTo(-10,0);fill(c,k.light);
+    c.beginPath();c.moveTo(-58,0);c.lineTo(-1,0);line(c,k.light,.68);
     if(divine){glow(c,-32,0,8,5,k.rim,.8);spark(c,-32,0,3,k.light);}
   }
   function arrow(c,x,y,angle,kind,shadow,time=0){
     const k=colors(kind,shadow),s=lengths[kind]/60,big=kind==='divine',strong=big||kind==='heavy'||kind==='split';
+    if(shadow&&c!==mask){
+      c.save();c.translate(x,y);c.rotate(angle);
+      shadowLayer(c,-102*s,-19*s,134*s,38*s,m=>arrow(m,0,0,0,kind,true,time),false);
+      c.restore();return;
+    }
     c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s);
     glow(c,-32,0,60,strong?15:9,k.base,.8);
     const g=c.createLinearGradient(-9,0,-96,0);g.addColorStop(0,k.rim);g.addColorStop(1,k.base+'00');
@@ -63,6 +86,7 @@ window.DaylessBowFX=(()=>{
   }
   function charge(c,x,y,dir,p,kind,shadow){
     const k=colors(kind,shadow),power=kind==='divine'?1.4:kind==='triple'?.74:1;
+    if(k===ink&&c!==mask)return shadowLayer(c,x-84,y-84,168,168,m=>charge(m,x,y,dir,p,kind,true),false);
     c.save();c.translate(x,y);c.scale(dir*power,power);c.globalAlpha*=ease(4*p);
     if(kind==='rain'||kind==='divine'){
       c.rotate(-1.19*ease(p*1.7));
@@ -84,6 +108,7 @@ window.DaylessBowFX=(()=>{
   }
   function launch(c,x,y,dir,p,kind,shadow){
     const k=colors(kind,shadow),u=.1+.9*(1-(1-p)**1.28),dx=171*u,dy=-425*u;
+    if(shadow&&c!==mask)return shadowLayer(c,x-(dir>0?56:208),y-470,264,560,m=>launch(m,x,y,dir,p,kind,true),false);
     c.save();c.translate(x,y);c.scale(dir,1);c.globalAlpha*=clamp((1-p)*5);
     glow(c,0,0,35,35,k.rim,clamp(1-4*p));
     const g=c.createLinearGradient(0,0,dx,dy);g.addColorStop(0,k.base+'00');g.addColorStop(1,k.rim);
@@ -104,6 +129,7 @@ window.DaylessBowFX=(()=>{
   }
   function impact(c,x,y,p,radius,shadow,behind){
     const k=colors('divine',shadow),s=radius/125,open=.36+.64*ease(p*9),flash=clamp(1-p*6);
+    if(shadow&&c!==mask)return shadowLayer(c,x-224,y-240,448,340,m=>impact(m,x,y,p,radius,true,behind),false);
     c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha*=clamp((1-p)*3.6);c.lineJoin='round';
     if(behind){
       c.save();c.scale(open,open);glow(c,0,2,128,41,'#2b1712',.9);
@@ -150,8 +176,8 @@ window.DaylessBowFX=(()=>{
         if(!t||t===1)continue;
         const q=i*2.4,d=(55+i%6*12)*ease(t*2),dx=Math.cos(q)*d,dy=Math.sin(q)*d*.24-t*(20+i%5*12);
         const size=12+29*t,alpha=clamp(t*8)*(1-t)*.89;
-        glow(c,dx,dy,size*1.34,size,shadow?'#5a456b':'#be8d62',alpha);
-        glow(c,dx+7*Math.cos(q+t*6),dy-7,size*.9,size*.78,shadow?'#ae94c4':'#ffdd9f',alpha*.7);
+        glow(c,dx,dy,size*1.34,size,shadow?black:'#be8d62',alpha);
+        glow(c,dx+7*Math.cos(q+t*6),dy-7,size*.9,size*.78,shadow?black:'#ffdd9f',alpha*.7);
       }
       for(let i=0;i<31;i++){
         const t=clamp(p/(.23+.038*(i%7))),q=i*2.4,d=(.18+.82*t)*(90+43*Math.sin(i*13)**2);
@@ -162,5 +188,5 @@ window.DaylessBowFX=(()=>{
     }
     c.restore();
   }
-  return {charge,launch,impact,arrow};
+  return {charge,launch,impact,arrow,shadowLayer,shadowColor};
 })();
