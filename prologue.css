@@ -68,10 +68,7 @@
   animation:prologue-pose 1s steps(4) infinite,prologue-push 5.6s both;
 }
 .dayless-story .p-road .p-land{animation:prologue-travel 5.5s linear both}
-.dayless-story .p-road .p-stone{
-  left:10%;width:24cqh;aspect-ratio:2/3;bottom:13%;background:center/contain no-repeat url(assets/cave-stone-active-v3.paper.webp);
-  animation:prologue-fade 5.5s linear both;
-}
+
 .dayless-story .p-road .p-hero{
   width:32cqh;left:50%;bottom:10%;background-position-y:50%;
   animation:prologue-pose .38s steps(4) infinite,prologue-run 5.5s linear both;
@@ -108,3 +105,5 @@
   .dayless-story .p-scene *,.dayless-story .p-scene :before,.dayless-story .p-scene :after,.dayless-story .p-progress .now:after{animation:none!important}
   .dayless-story .p-road .p-hero{background-position-y:0}
 }
+
+.dayless-story .p-road:after{background:radial-gradient(ellipse at 82% 40%,#b9edc029,transparent 40%);animation:prologue-light 5.5s ease both}

@@ -173,8 +173,9 @@ window.DaylessWeapons=(()=>{
       if(!atlases[slot].naturalWidth)return null;
     }
     const job=jobs[weapon],pose=poses[weapon][index],sprite=document.createElement('canvas');
-    sprite.width=sprite.height=cell+2*pad;
+    sprite.width=sprite.height=(cell+2*pad)*2;
     const c=sprite.getContext('2d');
+    c.scale(2,2);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     c.translate(pad,pad);
     const body=()=>drawBase(c,sheet,weapon,index,0,0,cell);
     body();
@@ -189,6 +190,7 @@ window.DaylessWeapons=(()=>{
     // The bow runs behind the arm and legs. Restore those pixels before
     // dressing them, otherwise the original trousers cover the new boots.
     if(atlases.weapon&&weapon==='bow')pose.hand.forEach(restore);
+    if(atlases.boots)window.drawDaylessBoots.erase(c,weapon,index);
     if(atlases.boots)window.drawDaylessBoots(c,weapon,index,equipment.boots,atlases.boots);
     if(atlases.armor)window.drawDaylessArmor(c,weapon,index,equipment.armor,atlases.armor);
     if(atlases.helmet)window.drawDaylessHelm(c,weapon,index,equipment.helmet,atlases.helmet);
@@ -212,7 +214,7 @@ window.DaylessWeapons=(()=>{
       drawWeapon(m,weaponAtlas,job,anchors[set][job],pose);
       const light=window.DaylessGearFX.weapon(mask,rank,enhance),g=light.getContext('2d');
       g.globalCompositeOperation='destination-out';
-      if(weapon==='bow')g.drawImage(frames[index],-x-pad,-y-pad);
+      if(weapon==='bow')g.drawImage(frames[index],-x-pad,-y-pad,cell+2*pad,cell+2*pad);
       else{
         g.translate(-x,-y);
         for(const hand of pose.hand){polygon(g,hand);g.fill();}

@@ -68,19 +68,24 @@
 }
 .hud:has(.buff-hud>span:nth-child(8))~#taskTracker{top:max(25cqh,calc(var(--edge-top) + 144px * var(--bars-scale)));height:clamp(70px,22.5cqh,126px)}
 #taskToggle{
-  writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center;
+  position:relative;writing-mode:vertical-rl;text-orientation:upright;display:grid;place-items:center;
   width:clamp(26px,7cqh,36px);padding:0;border:1px solid #fac47e;border-radius:7px;
   font-size:clamp(12px,3cqh,15px);letter-spacing:.2em;font-weight:800;line-height:1;
   color:#ffe5ac;text-shadow:0 1px 2px #210f07;cursor:pointer;touch-action:manipulation;
   background:var(--paper-grain),linear-gradient(90deg,#5e412c,#322019);background-blend-mode:soft-light;
   box-shadow:inset 1px 0 0 #ffde9244,0 2px 4px #1d10096b
 }
-#taskToggle[aria-expanded=true]{border-radius:7px 2px 2px 7px;color:var(--ui-ink);background:var(--gilt);text-shadow:none}
+.task-expand-hint{position:absolute;left:calc(100% + 3px);top:50%;display:flex;gap:4px;transform:translateY(-50%);pointer-events:none;writing-mode:horizontal-tb}
+.task-expand-hint i{display:block;width:5px;height:5px;border-top:2px solid #ffe5ac;border-right:2px solid #ffe5ac;opacity:0;transform:translateX(-2px) rotate(45deg);animation:taskExpandStep 2.4s steps(1,end) infinite}
+.task-expand-hint i:nth-child(2){animation-delay:.24s}.task-expand-hint i:nth-child(3){animation-delay:.48s}
+#taskToggle[aria-expanded=true] .task-expand-hint{display:none}
+@keyframes taskExpandStep{0%{opacity:.25;transform:translateX(-2px) rotate(45deg);filter:none}10%,20%{opacity:1;transform:translateX(1px) rotate(45deg);filter:drop-shadow(0 0 3px #ffdc8b)}30%,55%{opacity:.3;transform:translateX(1px) rotate(45deg);filter:none}65%,100%{opacity:0;transform:translateX(3px) rotate(45deg);filter:none}}
+@media(prefers-reduced-motion:reduce){.task-expand-hint i{animation:none;opacity:.6;transform:rotate(45deg)}}
 #trackedTasks:not([hidden]){
   width:clamp(calc(13em + 21px),18.6cqw,220px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
   scrollbar-width:thin;scrollbar-color:#e8b665 #271b14;
   border-radius:0 7px 7px 0;padding:2px 5px;cursor:default;
-  background:linear-gradient(90deg,#20140de6,#20150fc4 80%,#20150fa6);
+  background:linear-gradient(90deg,#20140d73,#20150f62 80%,#20150f53);
   font-size:clamp(11px,min(2.7cqh,1.34cqw),14px);font-weight:700;line-height:1.2;text-shadow:0 1px 2px #100906,0 0 4px #140b05
 }
 #trackedTasks>button{
