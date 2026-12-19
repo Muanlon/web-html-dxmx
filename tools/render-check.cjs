@@ -86,12 +86,19 @@ function render(name) {
 }
 
 function checkMageAnimation(){
-  const fx=run('window.DaylessMageFX'),image=run('art.mageFx'),c=createCanvas(320,320).getContext('2d');
-  for(const kind of ['orb','roots','tornado','meteor']){
+  const fx=run('window.DaylessMageFX'),storm=run('window.DaylessStormFX'),sky=run('window.drawAstralSky');
+  const image=run('art.mageFx'),c=createCanvas(320,320).getContext('2d');
+  const chain={originX:20,nodes:[45,135,225].map(dx=>({dx,dy:0})),beats:run('chainBeats')};
+  const spread={delay:.4,beats:run('stormBeats'),radii:run('stormRadii')};
+  for(const [kind,draw] of Object.entries({
+    orb:fx.orb,roots:fx.roots,meteor:(c,a)=>fx.meteor(c,a,image),
+    chain:(c,a)=>storm.chain(c,{...a,...chain}),spread:(c,a)=>storm.spread(c,{...a,...spread}),
+    sky:(c,a)=>sky(c,{life:a.life*4,maxLife:4},320,320,160,265,false)
+  })){
     const frames=[.4,.55].map(age=>{
       c.clearRect(0,0,320,320);
-      const attack={...run('waterTiming'),x:110,y:90,w:100,h:160,laneY:265,dir:1,life:.7,maxLife:.7+age,delay:.62,startX:180,startY:180,impactX:180,impactY:180};
-      fx[kind](c,attack,kind==='tornado'?false:image);
+      const attack={x:110,y:90,w:100,h:160,laneY:265,dir:1,life:1-age,maxLife:1,delay:.62,startX:180,startY:180,impactX:180,impactY:180};
+      draw(c,attack);
       return c.getImageData(0,0,320,320).data;
     });
     assert.notDeepEqual(frames[0],frames[1],kind+' animates even with a fixed position and full opacity');
@@ -298,6 +305,8 @@ async function main() {
   run(read('helm.js'));
   run(read('gear-effects.js'));
   run(read('mage-fx.js'));
+  run(read('storm-fx.js'));
+  run(read('astral-fx.js'));
   run(read('bow-fx.js'));
   run(read('weapons.js'));
   run(read('enhancement.js'));
@@ -331,9 +340,9 @@ async function main() {
       run(`previewSkill(${i});idleDrawAt=0;drawCreation(460);drawCreation(900);drawCreation(2700);drawCreation(2800)`);
       const preview=calls.slice(start);
       assert.equal(preview.filter(([api,w,n])=>api==='skill'&&w===job&&n===i).length,1);
-      if(job==='staff'&&(i===2||i===3)){
-        const land=i===2?'waterSlam':'meteorLand';
-        assert.equal(preview.filter(([api,n])=>api==='sfx'&&n===land).length,1,'one preview impact');
+      if(job==='staff'&&i<4){
+        const land=['fireBurst','chainBolt','thunderRing','meteorLand'][i];
+        assert.equal(preview.filter(([api,n])=>api==='sfx'&&n===land).length,[1,3,4,1][i],land+' preview impacts');
       }
     }
     assert.equal(run('JSON.stringify(state)'),openingState,'previews must not change the save');
@@ -399,7 +408,8 @@ async function main() {
     // Exercise airborne projectiles as well as the impact frames.
     advance(6);run('draw()');
     if(weapon==='bow'&&rank===3)run('player.attackCd=0;doAttack()');
-    advance((weapon==='bow'&&rank>=0?[45,frames,57,30,76][rank]:preview===rank?frames:rank===3?35:12)-6);
+    const impact={bow:[45,frames,57,30,76],staff:[12,56,30,frames,100]}[weapon]?.[rank];
+    advance((impact??(preview===rank?frames:rank===3?35:12))-6);
     if(preview===rank)render(weapon);else run('draw()');
     const events=calls.slice(start);
     assert.ok(events.some(([api,w,n])=>w===weapon&&(rank===-1?api==='attack':api==='skill'&&rank===n)),label+' cast');
@@ -509,7 +519,7 @@ async function main() {
     assert.equal(run("attacks.filter(a=>a.kind==='orbBig').length"),Math.min(3,level),'one, two, then three bolts');
     advance(10);
     assert(run("enemies[0].hp<5000&&!attacks.some(a=>a.kind==='orbBig')"),'all bolts stop on first contact');
-    assert.equal(run("attacks.filter(a=>a.kind==='sporeSeal').length"),Number(level===4),'only rank four leaves a single seal per target');
+    assert.equal(run("attacks.filter(a=>a.kind==='fireSeal').length"),Number(level===4),'only rank four leaves a single seal per target');
     const hp=run('enemies[0].hp');
     advance(10);
     assert.equal(run('enemies[0].hp'),hp,'no premature blast');
@@ -517,47 +527,65 @@ async function main() {
     assert.equal(run('enemies[0].hp')<hp,level===4,'delayed burst deals actual damage');
     assert.equal(run('enemies[1].hp'),5000,'no bolt pierces the first enemy');
   }
-  run("setupShot('staff',150,[1]);useSkill(1)");
-  advance(8);
-  assert.equal(run('enemies[0].hp'),5000,'mist travels from the caster before hitting');
-  advance(10);
-  assert(run("enemies[0].hp<5000&&!enemies[0].stun&&!enemies[0].slow&&!attacks.some(a=>a.kind==='iceSpike')"),'base mist has no spikes or innate control');
+  const chainStart=calls.length;
+  run(`setupShot('staff',45,[1]);
+    enemies=[45,135,225].map(d=>({...enemies[0],w:20,x:player.x+player.w/2+d-10,vx:0,patrolPause:5}));
+    useSkill(1)`);
+  assert(run("attacks[0].w===270&&attacks[0].nodes.map(n=>n.dx).join()==='45,135,225'"));
+  run('enemies[0].x+=45'); // Move across the shared boundary after the caster locks the nodes.
+  advance(32);
+  assert(run('enemies.every(e=>e.hp===5000)'),'arcs telegraph the strikes without damage');
+  advance(1);
+  const firstHp=run('enemies[0].hp');
+  assert(firstHp<5000&&run('enemies.slice(1).every(e=>e.hp===5000)'),'first sector only');
+  for(const [index,frames] of [17,18].entries()){
+    advance(frames);
+    assert.equal(run('enemies.filter(e=>e.hp<5000).length'),index+2,'one new target per strike');
+    assert.equal(run('enemies[0].hp'),firstHp,'adjacent strikes cannot hit one enemy twice');
+  }
+  assert.equal(calls.slice(chainStart).filter(([,name])=>name==='chainBolt').length,3);
+  assert(run("enemies.every(e=>!e.stun&&!e.slow)&&!attacks.some(a=>a.kind==='returnBolt')"),'base chain has no innate control or return strike');
   run("setupShot('staff',150,[1]);Object.assign(runSkill(1),{level:2,branches:[1]});useSkill(1)");
-  advance(18);
-  assert(run("enemies[0].slow>0&&!enemies[0].stun&&!attacks.some(a=>a.kind==='iceSpike')"),'slow is a separate upgrade');
+  advance(52);
+  assert(run("enemies[0].slow>0&&!enemies[0].stun&&!attacks.some(a=>a.kind==='returnBolt')"),'slow is a separate upgrade');
   run("setupShot('staff',150,[1]);Object.assign(runSkill(1),{level:3,branches:[0,0]});useSkill(1)");
-  advance(18);
-  assert(run("enemies[0].frozen>0&&attacks.some(a=>a.kind==='iceSpike'&&a.spikeTarget===enemies[0])"),'freeze and spike upgrades');
-  const frostHp=run('enemies[0].hp');
+  advance(52);
+  assert(run("enemies[0].paralyzed>0&&attacks.some(a=>a.kind==='returnBolt'&&a.spikeTarget===enemies[0])"),'paralysis and return strike upgrades');
+  const shockHp=run('enemies[0].hp');
   advance(16);
-  assert(run('enemies[0].hp')<frostHp,'spike has a second hit');
+  assert(run('enemies[0].hp')<shockHp,'return bolt has a second hit');
   advance(48);
-  assert(run("!attacks.some(a=>a.kind==='rootBurst'||a.kind==='iceSpike')"),'mist and spikes clear');
-  run("setupShot('staff',194,[1]);enemies[0].patrolPause=5;enemies[0].vx=0;useSkill(1)");
-  assert(run("attacks[0].w-attacks[0].tipX===120"),'mist extends 120 units from the staff');
-  advance(43);
-  assert.equal(run('enemies[0].hp'),5000,'base mist cannot reach the old outer third');
-  run("setupShot('staff',194,[1]);Object.assign(runSkill(1),{level:2,branches:[1]});performAttack()");
-  assert(run("attacks[0].mist&&attacks[0].w-attacks[0].tipX===168"),'range branch applies to the plume');
-  advance(20);
-  assert(run('enemies[0].hp<5000'),'upgraded mist reaches the distant target');
-  run("setupShot('staff',188,[1]);performAttack()");
-  assert(run("!player.skillCd[1]&&state.mp===state.maxMp&&pendingAttacks.length===1"),'manual attack holds out-of-range mist');
-  run("setupShot('staff',188,[1]);state.auto=true;enemies[0].patrolPause=5;enemies[0].vx=0");
-  advance(29);
-  assert(run("player.x>1080&&player.skillCd[1]>0&&enemies[0].hp<5000"),'auto approaches before spraying');
-  run("state.auto=false;setupShot('staff',346,[2]);enemies[0].vx=0;enemies[0].patrolPause=5;useSkill(2)");
-  const waterStart=calls.length;
-  advance(140);
+  assert(run("!attacks.some(a=>a.kind==='rootBurst'||a.kind==='returnBolt')"),'chain and return bolts clear');
+  run("setupShot('staff',325,[1]);enemies[0].patrolPause=5;enemies[0].vx=0;useSkill(1)");
+  advance(72);
+  assert.equal(run('enemies[0].hp'),5000,'base chain cannot reach a distant target');
+  run("setupShot('staff',325,[1]);Object.assign(runSkill(1),{level:2,branches:[1]});performAttack()");
+  assert(run("attacks[0].nodes&&attacks[0].w===378"),'range branch extends the chain');
+  advance(72);
+  assert(run('enemies[0].hp<5000'),'upgraded chain reaches the distant target');
+  run("setupShot('staff',325,[1]);performAttack()");
+  assert(run("!player.skillCd[1]&&state.mp===state.maxMp&&pendingAttacks.length===1"),'manual attack holds out-of-range chain');
+  run("setupShot('staff',325,[1]);state.auto=true;enemies[0].patrolPause=5;enemies[0].vx=0");
+  advance(100);
+  assert(run("player.x>1080&&player.skillCd[1]>0&&enemies[0].hp<5000"),'auto approaches before casting');
+  run("state.auto=false;setupShot('staff',150,[2]);enemies[0].vx=0;enemies[0].patrolPause=5;useSkill(2)");
+  const stormStart=calls.length;
+  assert(run('attacks[0].x+160===enemies[0].x+enemies[0].w/2'),'spread targets nearby enemies');
+  run('enemies.push({...enemies[0],x:attacks[0].x+300,w:12})');
+  advance(23);
+  assert.equal(run('enemies[0].hp'),5000,'no damage before the first bolt');
+  advance(33);
   const beforeSlam=run('enemies[0].hp');
   assert(run("!attacks[0].slammed&&enemies[0].hp<5000"));
-  assert(!calls.slice(waterStart).some(([,name])=>name==='waterSlam'));
+  assert.equal(run('enemies[1].hp'),5000,'the inner pulses do not hit the outer rim');
+  assert.equal(calls.slice(stormStart).filter(([,name])=>name==='thunderRing').length,3);
   advance(1);
-  assert(run("attacks[0].slammed&&enemies[0].hitWeight>=1.4&&Math.abs(enemies[0].vx)>100")&&run('enemies[0].hp')<beforeSlam,'slam damage and heavy recoil at contact');
+  assert(run('enemies[1].hp<5000'),'the final pulse reaches the outer rim');
+  assert(run("attacks[0].slammed&&enemies[0].hitWeight>=1.4&&Math.abs(enemies[0].vx)>100")&&run('enemies[0].hp')<beforeSlam,'final pulse damage and heavy recoil at contact');
   const afterSlam=run('enemies[0].hp');
-  advance(40);
-  assert.equal(run('enemies[0].hp'),afterSlam,'no extra damage while the spray fades');
-  assert.equal(calls.slice(waterStart).filter(([,name])=>name==='waterSlam').length,1,'one landing sound');
+  advance(48);
+  assert.equal(run('enemies[0].hp'),afterSlam,'no extra damage while the rings fade');
+  assert.equal(calls.slice(stormStart).filter(([,name])=>name==='thunderRing').length,4,'one sound per pulse');
   run("setupShot('sword',22);enemies[0].attackCd=0");
   advance(2);
   run('damageEnemy(enemies[0],1,0,false,.7)');

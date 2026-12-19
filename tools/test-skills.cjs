@@ -1,4 +1,4 @@
-module.exports=({run,advance,assert})=>{
+module.exports=({run,advance,assert,calls})=>{
   const action=(type,value='')=>run(`treeAction('${type}','${value}')`);
   const learn=(tier,option)=>{action('branch',tier+','+option);action('go');};
   run("state=fresh();running=true;setupShot('sword',80);showSkill(0);refreshLoadout()");
@@ -44,8 +44,8 @@ module.exports=({run,advance,assert})=>{
   assert(run('skillPoints()===35&&!skillPath(6).length&&runSlots().map(s=>s.id).join()==="0,1"&&runSlots().every(s=>s.level===1)'));
   run("state=fresh();state.weapon='staff';state.skillPair=[0,1];state.skillPaths={1:[0,2,2]};setupShot('staff',145);refreshLoadout()");
   assert.equal(run("new Set(skillTree().slice(0,3).flatMap(s=>s.levels.flat().map(b=>b.icon))).size"),36,'base, branches and evolutions use distinct mage icons');
-  run("Object.assign(enemies[0],{mark:'凝霜',markUntil:99});useSkill(1);resolveAttackHit(attacks[0],enemies[0]);draw()");
-  assert(run("enemies[0].mark==='霜缚'&&enemies[0].stun>=3.2&&effects.filter(f=>f.kind==='impactReturn').length===1"),'incoming frost adds stun before binding, with one return effect');
+  run("Object.assign(enemies[0],{mark:'灼印',markUntil:99});useSkill(1);resolveAttackHit(attacks[0],enemies[0]);draw()");
+  assert(run("enemies[0].mark==='雷缚'&&enemies[0].stun>=3.2&&effects.filter(f=>f.kind==='impactReturn').length===1"),'burning mark adds stun before binding, with one return effect');
   run("finishMap(fieldMaps[0]);finishLine(0);enterZone('forest',110,false,fieldMaps[0].id,true)");
   assert(run("inEndless()"));
   for(let id=0;id<3;id++){
@@ -103,22 +103,30 @@ module.exports=({run,advance,assert})=>{
     assert(new Set(descriptions).size>=33,weapon+' branches must differ between skills');
   }
   for(const dir of [-1,1]){
-    run(`setupShot('staff',80,[2]);player.dir=${dir};enemies=[];player.attackCd=99;useSkill(2);globalThis.water=attacks.find(a=>a.waterTornado);globalThis.waterStart=water.x`);
-    assert(run('water&&water.ticks===4&&water.maxLife===3'));
-    advance(30);
-    assert(run(`Math.abs((water.x-waterStart)*${dir}-240)<.01&&water.vx*${dir}>0`),'crest travels 240 units in half a second');
-    advance(40);const stop=run('water.x');
-    assert(run('water.vx===0&&water.life>1'),'water tornado stops and lingers');
-    assert(run(`Math.abs((water.x-waterStart)*${dir}-345.6)<.01`),'longer crest reaches the same range in both directions');
-    advance(30);assert.equal(run('water.x'),stop,'water tornado stays at its stopping point');
-    advance(90);assert(!run('attacks.includes(water)'),'water tornado expires');
+    run(`setupShot('staff',80,[2]);player.dir=${dir};enemies=[];player.attackCd=99;useSkill(2);globalThis.storm=attacks.find(a=>a.kind==='nova')`);
+    assert(run("storm.w===320&&storm.maxLife===1.68&&storm.beats.join()==='0.4,0.55,0.71,0.94'"));
+    assert(run(`storm.x+storm.w/2===player.x+player.w/2+${dir}*240`),'untargeted lightning lands ahead in either direction');
+    advance(60);assert(run('storm.slammed&&storm.beat===3'),'last ring has landed');
+    advance(42);assert(!run('attacks.includes(storm)'),'expanding lightning expires');
   }
+  for(const duration of [4,5]){
+    const start=calls.length;
+    run(`setupShot('staff',80,[]);state.jobUpgrades.staff=${duration===5};castStarfallUltimate(5)`);
+    advance(duration*24-2);
+    assert.equal(run('enemies[0].hp'),5000,'no damage during the constellation windup');
+    advance(3);
+    assert(run('enemies[0].hp<5000'),'first impact coincides with the opening of the orrery');
+    advance(duration*36);
+    assert.equal(calls.slice(start).filter(([,name])=>name==='starPulse').length,duration*2,'star pulses match cast duration');
+    assert(run('!starfallUltimate'),'sky clears at the end of the cast');
+  }
+  run('state.jobUpgrades.staff=false');
   run("setupShot('staff',80,[3]);enemies=[];useSkill(3);globalThis.meteor=attacks.find(a=>a.kind==='meteor')");
   advance(15);assert(!run("effects.some(f=>f.kind==='meteorCrater')"),'no crater before impact');
   advance(30);assert(run("effects.filter(f=>f.kind==='meteorCrater').length===1"),'impact creates one crater');
   advance(30);assert(run("!attacks.includes(meteor)&&effects.some(f=>f.kind==='meteorCrater')"),'crater outlives the explosion');
   advance(180);assert(!run("effects.some(f=>f.kind==='meteorCrater')"),'crater fades without changing terrain');
-  console.log('Checked travelling and lingering water tornadoes in both directions and timed meteor craters');
+  console.log('Checked expanding thunder in both directions, timed star pulses and meteor craters');
   console.log('Checked all 108 active branches, actual control, echoes, healing, mana and shields');
   console.log('Checked skill points, branch locks, evolution, both slots, temporary card branches and all three classes');
 };

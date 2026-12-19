@@ -26,12 +26,12 @@ module.exports=({run,advance,assert})=>{
     else assert.ok(run('enemies[0].hp<5000&&comboCount===1'),weapon+' perfect counter');
   }
   for(const [weapon,range,first,second,mark] of [
-    ['sword',64,0,1,'剑痕'],['bow',110,0,2,'风印'],['staff',170,0,3,'凝霜'],['staff',112,3,2,'灼热']
+    ['sword',64,0,1,'剑痕'],['bow',110,0,2,'风印'],['staff',170,0,3,'灼印'],['staff',112,3,2,'灼热']
   ]){
     run(`setupShot('${weapon}',${range},[${first},${second}]);pressAction('attack')`);
     advance(weapon==='bow'?40:first===3?42:31);run('draw()');
     assert.equal(run('enemies[0].mark'),mark);
-    run("pressAction('attack')");advance(weapon==='bow'?52:second===3?42:16);
+    run("pressAction('attack')");advance(weapon==='bow'?52:second===3?42:weapon==='staff'?27:16);
     assert.ok(run("!enemies[0].mark&&effects.some(f=>f.kind==='battleCue')"),weapon+' consumes a mark');
   }
   // The alternative mark follow-ups now occupy a separate two-slot build.
