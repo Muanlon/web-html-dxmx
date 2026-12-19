@@ -6308,9 +6308,9 @@
     if(mapEditor.enabled)setMapEditor(false);
     clearControls();collectPendingDrops();save(false);
     practice={saved:structuredClone(state),buffs:{...player.buffs},x:player.x,lane:player.laneOffset,dir:player.dir,bossMap:{...maps.boss},
-      life:true,mana:true,cooldown:false,immortal:true,moving:false,ultimate:!!state.jobUpgrades[state.weapon],enemy:'mush',chapter:0,count:1,enemyLevel:1,enemyHp:100000,enemyAttack:10,poise:150,distance:220,damage:0,travel:true};
+      life:true,mana:true,cooldown:true,immortal:true,moving:false,ultimate:false,enemy:'mush',chapter:0,count:1,enemyLevel:1,enemyHp:100000,enemyAttack:10,poise:150,distance:220,damage:0,travel:true};
     state=structuredClone(state);state.auto=false;state.tutorial=null;state.trackedTasks={};state.tasksCollapsed=true;player.buffs=Object.fromEntries(Object.keys(player.buffs).map(id=>[id,0]));
-    state.channels=fresh().channels;state.level=Math.max(35,state.level);state.jobs[state.weapon]=true;state.talentPoints=MAX_TALENT_POINTS-talentSpent();
+    state.channels=fresh().channels;state.level=Math.max(35,state.level);state.jobs[state.weapon]=true;state.jobUpgrades[state.weapon]=practice.ultimate;state.talentPoints=MAX_TALENT_POINTS-talentSpent();
     enterZone('boss',220,false);practice.travel=false;state.run.slots=explorationSkills();
     Object.assign(maps.boss,{name:'练功房',minLevel:1,maxLevel:MAX_LEVEL});explorationSites=[];enemies=[];combatBanner=null;gearOffers.length=0;$('#quickEquip').classList.add('hidden');offer.hidden=true;
     $('.game-wrap').classList.add('practice-mode');$('#practiceControls').hidden=false;
