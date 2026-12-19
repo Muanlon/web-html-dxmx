@@ -744,7 +744,10 @@
         [node(0,'裁决','终极技能伤害提高 25%'),node(16,'震荡','首次命中追加 1 秒眩晕'),node(39,'共鸣','触发间隔缩短至 80 连击')],
         [node(3,'追击','首次命中时追加一次范围冲击'),node(47,'碎甲','削减硬直翻倍'),node(42,'庇护','获得 3 秒护盾，吸收 15% 生命值的伤害')],
         [node(43,'涤荡','清除减速、虚弱、破甲与迷失'),node(41,'破灭','对精英和首领伤害提高 35%'),node(23,'回响','触发后连击保护时间延长至 8 秒')],
-        [node(6,'天星','终极技能必定暴击'),node(10,'地鸣','触发时重置主动技能并恢复全部魔力')]
+        w==='bow'?[
+          node(6,'天星 · 雷电','终极必暴击。转职后巨箭麻痹中心 2 秒，向外围放电造成 40% 伤害。'),
+          node(10,'地鸣 · 冰霜','重置主动技能并回满魔力。转职后巨箭冻结中心 2 秒，外围移速降低 55%、攻速降低 40%，持续 3 秒。')
+        ]:[node(6,'天星','终极技能必定暴击'),node(10,'地鸣','触发时重置主动技能并恢复全部魔力')]
       ],6)
     ];
   }
@@ -2558,7 +2561,11 @@
     if(trained(6,4,2))comboTimer=8;
     if(evolved(6,1)){player.skillCd.fill(0);state.mp=state.maxMp;}
     if(hasJob()){
-      if(state.weapon==='bow')group.aim=cx;
+      if(state.weapon==='bow'){
+        group.aim=cx;
+        group.element=['lightning','frost'][skillPath(6)[4]];
+        if(group.element){group.aimLane=e.floorY;group.maxTargets=Infinity;}
+      }
       audio.skill(state.weapon,4,jobSkillUpgraded());
       castSkill(4,group);
     }else if(state.weapon==='bow'){
@@ -2640,6 +2647,25 @@
     return (a.vx||a.x<cx+12&&a.x+a.w>cx-12)&&a.y<cy+12&&a.y+a.h>cy-12;
   }
   const hitWeights={arrow:.54,orb:.68,rain:.62,starfallPulse:.74,slash:.9,wave:.78,spin:.87,cleave:1.12,dash:1.18,orbBig:.86,sporeSeal:1.24,rootBurst:.72,iceSpike:1.16,nova:.79,meteor:1.45,jobBlade:1.32,triple:.56,heavy:1.15,split:.98,shard:.58,divine:1.5};
+  // Normalize lane depth separately so the center matches the projected impact ellipse.
+  const divineDistance=(a,e)=>Math.hypot((e.x+e.w/2-a.x-a.w/2)/(a.w/2),(e.floorY-a.laneY)/RAIN_REACH);
+  function divineWave(a){
+    const shadow=a.group.shadow;
+    const shock=a.element==='lightning'&&{...a,kind:'shock',element:null,damage:a.damage*.4,hits:new Set(),
+      group:{...a.group,targets:new Set(),triggered:true}};
+    for(const e of enemies){
+      if(e.dead)continue;
+      const distance=divineDistance(a,e);
+      if(distance<=.4||distance>1.5)continue;
+      if(!shock){
+        if(!e.chill||!shadow)e.chillShadow=shadow;
+        e.chill=3;e.slow=Math.max(e.slow,3);
+      }else{
+        resolveAttackHit(shock,e);
+        effects.push({kind:'divineArc',x:a.x+a.w/2,y:a.laneY-28,enemy:e,shadow,life:.24,maxLife:.24});
+      }
+    }
+  }
   function resolveAttackHit(a,e){
     const firstTarget=!a.group.targets.has(e);
     a.hits.add(e);a.group.targets.add(e);
@@ -2748,7 +2774,12 @@
     }
     if(state.weapon==='staff'&&stun>0&&talentRank('frostArmor'))player.buffs.talentGuard=Math.max(player.buffs.talentGuard,1+.4*talentRank('frostArmor'));
     if(state.weapon==='bow'&&critical&&!a.group.shadow)shortenSkills(.08*talentRank('mobileHunter')+.4*talentRank('endless'));
-    if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist);
+    if(a.element&&divineDistance(a,e)<=.4&&!e.dead){
+      const control=a.element==='frost'?'frozen':'paralyzed';
+      if(!e[control]||!a.group.shadow)e.controlShadow=a.group.shadow;
+      e[control]=2;e.vx=0;e.attackTime=0;e.attackHitPending=false;e.animState='hit';
+    }
+    if(!e.poiseBroken)e.stun=Math.max(e.stun,stun*resist,e.frozen||0,e.paralyzed||0);
     if(a.kind==='rootBurst'&&!a.gearProc&&!e.poiseBroken&&stun>0){
       e.frozen=Math.max(e.frozen||0,stun*resist);
     }
@@ -2959,6 +2990,7 @@
     },delay+releaseDelay*1000);
   }
   const bowFX=window.DaylessBowFX;
+  const divineColor=element=>element==='lightning'?'#ac99ff':element==='frost'?'#82eaff':'#ffdf8c';
   const bowKinds=['triple','split','rain','clone','divine'],bowRelease=[.48,.32,.32,.13,.48];
   // Keep both bows facing the cast while the player can still move in either direction.
   const heroFacing=()=>state.weapon==='bow'&&player.attackTime>.055&&player.dash<=0?player.shotDir||player.dir:player.dir;
@@ -2975,7 +3007,7 @@
     return {...source,...attackGroup(source.maxTargets),branch:mods,passive:true,shadow:true,shadowPower:power,bonus:(source.bonus||1)*power};
   }
   function castBow(i,group,damage,counterX){
-    const dir=player.dir,origin=player.x+player.w/2,kind=bowKinds[i];
+    const dir=player.dir,origin=player.x+player.w/2,kind=bowKinds[i],element=group.element;
     const charge=bowRelease[i];
     player.shotDir=dir;player.attackTime=charge+.19;player.releaseAt=.19;
     player.attackCd=Math.max(player.attackCd,charge+.065);
@@ -2991,10 +3023,10 @@
     }
     const ahead=(group.aim-origin)*dir;
     const aim=counterX??(i===4&&ahead>=0&&ahead<420?group.aim:origin+dir*195);
-    const laneY=actorFloorY(platforms()[0],player.laneOffset);
+    const laneY=group.aimLane!=null&&aim===group.aim?group.aimLane:actorFloorY(platforms()[0],player.laneOffset);
     for(const source of bowCasts(group)){
       const shadow=source.shadow,xAtRelease=()=>player.x+player.w/2+(shadow?shadowOffset(dir):0);
-      effects.push({kind:'bowDraw',style:kind,x:origin,y:player.y,dir,life:charge,maxLife:charge,shadow});
+      effects.push({kind:'bowDraw',style:kind,element,x:origin,y:player.y,dir,life:charge,maxLife:charge,shadow});
       if(i<2){
         const shoot=(type,mult,delay,offset)=>scheduleAttack(()=>{
           const cx=xAtRelease(),heavy=type==='heavy',split=type==='split',speed=heavy?920:split?820:745;
@@ -3011,7 +3043,7 @@
       }
       scheduleAttack(()=>{
         const x=xAtRelease()+dir*35,y=player.y+player.h-44-leapHeight();
-        effects.push({kind:'bowLaunch',style:kind,x,y,dir,life:.4,maxLife:.4,shadow});
+        effects.push({kind:'bowLaunch',style:kind,element,x,y,dir,life:.4,maxLife:.4,shadow});
         if(i===2){
           scheduleAttack(()=>addAttack({x:aim-155,y:laneY-270,laneY,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,
             dir,color:'#f1d36c',kind:'rain',vx:0,group:source,...combatMods('rain')}),320);
@@ -3020,8 +3052,8 @@
           // Both hits cover the aimed target. Mirror the offset inward near the map edge.
           const offset=dir*70,tip=center+offset;
           const cx=shadow?(!inEndless()&&(tip<20||tip>zoneWidth-20)?center-offset:tip):center;
-          addAttack({kind:'divine',x:cx-r,y:laneY-245,w:r*2,h:255,laneY,dir,delay:.62,life:.7,maxLife:.7,
-            group:source,damage:damage*(enhanced?10.5:7.5),stun:enhanced?1.6:1.1,color:'#ffdf8c'});
+          addAttack({kind:'divine',element,x:cx-r,y:laneY-245,w:r*2,h:255,laneY,dir,delay:.62,life:.7,maxLife:.7,
+            group:source,damage:damage*(enhanced?10.5:7.5),stun:element?0:enhanced?1.6:1.1,color:divineColor(element)});
         }
       },charge*1000);
     }
@@ -3486,7 +3518,15 @@
     player.inv=Math.max(0,player.inv-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.attackCd=Math.max(0,player.attackCd-dt);player.attackTime=Math.max(0,player.attackTime-dt);player.autoPendingTime=Math.max(0,player.autoPendingTime-dt);player.autoTurnCd=Math.max(0,player.autoTurnCd-dt);player.emoteTime=Math.max(0,player.emoteTime-dt);if(!player.emoteTime)player.emote=null;player.skillCd=player.skillCd.map(v=>Math.max(0,v-dt*(1+(comboCount>=20?.15:0)+(player.buffs.staffGrace>0?.30:0))));Object.keys(player.buffs).forEach(k=>player.buffs[k]=Math.max(0,player.buffs[k]-dt));
     const eliteActive=enemies.some(e=>e.type==='elite'&&!e.expedition&&!e.dead);
     enemies.forEach(e=>{
-      if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt);e.slow=Math.max(0,e.slow-dt);e.attackCd-=dt;e.debuffCd-=dt;e.attackTime=Math.max(0,e.attackTime-dt);
+      if(e.dead){e.deathTime=Math.max(0,(e.deathTime||0)-dt);e.hit=Math.max(0,e.hit-dt);e.animState='hit';e.animStateTime+=dt;return;}const animation=monsterAnimations[e.monsterId]||defaultMonsterAnimation,knockedBack=e.hit>0,support=platforms()[e.platformId];if(support)e.floorY=actorFloorY(support,e.laneOffset||0);e.enraged=eliteActive&&(e.type==='mush'||e.type==='moth');e.animTime+=dt;e.hit=Math.max(0,e.hit-dt);
+      const attackDt=e.chill>0?dt*.6:dt;
+      e.attackCd-=attackDt;e.debuffCd-=attackDt;e.attackTime=Math.max(0,e.attackTime-attackDt);
+      e.slow=Math.max(0,e.slow-dt);
+      if(e.chill>0)e.chill=Math.max(0,e.chill-dt);
+      if(e.frozen>0)e.frozen=Math.max(0,e.frozen-dt);
+      if(e.paralyzed>0)e.paralyzed=Math.max(0,e.paralyzed-dt);
+      if(!e.poiseBroken)e.stun=Math.max(0,e.stun-dt,e.frozen||0,e.paralyzed||0);
+      if(e.paralyzed>0||e.frozen>0&&state.weapon==='bow')e.vx=0;
       if(inEndless()){
         const shift=lapShift(e.x+e.w/2,player.x+player.w/2);
         if(shift){
@@ -3503,7 +3543,6 @@
       if(!knockedBack&&e.attackTime<=0)e.dir=(engaged?Math.sign(d):patrolDir)||e.dir;
       const flying=e.type==='moth',reach=flying?65:Math.min(94,enemyTellRange(e)-8);
       e.laneMoving=!!laneDir&&support?.kind==='ground'&&e.attackTime<=0&&!knockedBack;
-      if(e.frozen>0)e.frozen=Math.max(0,Math.min(e.stun,e.frozen-dt));
       if(e.stun>0){e.attackTime=0;e.attackHitPending=false;e.vx*=Math.pow(.05,dt);}
       else if(e.attackTime<=0&&(!knockedBack||(e.maxPoise&&e.hitDuration-e.hit>=.16))){
         if(e.expedition?.kind==='treasure'&&Math.abs(d)<190){
@@ -3581,7 +3620,8 @@
       if(eruption&&active){
         if(a.kind==='divine'){
           const x=a.x+a.w/2;
-          effects.push({kind:'divineCrater',x,y:a.laneY,radius:a.w/2,shadow:a.group.shadow,life:1.6,maxLife:1.6});
+          if(a.element)scheduleAttack(()=>divineWave(a),120);
+          effects.push({kind:'divineCrater',element:a.element,x,y:a.laneY,radius:a.w/2,shadow:a.group.shadow,life:1.6,maxLife:1.6});
           if(!a.group.shadow){soundAt('divineLand',x,'bow');shake=Math.max(shake,9);}
         }else if(a.kind==='meteor'){
           effects.push({kind:'meteorCrater',x:a.impactX,y:a.impactY+12,radius:a.w*.44,life:2.8,maxLife:2.8});
@@ -3609,6 +3649,7 @@
       const bolt=a.bowArrow||a.kind==='orb'||a.kind==='orbBig',mist=a.mist&&window.DaylessMageFX.mistSpan(a);
       const candidates=enemies.filter(e=>{
         if(e.dead||a.hits.has(e)||Math.abs(e.floorY-a.laneY)>laneReach||a.spikeTarget&&e!==a.spikeTarget)return false;
+        if(a.element)return divineDistance(a,e)<=1;
         if(a.kind==='rain'||a.kind==='divine')return a.x<e.x+e.w&&a.x+a.w>e.x;
         if(bolt){
           // Test the swept flight path in this lane, including short enemies under the upper arc.
@@ -3630,7 +3671,7 @@
       }
     });attacks=attacks.filter(a=>a.life>0||a.kind==='rain'&&a.life>-ARROW_HOLD);
     if(starfallUltimate){if(starfallUltimate.zone!==state.zone||((starfallUltimate.life-=dt)<=0))starfallUltimate=null;}
-    effects.forEach(f=>f.life-=dt);effects=effects.filter(f=>f.life>0);if(effects.length>80)effects.splice(0,effects.length-80);shake=Math.max(0,shake*Math.exp(-dt*13)-dt*5);
+    effects.forEach(f=>f.life-=f.source?.chill>0?dt*.6:dt);effects=effects.filter(f=>f.life>0);if(effects.length>80)effects.splice(0,effects.length-80);shake=Math.max(0,shake*Math.exp(-dt*13)-dt*5);
     particles.forEach(p=>{p.life-=dt;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});particles=particles.filter(p=>p.life>0);
     damageNumbers.forEach(d=>{
       d.pulse=Math.max(0,d.pulse-dt*5);
@@ -3756,15 +3797,27 @@
     for(const a of attacks)if(backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     for(const f of effects){
       if(!isWorldVisible(f.x,f.y,0,0,320))continue;
-      if(f.kind==='divineCrater'){bowFX.impact(ctx,f.x,f.y,1-f.life/f.maxLife,f.radius,f.shadow,true);frontEffects.push(f);}
-      else if(f.kind==='bowDraw'||f.kind==='bowLaunch'||f.kind.startsWith('impact')||f.kind==='battleCue'||f.kind==='playerHit'||f.kind==='potionUse'||f.kind==='enemyDive'||f.kind==='enemySpore')frontEffects.push(f);
+      if(f.kind==='divineCrater'){bowFX.impact(ctx,f.x,f.y,1-f.life/f.maxLife,f.radius,f.shadow,true,f.element);frontEffects.push(f);}
+      else if(f.kind==='divineArc'||f.kind==='bowDraw'||f.kind==='bowLaunch'||f.kind.startsWith('impact')||f.kind==='battleCue'||f.kind==='playerHit'||f.kind==='potionUse'||f.kind==='enemyDive'||f.kind==='enemySpore')frontEffects.push(f);
       else drawEffect(f);
     }
     for(const card of state.run?.queue||[])if(card.age<.82)drawCardDrop(card);
     drops.forEach(d=>{if(isWorldVisible(d.x,d.y,0,0,d.gear?118:32))drawDrop(d);});
     const visibleEnemies=enemies.filter(e=>isWorldVisible(e.x,e.y,e.w,e.h,96));
     drawActors(visibleEnemies,front);
-    for(const e of visibleEnemies)if(e.frozen>0&&!e.dead)window.DaylessMageFX.frozen(ctx,e);
+    for(const e of visibleEnemies){
+      if(e.dead)continue;
+      if(e.frozen>0)drawBowLayer(e.controlShadow,e.x-60,e.y-50,e.w+120,e.h+96,c=>window.DaylessMageFX.frozen(c,e));
+      if(e.paralyzed>0)bowFX.arc(ctx,e.x,e.y+e.h*.24,e.x+e.w,e.y+e.h*.76,2-e.paralyzed,e.controlShadow);
+      if(e.chill>0&&!e.frozen){
+        const x=e.x+e.w/2,y=e.y+e.h;
+        drawBowLayer(e.chillShadow,x-50,y-34,100,48,c=>{
+          c.save();
+          fxRing(x,y-2,22,5,'#85e9ff',.65,1.5,0,e.animTime*2,e.animTime*2+Math.PI*1.65,c);
+          fxSpark(x+16,y-9+3*Math.cos(e.animTime*6),6,'#e7ffff',.9,c);c.restore();
+        });
+      }
+    }
     for(const a of attacks)if(!backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     frontEffects.forEach(drawEffect);
     visibleEnemies.forEach(drawEnemyStatus);
@@ -4003,6 +4056,20 @@
     }
     ctx.restore();
   }
+  function rainDebris(c,age,seed,full){
+    const t=age/.32;
+    if(full)for(const side of [-1,1]){
+      const x=side*(3+18*t*(2-t)),y=-2-t*13;
+      bowFX.glow(c,x,y,8+12*t,5+10*t,'#dfad7e',1-t*t);
+      bowFX.glow(c,x*.66,y*.52,8+9*t,4+5*t,'#ffe0a7',.84*(1-t));
+    }
+    for(let j=0;j<(full?6:2);j++){
+      const r=seeded(seed*7+j),u=t/(.72+.28*r);
+      if(u>=1)continue;
+      const x=(j%2?1:-1)*(2+u*(16+18*seeded(seed*19+j+1))),y=-4*u*(1-u)*(9+15*r);
+      bowFX.rock(c,x,y,(j<2?3.5:2)*Math.min(1,4*(1-u)),6*u+r*4,j);
+    }
+  }
   function drawArrowRain(a){
     const sky=a.h>=H,full=state.effectLevel!=='reduced',age=a.maxLife-a.life;
     const color=a.wind?'#62ffde':a.group.evo===1?'#8deaff':a.group.evo===2?'#ff834e':'#ffb637',alpha=a.talentEcho?.52:1;
@@ -4010,29 +4077,29 @@
       const since=age-land;
       if(since < -flight||since>=ARROW_HOLD-1e-8)continue;
       const tipY=since<0?y+((1+since/flight)**2-1)*a.h:y;
-      const length=sky?95:a.group.evo===2?116:86+6*(i%3),fade=alpha*Math.min(1,(ARROW_HOLD-since)/.09);
+      const scale=.58,length=scale*(sky?95:a.group.evo===2?116:86+6*(i%3)),fade=alpha*Math.min(1,(ARROW_HOLD-since)/.09);
       ctx.save();ctx.translate(x,tipY);
       if(a.group.shadow){
         ctx.globalAlpha=fade;
-        bowFX.arrow(ctx,0,0,Math.PI/2,'triple',true,age);
+        bowFX.shadowLayer(ctx,-44,-68,88,80,c=>{
+          if(since>=0&&since<.32)rainDebris(c,since,i,full);
+          c.scale(scale,scale);bowFX.arrow(c,0,0,Math.PI/2,'triple',true,age);
+        });
         ctx.restore();continue;
       }
       if(since<0){
-        fxBeam(0,-length*1.8,0,0,0,8,color,alpha*.94);
-        fxHalo(0,-28,31,color,alpha*.84,74);
-        if(full)fxSpark(0,-5,12,'#fff8cf',alpha);
-      }else if(full){
-        fxRing(0,0,7,1.8,'#602d18',fade*.7,2);
-        const t=Math.min(1,since/.22),flash=alpha*(1-t);
-        fxHalo(0,0,52,color,flash,25);fxSpark(0,0,24*(1-t),'#fff8cf',flash);
-        fxRing(0,0,6+t*28,2+t*6,color,flash,2.5);
-        if(!sky){
-          for(const side of [-1,1]){
-            const j=side*(6+t*17),k=-Math.sin(t*Math.PI)*20;
-            fxRibbon(j,k,j+side*4,k-7,0,3,'#fff7c3',flash);
-          }
-          fxSpark(0,-length*since*2,5,'#fff3b0',fade*.88);
+        fxBeam(0,-length*1.8,0,0,0,5,color,alpha*.94);
+        fxHalo(0,-16,18,color,alpha*.84,43);
+        if(full)fxSpark(0,-3,7,'#fff8cf',alpha);
+      }else{
+        if(full){
+          fxRing(0,0,4,1.2,'#602d18',fade*.7,1.5);
+          const t=Math.min(1,since/.15),flash=alpha*(1-t);
+          fxHalo(0,0,27,color,flash,12);fxSpark(0,0,14*(1-t),'#fff8cf',flash);
+          fxRing(0,0,3+t*20,1+t*4,color,flash,1.5);
         }
+        ctx.globalAlpha=fade;
+        if(since<.32)rainDebris(ctx,since,i,full);
       }
       ctx.rotate(Math.PI/2);
       fxArt('arrow',-length*.46,0,length,length*.288,fade*(since<0?1:.86));
@@ -4073,21 +4140,21 @@
     if(shadow)bowFX.shadowLayer(ctx,x,y,w,h,paint);
     else paint(ctx);
   }
-  function drawDivine(x,y,r,age,delay,shadow=false){
+  function drawDivine(x,y,r,age,delay,shadow=false,element){
     if(age>=delay)return;
     const t=clamp((age-delay+.29)/.29,0,1),pulse=age/delay;
     const drop=510*(1-t*t),top=t>0?drop+280:44;
     drawBowLayer(shadow,x-r-4,y-top,2*r+8,top+80,c=>{
       c.save();
-      fxRing(x,y,r,r*.26,'#f4b352',.85*pulse,2,0,0,Math.PI*2,c);
-      fxRing(x,y,r*(1-pulse),r*.26*(1-pulse),'#fff2bc',pulse,1.5,0,0,Math.PI*2,c);
+      fxRing(x,y,r,r*.26,element?divineColor(element):'#f4b352',.85*pulse,2,0,0,Math.PI*2,c);
+      fxRing(x,y,r*(1-pulse),r*.26*(1-pulse),element==='frost'?'#ecffff':'#fff2bc',pulse,1.5,0,0,Math.PI*2,c);
       c.restore();
-      if(t>0)bowFX.arrow(c,x,y-drop,Math.PI/2,'divine',shadow,age);
+      if(t>0)bowFX.arrow(c,x,y-drop,Math.PI/2,'divine',shadow,age,element);
     });
   }
   function drawAttack(a){
     const t=clamp(1-a.life/a.maxLife,0,1),alpha=Math.min(1,(1-t)*3)*(a.talentEcho?.55:1);
-    if(a.kind==='divine')return drawDivine(a.x+a.w/2,a.laneY,a.w/2,a.maxLife-a.life,a.delay,a.group.shadow);
+    if(a.kind==='divine')return drawDivine(a.x+a.w/2,a.laneY,a.w/2,a.maxLife-a.life,a.delay,a.group.shadow,a.element);
     if(a.bowArrow||a.kind==='shard'){
       const tip=a.kind==='shard'?0:a.dir*a.w/2;
       return bowFX.arrow(ctx,a.x+a.w/2+tip,a.y+a.h/2,a.angle??(a.dir===1?0:Math.PI),a.kind,a.group.shadow,a.maxLife-a.life);
@@ -4230,14 +4297,20 @@
       }
       ctx.restore();return;
     }
-    if(kind==='divineCrater')return bowFX.impact(ctx,f.x,f.y,t,f.radius,f.shadow,false);
+    if(kind==='divineArc'){
+      const e=f.enemy;
+      ctx.save();ctx.globalAlpha=alpha;
+      bowFX.arc(ctx,f.x,f.y,e.x+e.w/2,e.y+e.h*.5,t*f.maxLife,f.shadow);
+      ctx.restore();return;
+    }
+    if(kind==='divineCrater')return bowFX.impact(ctx,f.x,f.y,t,f.radius,f.shadow,false,f.element);
     if(kind==='bowDraw'){
       const p=f.style==='triple'?(t-.42)/.58:t;
       const x=player.x+player.w/2+(f.shadow?shadowOffset(f.dir):0);
-      if(p>0)bowFX.charge(ctx,x+f.dir*35,player.y+player.h-44-leapHeight(),f.dir,p,f.style,f.shadow);
+      if(p>0)bowFX.charge(ctx,x+f.dir*35,player.y+player.h-44-leapHeight(),f.dir,p,f.style,f.shadow,f.element);
       return;
     }
-    if(kind==='bowLaunch')return bowFX.launch(ctx,f.x,f.y,f.dir,t,f.style,f.shadow);
+    if(kind==='bowLaunch')return bowFX.launch(ctx,f.x,f.y,f.dir,t,f.style,f.shadow,f.element);
     ctx.save();ctx.translate(f.source?f.source.x+f.source.w/2:f.x,f.y);
     ctx.scale(Math.sign(f.dir)||1,1);
     if(f.shadow&&kind.startsWith('impact')){
@@ -6435,7 +6508,7 @@
   const classTraits={
     sword:['近战', '力量 · 控制', '击退并震晕前方敌人'],
     staff:['中程', '术能 · 回复', '引落群星，持续轰击全图敌人'],
-    bow:['远程', '攻速 · 暴击', '蓄力向天射出一箭，巨箭坠地，震裂前方区域']
+    bow:['远程', '攻速 · 暴击', '向天蓄射，巨箭震裂地面。满级可选雷电麻痹或冰霜冻结']
   };
   const roster=$('#selectHero'),slots=$('#heroSlots');
   let demoSkill=0,demoAt=0,lastDemoTime=-1,selectedSlot=activeSlot,creationSlot=0;

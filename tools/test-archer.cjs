@@ -29,6 +29,36 @@ module.exports=({run,advance,assert})=>{
       assert(run('!attacks.length&&!pendingAttacks.length'));
     }
   }
+  for(const evo of [0,1]){
+    const element=evo?'frost':'lightning',control=evo?'frozen':'paralyzed';
+    run(`archer(1,6);state.skillPaths={6:[0,1,1,0,${evo}]};
+      for(const e of enemies)Object.assign(e,{stun:0,patrolPause:10,patrolTargetLane:0,attackCd:10});
+      triggerFinisher(enemies[0])`);
+    advance(65);
+    assert(run(`attacks[0].element==='${element}'&&enemies.every(e=>e.hp===5000)`));
+    advance(1);
+    assert(run(`enemies[0].${control}===2&&enemies[0].stun===2&&enemies[2].hp<5000&&enemies[3].hp===5000`),'center control and high damage on impact');
+    advance(8);run('draw()');
+    assert(run('enemies[4].hp===5000&&!enemies[4].chill'),'outside the elemental wave');
+    if(evo){
+      assert(run('enemies[3].chill===3&&enemies[3].slow===3&&!enemies[3].frozen'));
+      run('enemies[3].attackCd=2;enemies[3].attackDuration=enemies[3].attackTime=1');
+      advance(30);
+      assert(run('Math.abs(enemies[3].attackCd-1.7)<.001&&Math.abs(enemies[3].attackTime-.7)<.001'),'chill slows cooldown and windup');
+    }else{
+      assert(run('enemies[2].hp<enemies[0].hp&&enemies[3].hp<5000&&!comboCount'),'additional shock also reaches beyond the crater');
+      advance(30);
+    }
+    advance(81);assert(run(`enemies[0].${control}>0`));
+    advance(2);assert(run(`!enemies[0].${control}&&!enemies[0].stun`),'two seconds without stacking the stun');
+    advance(68);assert(run('!enemies[3].chill&&!enemies[3].slow'));
+    run(`archer(-1);state.skillPaths={6:[0,1,1,0,${evo}]};useSkill(3);triggerFinisher(enemies[0])`);
+    advance(66);run('draw()');
+    assert(run(`effects.filter(f=>f.kind==='divineCrater'&&f.element==='${element}').length===2&&
+      attacks.some(a=>a.group.shadow&&a.element==='${element}'&&a.color==='rgba(0,0,0,0.8)')`),'shadow inherits the element and retains its own ink');
+    run("enterZone('camp')");
+    assert(run('!pendingAttacks.length'),'changing maps cancels the delayed wave');
+  }
   run("archer(1,7);Object.assign(runSkill(1),{level:4,branches:[1,1,0]});useSkill(1)");
   advance(26);assert.equal(run('attacks.length'),6,'extra shards from both upgrades');
   run("archer(-1);useSkill(3);player.x+=40;player.dir=-1;player.attackCd=0;doAttack()");

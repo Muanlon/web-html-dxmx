@@ -20,6 +20,7 @@ window.DaylessBranchIcons=(()=>{
     range:'<path d="M5 20V6h14M6 6l14 14M35 20V6H21M35 6 21 20"/>',
     mana:'<path d="M20 3Q5 18 12 26q8 9 16 0 7-8-8-23ZM16 19q-3 5 2 7"/>',
     break:'<path d="m7 6 13-4 13 4-2 16-11 9L9 22ZM23 3l-8 12 9 2-8 13"/>',
+    lightning:'<path d="M23 3 9 18H19L14 34 34 13H23L29 3ZM5 7l4 3m23 16 4 3"/>',
     stun:'<path d="m20 2 3 8 10-4-5 10 8 5-11 2-4 10-4-10-12-1 9-7-3-10 8 6Z"/>',
     slow:'<path d="M20 2v31M7 9l26 17M7 26 33 9M15 5l5 5 5-5M15 29l5-5 5 5M6 17l7-2-1-7M34 17l-7-2 1-7"/>',
     echo:'<path d="M7 12a12 12 0 1 1 1 15M3 6l2 11 11-2M13 12l11 13M24 12 13 25"/>',
@@ -152,13 +153,14 @@ window.DaylessBranchIcons=(()=>{
     ['ink','clock','mana','draw','dagger','bind','speed','duo','heal','follow','heart'],
     ['power','clock','speed','heal','crit','shield','stun','mana','echo','flame','evolve'],
     ['draw','speed','mana','feather','bind','shield','wind','crit','echo','clock','evolve'],
-    ['power','stun','clock','shock','break','shield','wind','crit','echo','evolve','mana']
+    ['power','stun','clock','shock','break','shield','wind','crit','echo','lightning','slow']
   ];
   function bowRune(id,tier,option){
     if(tier===-1)return bowArt[id];
     const key=bowMarks[id][tier*3+option],sign=signs[key];
-    const accent={mana,slow:frost,heal,break:breakArmor,bind:echo,ink:echo,heart:breakArmor,shield:heal,wind:heal}[key]||gold;
-    return `<g transform="translate(12 0) scale(.8)">${bowArt[id]}</g>
+    const accent={mana,lightning:'#ffed92',slow:frost,heal,break:breakArmor,bind:echo,ink:echo,heart:breakArmor,shield:heal,wind:heal}[key]||gold;
+    const art=id===6&&tier===3?bowArt[id].replace('#e38838',option?'#3789bf':'#7750e9').replace('#ffd374',option?'#91f0ff':'#c5a8ff'):bowArt[id];
+    return `<g transform="translate(12 0) scale(.8)">${art}</g>
       <g transform="translate(1 26)" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <g stroke="#31261f" stroke-width="9">${sign}</g><g stroke="${accent}" stroke-width="4">${sign}</g>
       </g>`;
