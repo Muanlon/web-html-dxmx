@@ -4929,15 +4929,16 @@
   }
   const currentHeroArt=()=>state.weapon==='staff'?art.staffHero:state.weapon==='bow'?art.bowHero:art.hero;
   // Tint the actual dressed frame as one silhouette, independent of the world behind it.
-  function drawBowShadow(x,y,dir,fade,paint){
+  const bowCloneOpacity=.5;
+  function drawBowShadow(x,y,dir,fade,paint,opacity){
     ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.globalAlpha=fade;
-    bowFX.shadowLayer(ctx,-80,-129,160,160,paint);ctx.restore();
+    bowFX.shadowLayer(ctx,-80,-129,160,160,paint,true,opacity);ctx.restore();
   }
   function drawPlayer(){
     const {row,frame,bottom}=playerArtFrame(),footY=player.y+player.h;
     if(bowShadow&&art.bowHero.naturalWidth){
       drawBowShadow(player.x+player.w/2+shadowOffset(),footY,heroFacing(),Math.min(1,bowShadow.life*3),
-        c=>drawHeroFrame(c,art.bowHero,row,frame,bottom));
+        c=>drawHeroFrame(c,art.bowHero,row,frame,bottom),bowCloneOpacity);
     }
     ctx.save();ctx.translate(player.x+player.w/2,footY);ctx.scale(heroFacing(),1);drawPersistentBuffAura();
     drawGroundShadow(0,2,25-leapHeight()*.19,6,.3-leapHeight()*.005);
@@ -6657,7 +6658,7 @@
       const w=hero.naturalWidth/4,h=hero.naturalHeight/3,size=selecting?315:264;
       if(id==='bow'&&i===3&&t>=0&&t<3){
         ctx.save();ctx.translate(x-115,y);ctx.scale(size/114,size/114);
-        drawBowShadow(0,0,1,Math.min(1,t*5,(3-t)*3),c=>c.drawImage(hero,frame*w,row*h,w,h,-57*w/h,-101,114*w/h,114));
+        drawBowShadow(0,0,1,Math.min(1,t*5,(3-t)*3),c=>c.drawImage(hero,frame*w,row*h,w,h,-57*w/h,-101,114*w/h,114),bowCloneOpacity);
         ctx.restore();
       }
       if(selecting){
