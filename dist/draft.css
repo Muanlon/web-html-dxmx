@@ -58,6 +58,12 @@
 #draft .draft-card.evolve{--tint:#ffe488;--ore:#fa7d2d;--slate:#482021}
 #draft .draft-card.evolve + .draft-card.evolve:last-child{--tint:#94f6ef;--ore:#178e98;--slate:#13343b}
 #draft .draft-card.branch{--tint:#98edff;--ore:#15819d;--slate:#182f3b}
+#draft .draft-card.income{--tint:#ffdf94;--ore:#c27b2a;--slate:#482c19}
+.buff-hud [data-buff="cardPower"]{--art:16.6667% 0%}
+.buff-hud [data-buff="cardHaste"]{--art:33.3333% 50%}
+.buff-hud>span.draft-yield{width:54px;align-content:center;font-weight:700;color:#ead5b4;font-size:10px;line-height:13px;font-variant-numeric:tabular-nums}
+.draft-yield b{color:#ffdc8a;font-size:11px}
+.draft-yield[data-yield="loot"] b{color:#9ef6d6}
 #draft .draft-card.boost{--tint:#efceff;--ore:#864bbe;--slate:#31223e}
 .draft-card:before{
   content:"";position:absolute;inset:5px 5px auto;z-index:-1;height:55%;border-radius:7px 7px 0 0;

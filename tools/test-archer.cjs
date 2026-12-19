@@ -118,6 +118,23 @@ module.exports=({run,advance,assert})=>{
   assert(run("attacks.length===2&&attacks[1].group.shadow&&attacks.every(a=>a.kind==='slash')"));
   run("archer(1);useSkill(3);useSkill(2);enterZone('camp')");
   assert(run('!bowShadow&&!pendingAttacks.length&&!attacks.length'));
+  run("archer(1);state.run.stationaryShadow=1;useSkill(3)");
+  assert(run("bowShadow&&!bowShadow.stationary"),'the extra shadow is exclusive to infinite mode');
+  for(const dir of [-1,1]){
+    run(`archer(${dir},2);state.run.endless=true;state.run.slots=[runSkill(0),runSkill(3)];useSkill(3);applyCard({kind:'boost',key:'stationaryShadow'})`);
+    const anchor=run('bowShadow.stationary.x');
+    run(`player.x+=${dir}*450;player.laneOffset=8`);
+    advance(7);run('draw()');
+    assert(run(`bowShadow.stationary.x===${anchor}&&attacks.length===1&&attacks[0].originX===${anchor}&&attacks[0].target===enemies[0]&&attacks[0].group.shadow`),'the second shadow independently targets the closest enemy');
+    run(`player.x+=${dir}*zoneWidth`);advance(2);
+    assert(run(`bowShadow.stationary.x===${anchor}&&attacks[0].originX===${anchor}+${dir}*zoneWidth`),'the sentry stays anchored across laps');
+    advance(12);
+    assert(run("enemies[0].hp<5000&&enemies[1].hp===5000&&!comboCount"));
+    run("player.skillCd[3]=0;useSkill(3)");
+    assert(run(`bowShadow.stationary.x!==${anchor}`),'recasting moves the single sentry');
+    run("state.run.slots.pop()");advance(1);
+    assert(run('!bowShadow.stationary'),'removing the summon skill stops the extra shadow');
+  }
   run('archer(1)');
   const interval=run('attackInterval()');
   assert(run('criticalChance(true)>criticalChance(false)&&criticalMultiplier(true)>criticalMultiplier(false)'));

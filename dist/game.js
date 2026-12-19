@@ -659,6 +659,17 @@
     return event.clientX>=left&&event.clientX<=left+width&&event.clientY>=top&&event.clientY<=top+height;
   }
   const inEndless=()=>state.zone==='forest'&&state.run?.endless;
+  const yieldKills=60;
+  const yieldCard=c=>c.kind==='boost'&&(c.key==='xp'||c.key==='loot');
+  const preferredYield=cards=>cards.filter(yieldCard).sort((a,b)=>b.mult-a.mult)[0];
+  const yieldLeft=key=>Math.max(0,(runBoost(key).until||0)-state.run.kills);
+  function endlessMultiplier(key){
+    if(!inEndless())return 1;
+    const bonus=runBoost(key);
+    // onCardKill counts the current enemy before its XP and loot are awarded.
+    if(key==='xp'||key==='loot')return bonus.until>=state.run.kills?bonus.mult:1;
+    return 1+bonus*.1;
+  }
   // Keep player, camera and projectiles continuous. Only distant scenery and mobs change laps.
   const fieldX=(x,min,max)=>inEndless()?x:clamp(x,min,max);
   const lapShift=(x,center)=>Math.round((center-x)/zoneWidth)*zoneWidth;
@@ -834,6 +845,17 @@
     ctx.strokeRect(-7,-11,14,22);fxSpark(0,0,8,tint,1);
     fxSpark(10,-13,4,'#fff3bc',.95);ctx.restore();
   }
+  function dealBoosts(count,previous){
+    if(!count)return [];
+    const pool=['power','haste','attack','passive'].filter(key=>runBoost(key)<3).map(key=>({kind:'boost',key}));
+    if(runSlots().some(s=>player.skillCd[s.id]>0))pool.push({kind:'boost',key:'cooldown'});
+    if(state.weapon==='bow'&&runSkill(3)&&!runBoost('stationaryShadow'))pool.push({kind:'boost',key:'stationaryShadow'});
+    if(state.level<MAX_LEVEL&&!yieldLeft('xp'))pool.push({kind:'boost',key:'xp',mult:Math.random()<.25?3:2});
+    if(!yieldLeft('loot'))pool.push({kind:'boost',key:'loot',mult:Math.random()<.35?2:1.5});
+    const favorYield=Math.random()<.5;
+    const rank=c=>Number(previous.some(p=>p.key===c.key))*2-Number(favorYield&&yieldCard(c));
+    return shuffle(pool).sort((a,b)=>rank(a)-rank(b)).slice(0,count);
+  }
   function dealCards(previous=[]){
     const {slots}=state.run,ids=shuffle([0,1,2,3].filter(id=>!runSkill(id)));
     const unused=id=>!previous.some(c=>c.id===id);
@@ -850,26 +872,22 @@
         if(!hasBranch(s,2+Math.floor(n/3),n%3))branches.push({kind:'branch',id:s.id,extra:n});
       }
     }
-    if(branches.length&&(offer.length<2||Math.random()<.4)){
+    const full=2-offer.length;
+    const count=full===2?1+Number(Math.random()<.8):Number(Math.random()<(full ? .65 : .35));
+    const boosts=dealBoosts(count,previous);
+    // Reserve an upgrade until both skills are maxed. A reroll always allows swapping.
+    if(offer.length===2&&(boosts.length||branches.length&&Math.random()<.4))offer.pop();
+    const swap=state.auto&&runPlan().swap&&runPlan().order.some(id=>ids.includes(id));
+    const skillLimit=full===2&&!previous.length&&!swap?3:2;
+    if(branches.length&&offer.length+boosts.length<skillLimit){
       const fresh=branches.filter(c=>!previous.some(p=>p.id===c.id&&p.extra===c.extra));
-      offer[Math.min(1,offer.length)]=pick(fresh.length?fresh:branches);
+      offer.push(pick(fresh.length?fresh:branches));
     }
-    offer.push({kind:'replace',id:ids[0]});
-    if(offer.length<3){
-      const full=slots.filter(s=>s.evo);
-      const extra=full.map(s=>({kind:'evolve',id:s.id,evo:3-s.evo}));
-      for(const key of ['attack','passive'])if(runBoost(key)<3)extra.push({kind:'boost',key});
-      if(slots.some(s=>player.skillCd[s.id]>0))extra.push({kind:'boost',key:'cooldown'});
-      extra.push({kind:'replace',id:ids[1]});
-      const seen=c=>previous.some(p=>p.id===c.id&&p.key===c.key);
-      const candidates=shuffle(extra).sort((a,b)=>Number(seen(a))-Number(seen(b)));
-      const boost=candidates.find(c=>c.kind==='boost');
-      if(full.length===2&&boost&&offer.length<3)offer.push(boost);
-      for(const c of candidates){
-        if(offer.length===3)break;
-        if(!offer.some(p=>p.id===c.id))offer.push(c);
-      }
-    }
+    const replacements=ids.map(id=>({kind:'replace',id}));
+    const evolutions=slots.filter(s=>s.evo&&!offer.some(c=>c.id===s.id)).map(s=>({kind:'evolve',id:s.id,evo:3-s.evo}));
+    offer.push(...boosts);
+    if(offer.length<3)offer.push(replacements.shift());
+    if(offer.length<3)offer.push(...shuffle([...evolutions,...replacements]).slice(0,3-offer.length));
     return offer;
   }
   function slotFromCard(c){
@@ -889,8 +907,19 @@
     const {kind,id,evo}=c,name=skillNames()[id],growth=skillGrowth[state.weapon][id];
     const card={action:String(index),id,kind,name,level:0};
     if(kind==='boost'){
-      const [label,desc]={attack:['锋刃淬炼','本关普通攻击伤害 +8%'],passive:['余韵','本关职业被动持续时间 +1 秒'],cooldown:['瞬息','立即重置两项技能的冷却']}[c.key];
-      return {...card,name:label,tag:'强化',description:desc,detail:c.key==='cooldown'?'本次生效':`第 ${runBoost(c.key)+1} / 3 层`};
+      if(yieldCard(c)){
+        const xp=c.key==='xp',label=xp?'经验':'掉落';
+        return {...card,kind:'income',tag:'收益',name:label+' ×'+c.mult,icon:xp?[6,6]:[0,3],
+          description:xp?'击杀经验提高至 '+c.mult+' 倍':(c.mult===2?'必定':'50% 概率')+'额外结算一次装备与材料掉落',detail:'接下来 '+yieldKills+' 次击杀'};
+      }
+      if(c.key==='stationaryShadow')return {...card,name:'多重影分身',icon:classSkillIcon('bow',3),tag:'分身',
+        description:'多召唤一个驻守原地、自动射击的分身',detail:'本局 · 随箭影分身一同消散'};
+      const [label,desc,icon]={
+        power:['战意昂扬','本局攻击力 +10%',[1,0]],haste:['疾风连击','本局普攻速度 +10%',[2,3]],
+        attack:['锋刃淬炼','本局普通攻击伤害 +8%',[0,0]],passive:['余韵','本局职业被动持续时间 +1 秒',[1,1]],
+        cooldown:['瞬息','立即重置两项技能的冷却',[1,3]]
+      }[c.key];
+      return {...card,icon,name:label,tag:'增益',description:desc,detail:c.key==='cooldown'?'本次生效':`第 ${runBoost(c.key)+1} / 3 层`};
     }
     if(evo){
       const [title,desc]=growth.evolutions[evo-1];
@@ -919,16 +948,20 @@
   function draftModel(){
     const run=state.run,card=run.queue[0],choices=draftStep?.options||card.offer;
     const replace=draftStep?.replace;
-    return {title:draftStep?(replace?'替换哪一招？':'选择进化方向'):['选择第一项技能','选择第二项技能'][run.slots.length]||'强化或更换技能',
-      subtitle:draftStep?(replace?'继承等级、分支与剩余冷却比例':'本关生效 · 保留之前的强化'):card.rare?'精良技能卡 · 已增加一次刷新':`本关第 ${run.picks+1} 次选择 · 最多携带两项技能`,
-      recommendation,choices:choices.map(cardInfo),canBack:!!draftStep,canSkip:!draftStep&&run.slots.length===2,
+    return {title:draftStep?(replace?'替换哪一招？':'选择进化方向'):['选择第一项技能','选择第二项技能'][run.slots.length]||'选择技能或增益',
+      subtitle:draftStep?(replace?'继承等级、分支与剩余冷却比例':'本关生效 · 保留之前的强化'):card.rare?'精良卡片 · 已增加一次刷新':`本关第 ${run.picks+1} 次选择 · 最多携带两项技能`,
+      recommendation,highlight:recommendation?.action??String(choices.indexOf(preferredYield(choices))),choices:choices.map(cardInfo),canBack:!!draftStep,canSkip:!draftStep&&run.slots.length===2,
       refreshes:run.rolls,canRefresh:!draftStep&&run.rolls>0&&run.slots.length!==1};
   }
   function applyCard(c){
     const run=state.run,slots=run.slots;
     if(c?.kind==='boost'){
-      if(c.key==='cooldown')slots.forEach(s=>player.skillCd[s.id]=0);
-      else run[c.key]++;
+      const info=cardInfo(c);
+      if(yieldCard(c))run[c.key]={mult:c.mult,until:run.kills+yieldKills};
+      else if(c.key==='cooldown')slots.forEach(s=>player.skillCd[s.id]=0);
+      else if(c.key==='stationaryShadow'){run.stationaryShadow=1;activateStationaryShadow();}
+      else run[c.key]=Math.min(3,runBoost(c.key)+1);
+      addChatMessage('system',`增益 · ${info.name} · ${info.detail}`,'xp');
     }else if(c){
       const next=slotFromCard(c),index=c.index??slots.findIndex(s=>s.id===c.id);
       if(index<0)slots.push(next);
@@ -966,6 +999,8 @@
   }
   // Use one snapshot for the highlighted button and the action taken on timeout.
   function recommendDraft(options){
+    const income=preferredYield(options);
+    if(income)return {action:String(options.indexOf(income)),reason:'优先收益 · '+cardInfo(income).name,card:income};
     const {order,evo,swap}=runPlan(),slots=runSlots();
     const tough=state.zone==='boss'||enemies.some(e=>!e.dead&&(e.type==='elite'||e.type==='boss')&&Math.abs(e.x-player.x)<BASE_W/2);
     const map=activeFieldMap(),flying=inEndless()?enemies.some(e=>!e.dead&&e.type==='moth'&&Math.abs(e.x-player.x)<180):map.primary.behavior==='moth';
@@ -993,7 +1028,8 @@
       if(card){
         reason=order.includes(card.id)?'按挂机偏好选择':{strong:'集中火力应对强敌',quick:'优先完成技能共鸣',air:'优先应对飞行怪',crowd:'优先清理怪群'}[style];
       }else{
-        card=options.find(c=>c.kind==='branch')||options.find(c=>c.kind==='boost');
+        const combat=options.find(c=>c.key==='power'||c.key==='haste');
+        card=options.find(c=>c.key==='stationaryShadow')||(slots.every(s=>s.level===5)&&combat)||options.find(c=>c.kind==='branch')||options.find(c=>c.kind==='boost');
         reason=card?'保留技能，追加强化':'保留当前技能';
       }
     }
@@ -1042,7 +1078,7 @@
     if(!card.offer){
       card.offer=dealCards();
       const plan=runPlan(),wanted=plan.order.find(id=>!runSkill(id));
-      if(state.auto&&plan.refresh&&run.rolls&&wanted!==undefined&&(run.slots.length<2||plan.swap)&&!card.offer.some(c=>c.id===wanted)){
+      if(state.auto&&plan.refresh&&run.rolls&&!card.offer.some(yieldCard)&&wanted!==undefined&&(run.slots.length<2||plan.swap)&&!card.offer.some(c=>c.id===wanted)){
         card.offer=dealCards(card.offer);run.rolls--;
       }
     }
@@ -1523,18 +1559,28 @@
       const label=`${runSkillName(slot)} Lv.${level} · ${cost} MP · ${cd?'冷却 '+cd+' 秒':status==='no-mana'?'魔力不足':'就绪'}`;
       return `<span data-skill="${id}" class="${status}${evo?' evolved':''}" title="${label}" aria-label="${label}">${skillEmblem(state.weapon,id,slot)}<em>${text}</em></span>`;
     }).join('');
+    const yields=inEndless()?['xp','loot'].map(key=>{
+      const left=yieldLeft(key);
+      if(!left)return '';
+      const label=(key==='xp'?'经验':'掉落')+' ×'+runBoost(key).mult;
+      return `<span class="draft-yield" data-yield="${key}"><b>${label}</b>余 ${left} 只</span>`;
+    }).join(''):'';
     const attack=runBoost('attack'),passive=runBoost('passive');
+    const power=runBoost('power')*10,haste=runBoost('haste')*10;
     const boosts=[
       [comboCount>=10,'haste',comboBonuses[10],'5%'],
       [comboCount>=20,'recharge',comboBonuses[20],'15%'],
       [comboCount>=30,'critical',comboBonuses[30],'8%'],
       [comboBurst>0,'burst',comboBonuses[75],Math.ceil(comboBurst)+'s'],
+      [power,'cardPower','攻击力 +'+power+'%',power+'%'],
+      [haste,'cardHaste','普攻速度 +'+haste+'%',haste+'%'],
       [attack,'blade','锋刃淬炼 · 普攻伤害 +'+8*attack+'%',8*attack+'%'],
       [passive,'echo','余韵 · 被动持续 +'+passive+' 秒','+'+passive+'s']
     ].filter(([active])=>active).map(([,id,label,value])=>`<span data-buff="${id}" title="${label}" aria-label="${label}"><i></i><em>${value}</em></span>`).join('');
-    const shadow=bowShadow?`<span data-buff="bowShadow" title="箭影分身">${skillEmblem('bow',3)}<em>${Math.ceil(bowShadow.life)}</em></span>`:'';
-    const signature=skills+shadow+boosts+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
-    $('#buffHud').innerHTML=skills+shadow+boosts+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒">${id==='bowFocus'||id==='bowHaste'?skillEmblem('bow',id==='bowFocus'?4:5):'<i>'+glyph+'</i>'}<em>${duration(id)}</em></span>`).join('');
+    const multi=runBoost('stationaryShadow')&&runSkill(3);
+    const shadow=bowShadow||multi?`<span data-buff="bowShadow" title="${multi?'多重影分身 · 额外召唤驻守分身':'箭影分身'}">${skillEmblem('bow',3)}<em>${bowShadow?Math.ceil(bowShadow.life):'×2'}</em></span>`:'';
+    const signature=skills+shadow+yields+boosts+'|'+shield+'|'+buffs.map(([id])=>`${id}:${duration(id)}`).join('|');if(signature===buffSignature)return;buffSignature=signature;
+    $('#buffHud').innerHTML=skills+shadow+yields+boosts+(shield?`<span data-buff="shield" title="护盾 · 吸收 ${shield} 点伤害"><i></i><em>${shield}</em></span>`:'')+buffs.map(([id,glyph,name,debuff])=>`<span data-buff="${id}" class="${debuff?'debuff':''}" title="${name} · 剩余 ${duration(id)} 秒" aria-label="${name}，剩余 ${duration(id)} 秒">${id==='bowFocus'||id==='bowHaste'?skillEmblem('bow',id==='bowFocus'?4:5):'<i>'+glyph+'</i>'}<em>${duration(id)}</em></span>`).join('');
   }
   function eliteTimerText(){
     const line=channelState(),bounty=line.bounty;let text=bounty?.status==='available'?'精英已出现 · 接取并传送':'精英线索：当前无悬赏';if(bounty?.status==='active'){const left=Math.max(0,line.eliteExpiresAt-Date.now()),m=Math.floor(left/60000),s=Math.floor(left%60000/1000);text=`目标：${bounty.location||'位置确认中'} · ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
@@ -2368,21 +2414,26 @@
       if(e.expedition?.kind==='trial'){defeatTrialEnemy(e);return true;}
       onCardKill(e);
       if(e.expedition)onExplorationKill(e);e.deathFade=(e.type==='boss'||e.type==='elite') ? .3 : .22;e.deathTime=(e.hitDuration||.32)+e.deathFade;e.deathDuration=e.deathTime;player.autoFailed.clear();player.autoTargetTime=0;if(state.weapon==='sword'&&talentRank('bloodRush')){player.dashCd=Math.max(0,player.dashCd-.12*talentRank('bloodRush'));shortenSkills(.08*talentRank('bloodRush'));}if(state.weapon==='staff'&&talentRank('seedDrain')){healStaff(Math.ceil(state.maxHp*.006*talentRank('seedDrain')));state.mp=Math.min(state.maxMp,state.mp+talentRank('seedDrain'));}soundAt('enemyDeath',e.x+e.w/2,e.type,1); const names={mush:e.displayName||'穴居菌生体',moth:e.displayName||'浮游菌生体',elite:e.expedition?e.displayName:'菌脉异变体',boss:e.displayName||chapterDefs[state.activeBossChapter].boss};if(state.codex[names[e.type]]!==undefined)state.codex[names[e.type]]=true;
-      const reward={mush:[2,1,6],moth:[1,2,8],elite:[8,5,32],boss:[12,8,90]}[e.type],xpRate=mapXpMultiplier();state.iron+=reward[0];state.spore+=reward[1];
-      trackYield('kills');trackYield('iron',reward[0]);trackYield('spore',reward[1]);
+      const reward={mush:[2,1,6],moth:[1,2,8],elite:[8,5,32],boss:[12,8,90]}[e.type],xpRate=mapXpMultiplier();
+      // Fractional loot grants a chance at an extra independent roll, not a duplicate of the first item.
+      const loot=endlessMultiplier('loot'),rolls=loot%1?Math.floor(loot+Math.random()):loot;
+      const iron=reward[0]*rolls,spore=reward[1]*rolls;
+      state.iron+=iron;state.spore+=spore;
+      trackYield('kills');trackYield('iron',iron);trackYield('spore',spore);
       if(state.zone==='forest'){
         const map=activeFieldMap(),n=1+(inEndless()?state.run.defeated:state.fieldKills[map.id]||0);
         if(e.type==='mush'||e.type==='moth'){
           if(campLevel('warehouse')&&n%10===0){state.warehouse.iron+=campLevel('warehouse');trackYield('stored',campLevel('warehouse'));}
-          if((inEndless()||recoveryPercent(map)>=75)&&n%20===0){state.core++;trackYield('core');addChatMessage('system','复苏矿脉 · 晶核 +1','xp');}
+          if((inEndless()||recoveryPercent(map)>=75)&&n%20===0){state.core+=rolls;trackYield('core',rolls);addChatMessage('system','复苏矿脉 · 晶核 +'+rolls,'xp');}
         }
       }
-      const earnedXp=gainXp(e.xpReward,true);addChatMessage('system',`击败 Lv.${e.level} ${names[e.type]} · 获得 ${earnedXp} EXP${xpRate<1?` · 地图经验 ${Math.round(xpRate*100)}%`:''}`,'xp');spawnGold(e,reward[2]);spawnPotion(e);spawnGear(e);spawnOre(e);spawnMushroomCap(e);spawnVenom(e);
+      const earnedXp=gainXp(e.xpReward,true);addChatMessage('system',`击败 Lv.${e.level} ${names[e.type]} · 获得 ${earnedXp} EXP${xpRate<1?` · 地图经验 ${Math.round(xpRate*100)}%`:''}`,'xp');spawnGold(e,reward[2]);spawnPotion(e);
+      for(let i=0;i<rolls;i++){spawnGear(e);spawnOre(e);spawnMushroomCap(e);spawnVenom(e);}
       if(inEndless()){
         if(regularMob(e)){
           state.run.defeated++;respawns.push(.8+Math.random()*.8);
         }else{
-          const boss=e.type==='boss',cores=boss?3:1;
+          const boss=e.type==='boss',cores=(boss?3:1)*rolls;
           state.run[e.type+'Due']+=boss?BOSS_INTERVAL:ELITE_INTERVAL;
           state.core+=cores;trackYield('core',cores);
           notify('无限 · '+e.displayName+' · 晶核 +'+cores);
@@ -2407,7 +2458,7 @@
     return true;
   }
   function gainXp(n,applyMapPenalty=false){
-    const earned=Math.max(1,Math.round(n*(player.buffs.xp>0?2:1)*(applyMapPenalty?mapXpMultiplier():1)));state.xp+=earned;trackYield('xp',earned);if(applyMapPenalty)state.proficiency+=state.auto?.08:.125;
+    const earned=Math.max(1,Math.round(n*(player.buffs.xp>0?2:1)*(applyMapPenalty?mapXpMultiplier():1)))*(applyMapPenalty?endlessMultiplier('xp'):1);state.xp+=earned;trackYield('xp',earned);if(applyMapPenalty)state.proficiency+=state.auto?.08:.125;
     if(applyMapPenalty&&state.proficiency>=4&&state.proficiency-(state.auto?.08:.125)<4)notify('熟练度达到 4 · 下轮选卡额外刷新一次');
     while(state.level<MAX_LEVEL&&state.xp>=xpNeeded(state.level)){state.xp-=xpNeeded(state.level);state.level++;state.maxHp+=12;state.maxMp+=6;state.mp=state.maxMp;state.hp=state.maxHp;state.attack+=2;if(state.level<=MAX_TALENT_POINTS)state.talentPoints++;audio.sfx('level');notify(`探险者等级提升至 ${state.level}${state.level<=MAX_TALENT_POINTS?' · 获得 1 天赋点':''}${state.level<=35?' · 技能点 +1':''}`);addChatMessage('system',`等级提升 · 当前等级 ${state.level}${state.level<=MAX_TALENT_POINTS?' · 天赋点 +1':''}${state.level<=35?' · 技能点 +1':''}`);}if(state.level>=MAX_LEVEL)state.xp=0;refreshQuests();return earned;
   }
@@ -2441,7 +2492,7 @@
     const route=hero.routes[hero.weapon],talents=hero.talents[hero.weapon];
     const routeBonus=route===(hero.weapon==='sword'?'melee':'burst')?8:0;
     const power=hero.attack+hero.enhance*3+equippedAttack(hero.equipment)+(buffs.attack>0?6:0)+(buffs.eliteBlessing>0?10:0)+routeBonus;
-    return Math.max(1,Math.round(power*(buffs.swordFury>0?1.25:1)*(1+.02*(talents?.foundation||0)+.05*(talents?.awakening||0))*(buffs.weakness>0?.6:1)));
+    return Math.max(1,Math.round(power*(buffs.swordFury>0?1.25:1)*(1+.02*(talents?.foundation||0)+.05*(talents?.awakening||0))*(buffs.weakness>0?.6:1)*(hero===state?endlessMultiplier('power'):1)));
   }
   function spawnGold(e,total){const count=clamp(Math.ceil(total/8),1,6),base=Math.floor(total/count),extra=total-base*count;for(let i=0;i<count;i++)drops.push({kind:'gold',x:e.x+e.w/2,y:e.y+e.h/2,vx:(Math.random()-.5)*150,vy:-170-Math.random()*90,value:base+(i===0?extra:0),floorY:e.floorY-8,life:0,collectAt:3+Math.random()*2,spin:Math.random()*6});}
   function collectDrop(d){
@@ -2942,22 +2993,22 @@
       effects.push({x:originX,y:player.y+21-leapHeight(),dir,kind:'bowShot',shadow:group?.shadow,life:.31,maxLife:.31,color});
     },delay+releaseDelay*1000);
   }
-  function attackInterval(){
+  function attackInterval(basic=true){
     const swordFrenzy=state.weapon==='sword'?.05*talentRank('frenzy')*(1-state.hp/state.maxHp):0;
-    const combo=comboCount>=10?1.05:1;
+    const tempo=(comboCount>=10?1.05:1)*(basic?endlessMultiplier('haste'):1);
     if(state.weapon==='bow'){
       const haste=player.buffs.bowHaste>0?.25+(trained(5,3,0)?.2:0):0;
       const speed=1.15+haste+.06*talentRank('speed')+.02*talentRank('windQuiver')*(comboCount%6)+(activeRoute()==='speed'?.25:0);
-      return .42/speed/combo;
+      return .42/speed/tempo;
     }
-    return (state.weapon==='sword'?.34:.48)/(player.buffs.swordFury>0?1.2:1)*(1-swordFrenzy)/combo;
+    return (state.weapon==='sword'?.34:.48)/(player.buffs.swordFury>0?1.2:1)*(1-swordFrenzy)/tempo;
   }
   function doAttack(mult=1,range=activeRange(),kind,group=null){
     clickMoveTarget=null;
     if(player.buffs.lost>0){if(player.attackCd<=0){notify(`迷失中 · 攻击无效 · ${Math.ceil(player.buffs.lost)} 秒`);player.attackCd=.5;}return;}
     if(player.attackCd>0&&!kind)return;
     if(!kind)mult*=1+.08*runBoost('attack');
-    markPlayerOffense();player.attackCd=attackInterval();player.hurtTime=0;player.attackTime=.4;player.releaseAt=.4-releaseDelay;if(!kind)audio.attack(state.weapon);
+    markPlayerOffense();player.attackCd=attackInterval(!kind);player.hurtTime=0;player.attackTime=.4;player.releaseAt=.4-releaseDelay;if(!kind)audio.attack(state.weapon);
     if(state.weapon==='sword'&&activeRoute()==='control'&&!kind){launchWave(0,{...attackGroup(1),bonus:mult});return;}
     if(state.weapon==='staff'&&!kind){fireProjectile('orb',mult,380,.7,20,20);return;}
     if(state.weapon==='bow'&&!kind){
@@ -2998,6 +3049,33 @@
   const heroFacing=()=>state.weapon==='bow'&&player.attackTime>.055&&player.dash<=0?player.shotDir||player.dir:player.dir;
   const shadowOffset=(dir=heroFacing())=>fieldX(player.x-62*dir,0,zoneWidth-player.w)-player.x;
   const bowCasts=source=>bowShadow?[source,shadowGroup(source)]:[source];
+  function activateStationaryShadow(){
+    if(!inEndless()||!runBoost('stationaryShadow')||!bowShadow||!runSkill(3))return;
+    const dir=heroFacing(),x=player.x+player.w/2-dir*124,y=actorFloorY(platforms()[0],player.laneOffset);
+    bowShadow.stationary={x,y,dir,cd:0,pose:0};
+    burst(x,y-40,bowFX.shadowColor,14);
+  }
+  function updateStationaryShadow(dt){
+    const s=bowShadow.stationary;
+    if(!runSkill(3)){delete bowShadow.stationary;return;}
+    s.pose=Math.max(0,s.pose-dt);
+    if((s.cd-=dt)>0)return;
+    let target,nearest=activeRange();
+    for(const e of enemies){
+      if(e.dead)continue;
+      const cx=e.x+e.w/2,dx=cx+lapShift(cx,s.x)-s.x,distance=Math.hypot(dx,e.floorY-s.y);
+      if(distance<nearest){nearest=distance;target=e;s.dir=Math.sign(dx)||s.dir;}
+    }
+    if(!target){s.cd=.1;return;}
+    s.cd=attackInterval();s.pose=.26;
+    scheduleAttack(()=>{
+      if(bowShadow?.stationary!==s||target.dead||!runSkill(3))return;
+      // Launch on the target's lap without changing the sentry's anchor.
+      const x=s.x+lapShift(s.x,target.x+target.w/2),y=s.y-42;
+      trackingArrow(x,y,target,1+.08*runBoost('attack'),false,shadowGroup({maxTargets:1,stationary:true}));
+      effects.push({x,y,dir:s.dir,kind:'bowShot',shadow:true,life:.31,maxLife:.31,color:bowFX.shadowColor});
+    },90);
+  }
   function shadowGroup(source){
     // The clone copies the cast, never its MP cost, on-cast rewards or combo triggers.
     const {branch,bonus,evo}=bowShadow,art=source.skill!==undefined||source.finisher;
@@ -3016,6 +3094,7 @@
     if(i===3){
       const b=group.branch,life=6+(b.duration||0)+(group.evo===1?3:0);
       bowShadow={life,branch:b,evo:group.evo,bonus:.4*group.bonus*(group.evo===2?1.35:1)};
+      activateStationaryShadow();
       if(b.dodge)player.dashCd=Math.max(0,player.dashCd-b.dodge);
       if(b.heal)state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*b.heal));
       if(b.shield)branchShield(b.shield,3);
@@ -3358,7 +3437,7 @@
       });
     });
     if(!ready||player.buffs.lost>0)return doAttack();
-    player.attackCd=state.weapon==='bow'?.42:attackInterval();
+    player.attackCd=state.weapon==='bow'?.42:attackInterval(false);
     useSkill(ready.id);
     // Tailwind can reset the interval. Let the shot leave before the next attack.
     player.attackCd=Math.max(player.attackCd,player.attackTime-player.releaseAt+.065);
@@ -3510,6 +3589,7 @@
     if(state.weapon==='bow'&&(desiredMove||desiredLane)&&talentRank('mobileHunter'))shortenSkills(.03*talentRank('mobileHunter')*dt);
     player.animTime+=dt;
     if(bowShadow&&(bowShadow.life-=dt)<=0)bowShadow=null;
+    if(bowShadow?.stationary)updateStationaryShadow(dt);
     // Measure real ground travel, undoing the depth scale. Footfalls land on run frames 0 and 2.
     const speed=Math.min(1,Math.hypot(player.x-startX,(player.laneOffset-startLane)/.62)/(240*dt));
     if(wasGrounded&&player.onGround&&!dashing&&player.hurtTime<=0&&player.attackTime<=.055&&speed>.1){
@@ -3634,6 +3714,7 @@
       if(a.target){
         const e=a.target;
         if(e.dead||!enemies.includes(e)){a.life=0;return;}
+        if(a.group.stationary)a.originX+=lapShift(a.originX,e.x+e.w/2);
         const t=Math.min(1,(a.maxLife-a.life)/a.delay);
         a.x=a.originX+(e.x+e.w/2-a.originX)*t-a.w/2;
         a.y=a.originY+(e.y+e.h/2-a.originY)*t-a.h/2-160*t*(1-t);
@@ -4937,7 +5018,13 @@
   function drawPlayer(){
     const {row,frame,bottom}=playerArtFrame(),footY=player.y+player.h;
     if(bowShadow&&art.bowHero.naturalWidth){
-      drawBowShadow(player.x+player.w/2+shadowOffset(),footY,heroFacing(),Math.min(1,bowShadow.life*3),
+      const s=bowShadow.stationary,fade=Math.min(1,bowShadow.life*3);
+      if(s){
+        const frame=s.pose>0?(s.pose>.17?10:11):Math.floor(player.animTime*4)%4;
+        drawBowShadow(sceneryX(s.x),s.y,s.dir,fade,
+          c=>drawHeroCell(c,state,art.bowHero,frame,-57,-114*(s.pose>0?.884:.89),114),bowCloneOpacity);
+      }
+      drawBowShadow(player.x+player.w/2+shadowOffset(),footY,heroFacing(),fade,
         c=>drawHeroFrame(c,art.bowHero,row,frame,bottom),bowCloneOpacity);
     }
     ctx.save();ctx.translate(player.x+player.w/2,footY);ctx.scale(heroFacing(),1);drawPersistentBuffAura();
@@ -6108,7 +6195,7 @@
   function reportPage(){
     const r=autoReport||state.lastReport;
     if(!r)return '<h4>还没有挂机记录</h4><p>普通探索点挂机清怪，再点自动推进，第三次停止。无限模式留在本图刷材料、装备，点击挂机可随时停止或继续。</p>';
-    const stats={击败:r.kills,装备:r.gear,稀有及以上:r.rare,自动分解:r.salvaged,暗铁:r.iron,孢子:r.spore,晶核:r.core,入库暗铁:r.stored,强化材料:r.ores||0,蘑菇盖:r.cap,毒液:r.venom,经验:r.xp,金币:r.gold,采纳技能卡:r.cards||0};
+    const stats={击败:r.kills,装备:r.gear,稀有及以上:r.rare,自动分解:r.salvaged,暗铁:r.iron,孢子:r.spore,晶核:r.core,入库暗铁:r.stored,强化材料:r.ores||0,蘑菇盖:r.cap,毒液:r.venom,经验:r.xp,金币:r.gold,采纳卡片:r.cards||0};
     return `<div class="j-lead"><small>${autoReport?'挂机中 · 打开时统计':'上次挂机战报'}</small><h3>${Math.floor(r.seconds/60)} 分 ${Math.floor(r.seconds%60)} 秒　·　击败 ${r.kills} 只</h3><p>已计入角色与背包，装备数含自动分解。</p></div><div class="j-stats">${Object.entries(stats).map(([k,v])=>`<section>${k}<strong>${v}</strong></section>`).join('')}</div><div class="j-actions"><button data-panel-jump="inventory">检查战利品</button><button data-journal="route">继续探索</button></div>`;
   }
   const canBuild=([gold,iron,core])=>state.gold>=gold&&state.iron>=iron&&state.core>=core;
@@ -7202,12 +7289,12 @@
     else title.classList.add('exited');
   }
 
-  function renderDraft({title,subtitle,choices,refreshes,canRefresh,canBack,canSkip,recommendation}){
+  function renderDraft({title,subtitle,choices,refreshes,canRefresh,canBack,canSkip,recommendation,highlight}){
     const slots=runSlots();
     const cards=choices.map(({action,tag,id,icon,name,level,description,detail,kind},i)=>{
       icon??=classSkillIcon(state.weapon,id);
       const imageIcon=typeof icon==='string',art=Array.isArray(icon)?icon.map(v=>v*100/6+'%').join(' '):id==null?'100% 66.6667%':`${(id+2)*100/6}% var(--weapon-y)`;
-      const recommended=action===recommendation?.action;
+      const recommended=action===highlight;
       return `<button type="button" data-pick="${escapeHtml(action)}" class="draft-card ${kind}${recommended?' recommended':''}">
         <span class="draft-corner">${escapeHtml(tag)}${recommended?'<strong>推荐</strong>':''}<kbd>${i+1}</kbd></span>
         <i class="draft-emblem" aria-hidden="true" style="${imageIcon?`--branch-image:url('${icon}');--branch-size:100% 100%;--art:0% 0%`:`--art:${art}`}"></i>

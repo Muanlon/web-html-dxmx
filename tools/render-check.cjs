@@ -792,6 +792,7 @@ async function main() {
   require('./test-combat-run.cjs')(harness);
   require('./test-archer.cjs')(harness);
   require('./test-draft.cjs')(harness);
+  require('./test-endless-rewards.cjs')(harness);
   require('./test-skills.cjs')(harness);
   require('./test-infinity.cjs')(harness);
   require('./test-enhance.cjs')(harness);
