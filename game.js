@@ -666,12 +666,14 @@
   // Four active skills, the combo and dodge passives, then the finisher.
   // Each path stores three choices, the Lv.5 unlock and a separate evolution choice.
   const skillPath=id=>state.skillPaths?.[id]||[];
-  const skillPoints=()=>Math.min(35,state.level)-Object.values(state.skillPaths||{}).reduce((n,path)=>n+path.length,0);
+  const skillSpent=()=>Object.values(state.skillPaths||{}).reduce((n,path)=>n+path.length,0);
+  const skillPoints=()=>(practice?35:Math.min(35,state.level))-skillSpent();
   const trained=(id,tier,option)=>skillPath(id)[tier-2]===option;
   const evolved=(id,option)=>skillPath(id)[4]===option;
   const skillPair=()=>state.skillPair||[...new Set([...runPlan().order,0,2])].slice(0,2);
   function explorationSkills(){
-    return skillPair().map(id=>{
+    const ids=practice&&!practice.travel?[0,1,2,3]:skillPair();
+    return ids.map(id=>{
       const path=skillPath(id);
       return {id,level:Math.min(5,path.length+1),evo:(path[4]??-1)+1,branches:path.slice(0,3)};
     });
@@ -5198,7 +5200,7 @@
   }
   const touchLayoutPanel=()=>handheld?`<section class="settings-panel"><div><small>TOUCH CONTROLS</small><h3>自定义按键位置</h3><p>选中按键调整大小和透明度，拖动改变位置。布局保存在本机。</p></div><button class="sound-control" data-layout="edit">调整布局</button></section>`:'';
   const keyBindingPanel=()=>`<section class="settings-panel key-settings"><div><small>KEY BINDINGS</small><h3>自定义按键</h3><p>点击一个操作，再按下新的键位。相同按键不能重复绑定，Esc 取消设置。</p></div><div class="key-binding-grid">${keyBindingDefs.map(([action,label])=>`<button data-bind-action="${action}" class="${pendingBinding===action?'awaiting':''}"><span>${label}</span><kbd>${pendingBinding===action?'请按键…':keyName(state.keyBindings[action])}</kbd></button>`).join('')}</div><button class="sound-control" data-reset-bindings>恢复默认键位</button></section>`;
-  const presentationSettingsPanel=()=>`<section class="settings-panel"><div><small>VISUAL EFFECTS</small><h3>画面表现</h3><p>完整效果保留环境氛围与更多粒子；精简效果降低闪光、震屏和粒子密度。</p></div><div class="settings-options"><button class="sound-control ${state.effectLevel==='full'?'active':''}" data-effect-level="full">完整效果</button><button class="sound-control ${state.effectLevel==='reduced'?'active':''}" data-effect-level="reduced">精简效果</button></div></section><section class="settings-panel"><div><small>MOBILE FEEDBACK</small><h3>手机震动反馈</h3><p>在受击、暴击和区域完成时提供短促触觉反馈。</p></div><button class="sound-control ${state.vibration?'active':'muted'}" data-vibration-toggle>${state.vibration?'震动已开启':'震动已关闭'}</button></section><section class="settings-panel"><div><small>CHARACTERS</small><h3>选择角色</h3><p>保存当前进度，返回标题后可选择其他角色。</p></div><button class="sound-control" data-return-title>返回标题</button></section>`;
+  const presentationSettingsPanel=()=>`<section class="settings-panel"><div><small>VISUAL EFFECTS</small><h3>画面表现</h3><p>完整效果保留环境氛围与更多粒子；精简效果降低闪光、震屏和粒子密度。</p></div><div class="settings-options"><button class="sound-control ${state.effectLevel==='full'?'active':''}" data-effect-level="full">完整效果</button><button class="sound-control ${state.effectLevel==='reduced'?'active':''}" data-effect-level="reduced">精简效果</button></div></section><section class="settings-panel"><div><small>MOBILE FEEDBACK</small><h3>手机震动反馈</h3><p>在受击、暴击和区域完成时提供短促触觉反馈。</p></div><button class="sound-control ${state.vibration?'active':'muted'}" data-vibration-toggle>${state.vibration?'震动已开启':'震动已关闭'}</button></section>`;
 
   const talentPips=(n,max)=>`<div class="talent-pips">${Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   function talentPreview(node,rank){
@@ -5231,7 +5233,7 @@
     const needs=(selected.requires||[]).filter(([id,min])=>talentRank(id)<min).map(([id,min])=>`<button data-talent-node="${id}">${talentNode(id).name} ${talentRank(id)}/${min} ›</button>`);
     if(selected.gate>talentSpent())needs.unshift(`<span>本职业还需投入 ${selected.gate-talentSpent()} 点</span>`);
     return `<section class="mastery" style="--path:${selected.color}">
-      <div class="mastery-score"><strong>可用 ${state.talentPoints} 点</strong><span>${weaponData[state.weapon].name} · 已投入 ${talentSpent()} 点</span><button data-refund-preview ${talentSpent()?'':'disabled'}>重置本职业</button></div>
+      <div class="mastery-score"><strong>可用 ${state.talentPoints} 点</strong><span>${weaponData[state.weapon].name} · 已投入 ${talentSpent()} 点</span><button data-refund-preview ${talentSpent()?'':'disabled'} title="免费返还当前职业全部天赋点">重置天赋</button></div>
       <nav aria-label="天赋分支">${tabs}</nav>
       <div class="mastery-body">
         <div class="mastery-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links.join('')}</svg>${orbs}</div>
@@ -5671,6 +5673,7 @@
     return {k:'QUICK ITEMS',t:item.name,h:`<div class="pack-actions" data-item="${id}"><i></i><b>${item.desc}　×${count}</b><button data-use-item="${id}" ${count?'':'disabled'}>使用</button></div>
       <div class="pack-bind">${state.quickItems.map((bound,slot)=>`<button data-bind-quick="${id}" data-quick-slot="${slot}" ${count?'':'disabled'}>绑定至快捷栏 ${slot+1}<small>${quickItemData[bound]?.name||'空位'}</small></button>`).join('')}</div>`};
   }
+  const subpanelShell=`<div class="inventory-subpanel-mask" data-inventory-subpanel-overlay hidden><section class="inventory-subpanel-dialog" data-inventory-subpanel-dialog><header><div><small data-inventory-subpanel-kicker></small><h3 data-inventory-subpanel-title></h3></div><button data-close-inventory-subpanel aria-label="关闭">×</button></header><div class="inventory-subpanel-body" data-inventory-subpanel-body></div></section></div>`;
   const inventoryPanel=()=>{
     const title=titleData[state.cosmetics.title]?.name||'初来乍到',name=escapeHtml(state.playerName);
     const selected=selectedSalvage(),selecting=salvageSelection!==null;
@@ -5697,7 +5700,7 @@
         <div class="inventory-grid">${inventoryGrid()}</div>
         ${inventoryFilter==='items'?quickBindPanel():''}
         <footer><span><i class="pack-coin"></i><b data-stat="gold">${state.gold.toLocaleString()}</b></span>${selecting?`<div class="salvage-quality-picks" aria-label="按品质选择装备">${salvageTiers.map(id=>{const items=salvageByQuality(id),count=items.filter(gear=>salvageSelection.has(gear.id)).length,checked=items.length>0&&count===items.length;return `<button type="button" role="checkbox" aria-checked="${checked?'true':count?'mixed':'false'}" data-gear-action="salvageQuality" data-i="${id}" ${items.length?'':'disabled'}><i>${checked?'✓':count?'−':''}</i>${gearQualities[id].name}</button>`;}).join('')}</div><button data-gear-action="salvageConfirm" ${selected.length?'':'disabled'}>确认分解（${selected.length}）</button>`:'<button data-gear-action="salvageAll">一键分解</button><button data-inventory-sort>整理背包</button>'}</footer>
-      </section><div class="inventory-name-mask" data-name-editor-overlay hidden><section class="inventory-name-dialog"><button class="inventory-name-close" data-close-name-editor aria-label="关闭">×</button><small>PLAYER NAME</small><h3>修改角色名字</h3><p>角色名字会同步显示在角色头顶和聊天消息中，最多 12 个字符。</p><label class="profile-name-form"><input id="profileNameInput" maxlength="12" value="${name}" aria-label="角色名字"><button data-save-name>确认修改</button></label></section></div><div class="inventory-subpanel-mask" data-inventory-subpanel-overlay hidden><section class="inventory-subpanel-dialog" data-inventory-subpanel-dialog><header><div><small data-inventory-subpanel-kicker></small><h3 data-inventory-subpanel-title></h3></div><button data-close-inventory-subpanel aria-label="关闭">×</button></header><div class="inventory-subpanel-body" data-inventory-subpanel-body></div></section></div></div>`;};
+      </section><div class="inventory-name-mask" data-name-editor-overlay hidden><section class="inventory-name-dialog"><button class="inventory-name-close" data-close-name-editor aria-label="关闭">×</button><small>PLAYER NAME</small><h3>修改角色名字</h3><p>角色名字会同步显示在角色头顶和聊天消息中，最多 12 个字符。</p><label class="profile-name-form"><input id="profileNameInput" maxlength="12" value="${name}" aria-label="角色名字"><button data-save-name>确认修改</button></label></section></div>${subpanelShell}</div>`;};
   const oreIcon=(key,tier=0)=>{
     const {index}=forge.materials[key];
     return `<i class="ore-icon grade-${tier}" style="background-position:${index%4*100/3}% ${index<4?0:100}%"></i>`;
@@ -6044,8 +6047,22 @@
     if(reset)showSkill(skillPair()[0]);
     const locked=!!cardBuild(state.run);
     const model={...treeView,roleName:gearJobs[state.weapon],skills:skillTree(),order:state.weapon==='sword'?[0,2,1,3]:[0,1,2,3],
-      points:skillPoints(),pair:locked?runSlots().map(s=>s.id):skillPair(),locked};
+      points:skillPoints(),spent:skillSpent(),currentSpent:skillPath(treeView.selected).length,training:!!practice,
+      pair:locked||practice?runSlots().map(s=>s.id):skillPair(),locked};
     return {k:'DAYLESS',t:'技能',h:window.DaylessSkills.render(model)};
+  }
+  function applySkillChanges(ids){
+    if(practice){
+      player.skillCd.fill(0);
+      for(const id of ids){
+        const field=$('#lab-skill-'+id),path=skillPath(id);
+        if(!field)continue;
+        field.value=Math.min(5,path.length+1);
+        for(let tier=0;tier<3;tier++)$('#lab-branch-'+id+'-'+tier).value=path[tier]??0;
+        $('#lab-evo-'+id).value=(path[4]??-1)+1;
+      }
+    }
+    refreshLoadout();save(false);audio.sfx('choose');
   }
   function treeAction(action,value){
     const v=treeView,id=v.selected,path=skillPath(id);
@@ -6056,16 +6073,25 @@
       state.skillPaths[id]=[...path,path.length===3?0:v.option];
       showSkill(id);
       if(path.length===3)treeView.option=v.option;
-      refreshLoadout();save(false);audio.sfx('choose');
+      applySkillChanges([id]);
     }
-    if(action==='equip'&&!cardBuild(state.run))v.pick=skillPair().slice();
-    if(action==='cancel')v.pick=null;
+    if(action==='refund'&&skillSpent())v.refund=true;
+    if(action==='reset'&&v.refund){
+      const all=value==='all',count=all?skillSpent():path.length;
+      if(!count)return;
+      const ids=all?Object.keys(state.skillPaths):[id];
+      for(const key of ids)delete state.skillPaths[key];
+      showSkill(id);applySkillChanges(ids);
+      notify(`已返还 ${count} 技能点`);
+    }
+    if(action==='equip'&&!practice&&!cardBuild(state.run))v.pick=skillPair().slice();
+    if(action==='cancel'){v.pick=null;v.refund=false;}
     if(action==='slot'&&v.pick){
       const k=+value;
       if(v.pick.includes(k))v.pick=v.pick.filter(n=>n!==k);
       else{if(v.pick.length===2)v.pick.pop();v.pick.push(k);}
     }
-    if(action==='confirm'&&v.pick?.length===2&&!cardBuild(state.run)){
+    if(action==='confirm'&&v.pick?.length===2&&!practice&&!cardBuild(state.run)){
       state.skillPair=v.pick;v.pick=null;
       refreshLoadout();save(false);audio.sfx('choose');
     }
@@ -6129,7 +6155,18 @@
     campTravel:()=>({k:'DAYLESS · ATLAS',t:state.zone==='camp'?'出征版图':'章节地图',h:campTravelPanel()}),
     warehouse:()=>({k:'所有角色共用 · 每次存取一件',t:'共享仓库',h:warehousePanel()}),
     hunter:()=>({k:'DEMON HUNTER',t:'猎魔委托与区域图鉴',h:`<div class="hunter-intro"><img src="assets/npc-hunter-ink-v4.fine.webp" alt="猎魔人维克"><div><small>猎魔人 · 维克</small><h3>Boss 只存在于独立猎魔场</h3><p>逐图推进至本章终点后挑战首领，胜利后开放下一章。首章还需接取终幕主线。</p></div></div><div class="hunter-atlas">${hunterPanel()}</div>`}),
-    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`<nav class="settings-session-actions" aria-label="游戏会话"><button class="sound-control" data-leave="roles">返回选角</button><button class="sound-control" data-leave="exit">退出游戏</button></nav>${soundSettingsPanel()}${touchLayoutPanel()}${fullscreenPanel()}${handheld?'':keyBindingPanel()}<section class="settings-panel debug-settings"><div><small>MAP DEBUG EDITOR</small><h3>场景调试与编辑</h3><p>${state.zone==='forest'?'近景资源可移动与缩放。修改后自动保存。':state.zone==='camp'?'NPC 与站立平台均可上下左右移动、缩放；修改后自动保存。':'当前场景不支持调试编辑。'}</p></div><button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle>${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button></section><section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>`}),
+    settings:()=>({k:'GAME OPTIONS',t:'游戏设置',h:`
+      <nav class="settings-session-actions" aria-label="游戏会话">
+        <button class="sound-control" data-leave="roles">返回选角</button>
+        <button class="sound-control" data-leave="exit">退出游戏</button>
+      </nav>
+      <section class="settings-panel debug-settings" aria-label="调试与练习">
+        <button class="sound-control ${mapEditor.enabled?'active':''}" data-debug-toggle title="${state.zone==='forest'?'近景资源可移动与缩放。修改后自动保存。':state.zone==='camp'?'可移动和缩放 NPC 与站立平台，修改后自动保存。':'当前场景不支持调试编辑。'}">${mapEditor.enabled?'完成编辑并应用':'开启调试模式'}</button>
+        <button class="sound-control" data-practice="enter" title="测试职业、技能分支、装备和材料，离开后恢复原角色。">${practice?'练功房配置':'进入练功房'}</button>
+      </section>
+      ${soundSettingsPanel()}${touchLayoutPanel()}${fullscreenPanel()}${handheld?'':keyBindingPanel()}
+      <section class="settings-panel"><div><small>DAMAGE DISPLAY</small><h3>伤害数字模式</h3><p>逐条显示每次伤害，或在短时间内累计为一个总伤害数字。</p></div><div class="settings-options"><button class="sound-control ${state.damageMode==='stack'?'active':''}" data-damage-mode="stack">逐条堆叠</button><button class="sound-control ${state.damageMode==='cumulative'?'active':''}" data-damage-mode="cumulative">累计爆发</button></div></section>
+      ${presentationSettingsPanel()}`}),
     inventory:()=>({k:'CHARACTER & PACK',t:'角色与背包',h:inventoryPanel()}),
     titleSelector:()=>({k:'PLAYER PROFILE',t:'称号列表',h:titleSelectorPanel()}),
     badgeSelector:()=>({k:'PLAYER BADGES',t:'选择徽章',h:badgeSelectorPanel()}),
@@ -6176,7 +6213,7 @@
       </div><button class="primary" data-practice="equip">生成并穿戴</button><button data-practice="set">生成并穿戴六件套</button><button data-practice="bag">生成到背包</button><button data-practice="drop">生成地面掉落</button><button data-practice="unequip">卸下全部装备</button></section>
       <section><h3>材料、道具与金币</h3><div class="practice-fields">${select('material','选择资源',[['gold','金币'],['iron','暗铁'],['spore','腐化孢子'],['core','异星晶核'],['inventory:potion','生命药剂'],['inventory:mushroomCap','蘑菇盖'],['inventory:venom','毒液'],...ores],'iron')}${number('amount','设为数量',10000)}</div>
       <button class="primary" data-practice="material">设置所选资源数量</button><button data-practice="stock">全部材料与金币补满</button><button data-practice="inventory">打开背包</button><button data-practice="forge">打开锻造</button></section>
-      <div class="practice-footer"><button class="primary" data-practice="resume">开始验证 / 关闭配置</button><button data-practice="exit">退出练功房</button></div></div>`};
+      <div class="practice-footer"><button class="primary" data-practice="resume">开始验证 / 关闭配置</button><button data-practice="exit">退出练功房</button></div></div>${subpanelShell}`};
   }
   function enterPractice(){
     if(practice){openPanel('practice');return;}
@@ -6185,10 +6222,11 @@
     practice={saved:structuredClone(state),buffs:{...player.buffs},x:player.x,lane:player.laneOffset,dir:player.dir,bossMap:{...maps.boss},
       life:true,mana:true,cooldown:false,immortal:true,moving:false,ultimate:!!state.jobUpgrades[state.weapon],enemy:'mush',chapter:0,count:1,enemyLevel:1,enemyHp:100000,enemyAttack:10,poise:150,distance:220,damage:0,travel:true};
     state=structuredClone(state);state.auto=false;state.tutorial=null;state.trackedTasks={};state.tasksCollapsed=true;player.buffs=Object.fromEntries(Object.keys(player.buffs).map(id=>[id,0]));
-    state.channels=fresh().channels;state.level=Math.max(35,state.level);state.jobs[state.weapon]=true;state.talentPoints=MAX_TALENT_POINTS;
-    enterZone('boss',220,false);practice.travel=false;state.run.slots=[0,1,2,3].map(id=>({id,level:1,evo:0,branches:[]}));
+    state.channels=fresh().channels;state.level=Math.max(35,state.level);state.jobs[state.weapon]=true;state.talentPoints=MAX_TALENT_POINTS-talentSpent();
+    enterZone('boss',220,false);practice.travel=false;state.run.slots=explorationSkills();
     Object.assign(maps.boss,{name:'练功房',minLevel:1,maxLevel:MAX_LEVEL});explorationSites=[];enemies=[];combatBanner=null;gearOffers.length=0;$('#quickEquip').classList.add('hidden');offer.hidden=true;
     $('.game-wrap').classList.add('practice-mode');$('#practiceControls').hidden=false;
+    if(handheld)applyTouchLayout(gameWrap.getBoundingClientRect());
     resetPracticeTargets();syncPracticeBar();openPanel('practice');$('#panelBody').scrollTop=0;
   }
   function leavePractice(){
@@ -6198,6 +6236,7 @@
     enterZone(saved.zone,session.x,false,saved.fieldMapId,saved.run?.endless);
     state=saved;player.laneOffset=session.lane;player.dir=session.dir;player.y=actorFloorY(basePlatformAt(state.zone,player.x),player.laneOffset)-player.h;
     practice=null;pendingAttacks.length=0;gearOffers.length=0;$('#quickEquip').classList.add('hidden');resetTalentCombat();player.buffs=session.buffs;$('#practiceControls').hidden=true;$('.game-wrap').classList.remove('practice-mode');
+    if(handheld)applyTouchLayout(gameWrap.getBoundingClientRect());
     camera=targetCameraX();syncHud();save(false);notify('已退出练功房 · 原角色数据已恢复');
   }
   function resetPracticeTargets(){
@@ -6220,7 +6259,7 @@
   }
   function syncPracticeBar(){
     if(!practice)return;
-    $('#practiceSkills').innerHTML=skillNames().map((name,i)=>`<button data-practice="cast-${i}">${i+1} · ${name}</button>`).join('')+`<button data-practice="passive">${state.weapon==='bow'?'精准':'职业被动'}</button><button data-practice="dodge">${state.weapon==='bow'?'迅捷 · 闪避':'完美闪避'}</button>`;
+    $('#practiceSkills').innerHTML=skillNames().map((name,i)=>`<button data-practice="cast-${i}"><small>${i+1} · </small>${name}</button>`).join('')+`<button data-practice="passive">${state.weapon==='bow'?'精准':'职业被动'}</button><button data-practice="dodge">${state.weapon==='bow'?'迅捷<small> · </small>闪避':'完美闪避'}</button>`;
     $('#miniMapZone').textContent='练功房';$('#practiceDamage').textContent='累计伤害 '+Math.round(practice.damage).toLocaleString();
   }
   function practiceGear(slot){
@@ -6234,7 +6273,8 @@
     if(!practice)return;
     if(action==='exit'){leavePractice();return;}
     if(action==='config'){openPanel('practice');$('#panelBody').scrollTop=0;return;}
-    if(['inventory','forge','talents','battle'].includes(action)){openPanel(action);return;}
+    if(action==='talents'||action==='battle'){openInventorySubpanel(action);return;}
+    if(action==='inventory'||action==='forge'){openPanel(action);return;}
     if(action==='resume'){$('#panel').close();return;}
     if(action==='clear'){enemies=[];attacks=[];pendingAttacks.length=0;effects=[];particles=[];drops=[];starfallUltimate=null;syncHud();return;}
     if(action==='reset'){resetPracticeTargets();return;}
@@ -6266,17 +6306,15 @@
       }
       for(const flag of ['life','mana','cooldown','immortal','moving','ultimate'])practice[flag]=$('#lab-'+flag).checked;
       state.jobUpgrades[job]=practice.ultimate;
-      if(changed){state.equipment=Object.fromEntries(gearSlotOrder.map(id=>[id,null]));state.skillPaths={};state.run.slots=[0,1,2,3].map(id=>({id,level:1,evo:0,branches:[]}));}
+      if(changed){state.equipment=Object.fromEntries(gearSlotOrder.map(id=>[id,null]));state.skillPaths={};state.run.slots=explorationSkills();selectedTalentNode='';state.talentPoints=MAX_TALENT_POINTS-talentSpent();}
       resetPracticeTargets();syncPracticeBar();openPanel('practice');notify('测试角色设置已应用');return;
     }
     if(action==='skills'){
-      state.run.slots=[];
       for(let i=0;i<7;i++){
         const level=practiceValue('skill-'+i,1,1,5),branches=[0,1,2].map(t=>practiceValue('branch-'+i+'-'+t,0,0,2)),evo=level===5?practiceValue('evo-'+i,0,0,2):0;
         state.skillPaths[i]=branches.slice(0,Math.min(3,level-1));if(level===5){state.skillPaths[i].push(0);if(evo)state.skillPaths[i].push(evo-1);}
-        if(i<4)state.run.slots.push({id:i,level,evo,branches:branches.slice(0,Math.min(3,level-1))});
       }
-      player.skillCd.fill(0);syncHud();notify('七项技能与分支配置已应用');return;
+      player.skillCd.fill(0);refreshLoadout();notify('七项技能与分支配置已应用');return;
     }
     if(action==='targets'){
       practice.enemy=$('#lab-enemy').value;
@@ -6312,7 +6350,7 @@
     if(id==='practice'&&!practice){enterPractice();return;}
     if(id==='missions'){journeyTab='missions';id='journey';}
     if(id!=='inventory'||!$('#panel').open)salvageSelection=null;
-    clearControls();const p=id==='practice'?practicePanel():panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(id==='settings')$('#panelBody').insertAdjacentHTML('beforeend','<section class="settings-panel"><div><h3>练功房</h3><p>测试所有职业、技能分支、装备和材料，离开后恢复原角色。</p></div><button class="sound-control" data-practice="enter">'+(practice?'练功房配置':'进入练功房')+'</button></section>'+presentationSettingsPanel());if(!$('#panel').open)$('#panel').show();}
+    clearControls();const p=id==='practice'?practicePanel():panels[id]();$('#panel').dataset.id=id;$('#panelKicker').textContent=p.k;$('#panelTitle').textContent=p.t;$('#panelBody').innerHTML=p.h;if(id==='inventory')syncInventory();if(!$('#panel').open)$('#panel').show();}
   function closeNameEditorOverlay(){const overlay=$('[data-name-editor-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;return true;}
   function openInventorySubpanel(id,panel=panels[id]?.()){const overlay=$('[data-inventory-subpanel-overlay]'),dialog=$('[data-inventory-subpanel-dialog]');if(!overlay||!dialog||!panel)return;closeNameEditorOverlay();overlay.dataset.subpanel=id;dialog.dataset.size={characterDetails:'stats',growth:'stats',appearance:'stats',gear:'compare',item:'compare',titleSelector:'medium',codex:'large',talents:'talent',battle:'battle'}[id]||'medium';$('[data-inventory-subpanel-kicker]').textContent=panel.k;$('[data-inventory-subpanel-title]').textContent=panel.t;$('[data-inventory-subpanel-body]').innerHTML=panel.h;$('[data-inventory-subpanel-body]').scrollTop=0;overlay.hidden=false;}
   function closeInventorySubpanel(){const overlay=$('[data-inventory-subpanel-overlay]');if(!overlay||overlay.hidden)return false;overlay.hidden=true;delete overlay.dataset.subpanel;return true;}
@@ -6362,7 +6400,6 @@
       return;
     }
     if(b.dataset.track){toggleTaskPin(b);return;}
-    if(b.hasAttribute('data-return-title')){returnToTitle();return;}
     if(b.dataset.leave){returnToTitle(b.dataset.leave);return;}
     if(b.dataset.layout){editTouchLayout(b.dataset.layout);return;}
     if(b.dataset.explore){handleExplorationAction(b.dataset.explore);return;}
@@ -6865,9 +6902,14 @@
     const [x,y]=position;
     // Leave room for the other quick items when the phone is too narrow for their saved spacing.
     const slot=el.dataset.quickSlot;
-    const reserve=slot!==undefined&&x===defaultTouchLayout['item'+slot][0]?(2-slot)*(base.width+3):0;
+    let reserve=slot!==undefined&&x===defaultTouchLayout['item'+slot][0]?(2-slot)*(base.width+3):0;
+    // Raising the default dodge button above the test bar brings it level with attack.
+    if(practice&&!touchDraft&&el.dataset.action==='dash'&&x===defaultTouchLayout.dash[0]&&savedLayout.attack?.[0]===defaultTouchLayout.attack[0]){
+      reserve=area.right-$('.skill-dock .attack').getBoundingClientRect().left;
+    }
     const left=clamp(x*area.width-base.width/2,6,area.width-base.width-6-reserve);
-    const top=clamp(y*area.height-base.height/2,5,area.height-base.height-19);
+    const bottom=practice&&!touchDraft?$('#practiceControls').offsetTop-4:area.height-19;
+    const top=clamp(y*area.height-base.height/2,5,bottom-base.height);
     el.style.translate=`${left+area.left-base.left}px ${top+area.top-base.top}px`;
   }
   function applyTouchLayout(area){

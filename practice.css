@@ -1,11 +1,18 @@
 .practice-controls[hidden]{display:none}
-.practice-controls{position:absolute;z-index:12;left:8px;top:25%;width:242px;max-width:28%;padding:9px;border:1px solid #ad8b57;border-radius:8px;background:#2b211de8;color:#ffe9bd;font:inherit;font-size:12px;line-height:1.4;box-shadow:0 3px 16px #0006}
-.practice-controls header{display:flex;justify-content:space-between;gap:5px;margin-bottom:6px;font-size:11px}
-.practice-controls #practiceSkills,.practice-controls footer{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.practice-controls footer{margin-top:7px}
-.practice-controls button{padding:6px 3px;border:1px solid #9b794a;border-radius:5px;background:#513b2b;color:#ffe7bb;font:inherit;font-size:11px;font-weight:700;line-height:1.3;cursor:pointer;touch-action:manipulation}
-.practice-controls button:active{background:#87603a}
-.practice-mode #taskTracker{visibility:hidden}
+.practice-mode{--test-height:clamp(36px,10cqh,48px)}
+.practice-mode :is(#taskTracker,#chatWindow,#autoBtn),.practice-mode.adjusting-controls .practice-controls{visibility:hidden}
+.game-wrap.practice-mode:not(.touch-input) :is(.item-dock,.skill-dock){bottom:calc(var(--floor) + var(--test-height) + 5px)}
+.practice-controls{position:absolute;z-index:12;left:var(--edge-left);right:var(--edge-right);bottom:var(--floor);height:var(--test-height);max-width:1160px;margin:auto;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(2px,.45cqw,6px);color:#ffe9bd;font-size:clamp(10px,1.45cqw,13px)}
+.practice-controls header{position:absolute;bottom:calc(100% + 5px);justify-self:center;display:flex;gap:10px;padding:3px 10px;border:1px solid #ad8b5780;border-radius:6px;background:#231711cd;pointer-events:none}
+.practice-controls header b{color:#ffd17c}
+.practice-controls #practiceSkills,.practice-controls footer{display:contents}
+.practice-controls button{padding:0 1px;border:1px solid #bb955a;border-radius:6px;background:linear-gradient(#634731,#36251bee);color:#ffe7bb;font:inherit;font-weight:700;line-height:1.2;cursor:pointer;touch-action:manipulation}
+.practice-controls [data-practice="cast-4"]{border-color:#ffe09a;background:linear-gradient(#ffdc91,#c68036);color:#301b10}
+.practice-controls :is([data-practice="passive"],[data-practice="dodge"]){color:#c7ffeb;background:linear-gradient(#365b50,#1e322e);border-color:#84bba7}
+.practice-controls footer button{background:#30251ff2}
+.practice-controls button:active{filter:brightness(1.5);transform:translateY(1px)}
+@container(max-width:1020px){.practice-controls button small{display:none}.practice-controls [data-practice="ready"] span{display:block;font-size:0}}
+@container(max-height:490px){.practice-controls header{justify-self:start;bottom:calc(66cqh - var(--floor))}}
 #panel[data-id="practice"]{width:var(--panel-w);height:var(--panel-h)}
 #panel[data-id="practice"][open]{display:flex;flex-direction:column}
 #panel[data-id="practice"] .panel-head{flex-shrink:0}
@@ -27,4 +34,4 @@
 .practice-skill b{font-size:12px;color:#a5e0cf}
 .practice-footer{position:sticky;bottom:-1px;display:flex;gap:8px;justify-content:flex-end;padding:8px;background:#2b211cf5;border-top:1px solid #96754e}
 .practice-mode .practice-controls{pointer-events:auto}
-@container(max-width:650px){.practice-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.practice-skill{grid-template-columns:repeat(3,minmax(0,1fr))}.practice-controls{padding:5px;max-width:30%}.practice-controls button{font-size:10px;padding:5px 2px}}
+@container(max-width:650px){.practice-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.practice-skill{grid-template-columns:repeat(3,minmax(0,1fr))}}
