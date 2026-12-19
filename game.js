@@ -644,7 +644,7 @@
   const draftOpen=()=>!!$('#draft').open;
   const skillBrief={
     sword:['正面斩击，留下剑痕','剑气贯穿，引爆剑痕','近身旋斩，横扫周围','突进斩击，穿过敌群'],
-    bow:['速射两箭，短蓄力后射出第三箭，轻微击退并留下风印','蓄力命中后分裂 3 支小箭，追击目标身后的敌人','蓄力斜射上空，向前方降下 9 支箭，减速并引爆风印','召唤随行剪影 6 秒，同步普攻和施法，造成 40% 伤害'],
+    bow:['速射两箭，短蓄力后射出第三箭，轻微击退并留下风印','蓄力命中后分裂 3 支小箭，追击目标身后的敌人','蓄力斜射上空，向前方降下 9 支箭，减速并引爆风印','召唤随行剪影 6 秒，同步动作、普攻及全部技能，造成 40% 伤害'],
     staff:['发射一枚孢光弹，命中首个敌人后消散并施加凝霜','从杖尖向前喷出短程冰雾，攻击近处敌人','地浪疾行后形成漩涡并施加凝霜，最后水球砸地击退敌人','陨星坠落，引爆凝霜']
   };
   const runPlan=()=>state.draftPlans?.[state.weapon]||{order:[],evo:1,swap:false,refresh:false};
@@ -1158,15 +1158,19 @@
     if(chain||bow){
       const dist=t=>Math.abs(t.x+t.w/2-x);
       const target=enemies.filter(t=>!t.dead&&t!==e&&dist(t)<240&&Math.abs(t.floorY-e.floorY)<=30).sort((l,r)=>dist(l)-dist(r))[0];
-      if(target)trackingArrow(x,y,target,(chain?.45:0)+(bow?.7:0),true);
+      if(target)for(const group of bowCasts(attackGroup(1))){
+        trackingArrow(x,y-(group.shadow?18:0),target,(chain?.45:0)+(bow?.7:0),true,group);
+      }
     }
     if(state.weapon==='staff'&&hasRelic())addAttack({kind:'rootBurst',gearProc:true,x:x-67,y:e.floorY-115,w:134,h:126,
       laneY:e.floorY,damage:attackPower()*.28,dir:1,life:1.5,maxLife:1.5,nextTick:1,delay:0,color:'#83f3ac'});
   }
   function gearDodge(dx){
-    if(gearAffix('shadow')&&state.zone!=='camp')addAttack({kind:'slash',gearProc:true,
-      x:player.x+player.w/2-72,y:player.y-14,w:144,h:86,damage:attackPower()*.95,dir:dx?Math.sign(dx):player.dir,
-      delay:.1,life:.32,maxLife:.32,maxTargets:3,color:'#ffce85',talentEcho:true});
+    if(!gearAffix('shadow')||state.zone==='camp')return;
+    const dir=Math.sign(dx)||player.dir;
+    for(const group of bowCasts(attackGroup(3)))addAttack({kind:'slash',gearProc:true,group,
+      x:player.x+player.w/2-72+(group.shadow?shadowOffset(dir):0),y:player.y-14,w:144,h:86,damage:attackPower()*.95,dir,
+      delay:.1,life:.32,maxLife:.32,color:'#ffce85',talentEcho:true});
   }
   function rollQuality(type){const r=Math.random();if(type==='boss')return r<.18?'legendary':r<.72?'epic':'rare';if(type==='elite')return r<.06?'legendary':r<.32?'epic':r<.8?'rare':'uncommon';return r<.01?'legendary':r<.08?'epic':r<.25?'rare':r<.58?'uncommon':'common';}
   const questDefs={
@@ -2549,8 +2553,7 @@
       audio.skill(state.weapon,4,jobSkillUpgraded());
       castSkill(4,group);
     }else if(state.weapon==='bow'){
-      chaseVolley(e,5,true,.8,group);
-      if(bowShadow)chaseVolley(e,5,true,.8,shadowGroup(group));
+      chaseVolley(e,5,.8,group);
     }
     else addAttack({kind:state.weapon==='sword'?'jobBlade':'nova',x:cx-170,y:e.floorY-160,w:340,h:215,laneY:e.floorY,damage:attackPower()*3.5,dir:player.dir,color:'#d9fff1',life:.75,maxLife:.75,maxTargets:8,stun:.45,group});
   }
@@ -2560,9 +2563,10 @@
     comboPeak=comboCount;
     const counters=player.talentCounters;
     if(state.weapon==='bow'){
-      if(comboCount%15===0&&talentRank('barrage'))chaseVolley(e,3,true,.6);
+      if(comboCount%15===0&&talentRank('barrage'))chaseVolley(e,3,.6);
       if(comboCount%30===0&&talentRank('skyNet')){
-        addAttack({x:combatViewX(),y:0,w:BASE_W,h:H,life:1.2,maxLife:1.2,damage:attackPower()*1.15,dir:player.dir,color:'#d7e58a',kind:'rain',vx:0,slow:3,stun:.8,gearProc:true,maxTargets:12});
+        for(const group of bowCasts(attackGroup(12)))addAttack({x:combatViewX(),y:0,w:BASE_W,h:H,life:1.2,maxLife:1.2,
+          damage:attackPower()*1.15,dir:player.dir,color:'#d7e58a',kind:'rain',vx:0,slow:3,stun:.8,gearProc:true,group});
       }
     }else{
       const sword=state.weapon==='sword',echo=talentRank(sword?'resonance':'starEcho');
@@ -2696,11 +2700,15 @@
           group:{...attackGroup(1),passive:true}});
       }
     }
-    if(a.group.finisher&&!a.group.triggered&&!a.group.shadow){
+    if(a.group.finisher&&!a.group.triggered){
       a.group.triggered=true;
       if(trained(6,2,1))stun+=1;
-      if(trained(6,3,0))addAttack({kind:'nova',x:e.x+e.w/2-115,y:e.floorY-145,w:230,h:160,laneY:e.floorY,
-        damage:attackPower()*1.5,dir:a.dir,color:'#fff1af',life:.55,maxLife:.55,group:{...attackGroup(8),passive:true}});
+      if(trained(6,3,0)){
+        const x=a.group.shadow&&a.kind==='divine'?a.x+a.w/2:e.x+e.w/2;
+        addAttack({kind:'nova',x:x-115,y:e.floorY-145,w:230,h:160,laneY:e.floorY,
+          damage:attackPower()*1.5,dir:a.dir,color:'#fff1af',life:.55,maxLife:.55,
+          group:{...attackGroup(8),passive:true,shadow:a.group.shadow,bonus:a.group.shadowPower}});
+      }
     }
     if(a.group.skill!==undefined&&!a.group.linked&&!a.talentEcho&&!a.group.shadow){
       if(branch.heal)state.hp=Math.min(state.maxHp,state.hp+Math.ceil(state.maxHp*branch.heal));
@@ -2885,9 +2893,10 @@
       const orb=kind==='orb',magic=orb||kind==='orbBig';
       const x=magic?player.x+player.w/2+dir*(orb?40:26)-w/2:dir>0?player.x:player.x+player.w-w;
       const y=orb?player.y+player.h-24-h/2-leapHeight():player.y+18+yOffset;
-      addAttack({x:x+(group?.shadow?shadowOffset(dir):0),y,launchY:magic?undefined:player.y+player.h-42-leapHeight(),w,h,life,maxLife:life,damage,dir,color,kind,vx:dir*speed,group,...combatMods(kind)});
-      if(magic||group?.shadow)return;
-      effects.push({x:player.x+player.w/2,y:player.y+21-leapHeight(),dir,kind:'bowShot',life:.31,maxLife:.31,color});
+      const offset=group?.shadow?shadowOffset(dir):0,originX=player.x+player.w/2+offset;
+      addAttack({x:x+offset,y,originX,launchY:magic?undefined:player.y+player.h-42-leapHeight(),w,h,life,maxLife:life,damage,dir,color,kind,vx:dir*speed,group,...combatMods(kind)});
+      if(magic)return;
+      effects.push({x:originX,y:player.y+21-leapHeight(),dir,kind:'bowShot',shadow:group?.shadow,life:.31,maxLife:.31,color});
     },delay+releaseDelay*1000);
   }
   function attackInterval(){
@@ -2916,8 +2925,7 @@
       player.shotDir=player.dir;
       const shot=attackGroup(1);
       if(player.buffs.bowHaste>0&&trained(5,3,1))shot.branch={slow:1};
-      fireProjectile('arrow',mult,670,.58,78,88,0,-42,shot);
-      if(bowShadow)fireProjectile('arrow',mult,670,.58,78,88,0,-42,shadowGroup(shot));
+      for(const group of bowCasts(shot))fireProjectile('arrow',mult,670,.58,78,88,0,-42,group);
       return;
     }
     kind=kind||'slash';const x=player.dir>0?player.x:player.x-range,color=kind==='cleave'?'#69f0c5':weaponData[state.weapon].color,life=kind==='cleave'?.42:.32;
@@ -2945,6 +2953,7 @@
   // Keep both bows facing the cast while the player can still move in either direction.
   const heroFacing=()=>state.weapon==='bow'&&player.attackTime>.055&&player.dash<=0?player.shotDir||player.dir:player.dir;
   const shadowOffset=(dir=heroFacing())=>clamp(player.x-62*dir,0,zoneWidth-player.w)-player.x;
+  const bowCasts=source=>bowShadow?[source,shadowGroup(source)]:[source];
   function shadowGroup(source){
     // The clone copies the cast, never its MP cost, on-cast rewards or combo triggers.
     const {branch,bonus,evo}=bowShadow,art=source.skill!==undefined||source.finisher;
@@ -2953,7 +2962,7 @@
     for(const [k,v] of Object.entries({slow:branch.slow,controlled:branch.controlled,crit:.03*talentRank('retreatShot'),execute:evo===2?.3:0})){
       if(v)mods[k]=(mods[k]||0)+v;
     }
-    return {...source,...attackGroup(source.maxTargets),branch:mods,passive:true,shadow:true,bonus:(source.bonus||1)*power};
+    return {...source,...attackGroup(source.maxTargets),branch:mods,passive:true,shadow:true,shadowPower:power,bonus:(source.bonus||1)*power};
   }
   function castBow(i,group,damage,counterX){
     const dir=player.dir,origin=player.x+player.w/2,kind=bowKinds[i];
@@ -2970,11 +2979,10 @@
       burst(origin+shadowOffset(),player.y+18,'#ad91ee',14);
       return;
     }
-    const copies=bowShadow?[group,shadowGroup(group)]:[group];
     const ahead=(group.aim-origin)*dir;
     const aim=counterX??(i===4&&ahead>=0&&ahead<420?group.aim:origin+dir*195);
     const laneY=actorFloorY(platforms()[0],player.laneOffset);
-    for(const source of copies){
+    for(const source of bowCasts(group)){
       const shadow=source.shadow,xAtRelease=()=>player.x+player.w/2+(shadow?shadowOffset(dir):0);
       effects.push({kind:'bowDraw',style:kind,x:origin,y:player.y,dir,life:charge,maxLife:charge,shadow});
       if(i<2){
@@ -2997,11 +3005,13 @@
         if(i===2){
           scheduleAttack(()=>addAttack({x:aim-155,y:laneY-270,laneY,w:310,h:270,life:1.15,maxLife:1.15,damage:damage*2.2,
             dir,color:shadow?'#bda2ef':'#f1d36c',kind:'rain',vx:0,group:source,...combatMods('rain')}),320);
-        }else if(!shadow){
-          // Both upward shots converge into a single falling arrow and one crater.
-          const enhanced=jobSkillUpgraded(),r=enhanced?156:124,cx=clamp(aim,20,zoneWidth-20);
+        }else{
+          const enhanced=jobSkillUpgraded(),r=enhanced?156:124,center=clamp(aim,20,zoneWidth-20);
+          // Both hits cover the aimed target. Mirror the offset inward near the map edge.
+          const offset=dir*70,tip=center+offset;
+          const cx=shadow?(tip<20||tip>zoneWidth-20?center-offset:tip):center;
           addAttack({kind:'divine',x:cx-r,y:laneY-245,w:r*2,h:255,laneY,dir,delay:.62,life:.7,maxLife:.7,
-            group,damage:damage*(enhanced?10.5:7.5),shadowCast:copies[1],stun:enhanced?1.6:1.1,color:'#ffdf8c'});
+            group:source,damage:damage*(enhanced?10.5:7.5),stun:enhanced?1.6:1.1,color:shadow?'#bda2ef':'#ffdf8c'});
         }
       },charge*1000);
     }
@@ -3196,20 +3206,24 @@
     addAttack({kind:'arrow',target,gearProc,group,x:x-26,y:y-8,w:52,h:16,originX:x,originY:y,dir,color:'#ffda67',
       damage:attackPower()*mult,life:.24,maxLife:.24,delay:.19});
   }
-  function chaseVolley(target,count,passive=false,mult=.8,group=null){
-    for(let i=0;i<count;i++)scheduleAttack(()=>{
+  function chaseVolley(target,count,mult,source=attackGroup(1)){
+    for(const group of bowCasts(source))for(let i=0;i<count;i++)scheduleAttack(()=>{
       const x=player.x+player.w/2+(group?.shadow?shadowOffset():0),y=player.y+10+i*6;
       const victim=!target.dead?target:enemies.find(e=>!e.dead&&Math.abs(e.x-x)<360&&Math.abs(e.floorY-player.y-player.h)<=46);
       if(!victim)return;
-      trackingArrow(x,y,victim,mult,passive,group);
+      trackingArrow(x,y,victim,mult,true,group);
       if(!group?.shadow)audio.attack('bow');
     },i*85);
+  }
+  function movementEffect(f){
+    effects.push(f);
+    if(bowShadow)effects.push({...f,shadow:true,x:f.x+shadowOffset(Math.sign(f.dir)),color:'#a785ed'});
   }
   function perfectDodge(e){
     e.evaded=true;perfectSlow=.24;if(comboCount)comboTimer=4;shortenSkills(.8);
     const x=player.x+player.w/2,y=player.y+player.h,dir=Math.sign(e.x+e.w/2-x)||player.dir,color='#afffea';
     battleCue(x-dir*78,y-151,'完美闪避',color);audio.sfx('buff',{volume:.8,skill:true});haptic(16);
-    effects.push({kind:'afterimage',x,y,dir:player.dir,color,life:.42,maxLife:.42});
+    movementEffect({kind:'afterimage',x,y,dir:player.dir,color,life:.42,maxLife:.42});
     if(trained(5,2,1))player.buffs.swift=2;
     if(trained(5,2,2))state.mp=Math.min(state.maxMp,state.mp+12);
     if(trained(5,3,2))branchShield(.1,2);
@@ -3249,7 +3263,7 @@
       player.vx=0;player.inv=.38;player.dashCd=.7*dodgeTime;if(dx)player.dir=Math.sign(dx);
       effects.push({x:oldX+player.w/2,y:oldY+30,dir:dx||player.dir,kind:'teleport',life:.42,maxLife:.42,color:'#8ae8ff'},{x:player.x+player.w/2,y:player.y+30,dir:dx||player.dir,kind:'teleport',life:.42,maxLife:.42,color:'#8ae8ff'});audio.sfx('teleport');return true;
     }
-    player.dash=.2;player.dashCd=.65*dodgeTime;if(state.weapon==='bow')player.dashCd*=1-.06*talentRank('rapidStep');if(state.weapon==='sword')player.dashCd*=1-.06*talentRank('moonStep');player.dashX=dx;player.dashY=dy;if(dy&&!laneGround)player.onGround=false;if(dx)player.dir=Math.sign(dx);if(state.weapon==='sword'&&talentRank('counter'))player.counterReady=true;if(state.weapon==='bow'&&talentRank('mobileHunter'))shortenSkills(.08*talentRank('mobileHunter'));player.inv=Math.max(player.inv,.24);effects.push({x:player.x+player.w/2,y:player.y+34,dir:dx||player.dir,kind:state.weapon==='bow'?'bowLift':'evade',life:.34,maxLife:.34,color:weaponData[state.weapon].color});audio.sfx('dash');return true;
+    player.dash=.2;player.dashCd=.65*dodgeTime;if(state.weapon==='bow')player.dashCd*=1-.06*talentRank('rapidStep');if(state.weapon==='sword')player.dashCd*=1-.06*talentRank('moonStep');player.dashX=dx;player.dashY=dy;if(dy&&!laneGround)player.onGround=false;if(dx)player.dir=Math.sign(dx);if(state.weapon==='sword'&&talentRank('counter'))player.counterReady=true;if(state.weapon==='bow'&&talentRank('mobileHunter'))shortenSkills(.08*talentRank('mobileHunter'));player.inv=Math.max(player.inv,.24);movementEffect({x:player.x+player.w/2,y:player.y+34,dir:dx||player.dir,kind:state.weapon==='bow'?'bowLift':'evade',life:.34,maxLife:.34,color:weaponData[state.weapon].color});audio.sfx('dash');return true;
   }
   function tryAutoEvade(target){
     const contactGap=Math.max(0,Math.max(player.x,target.x)-Math.min(player.x+player.w,target.x+target.w)),pc=player.x+player.w/2,tc=target.x+target.w/2,evadeDistance=state.weapon==='sword'?3:weaponData[state.weapon].min;
@@ -3550,8 +3564,8 @@
       if(eruption&&active){
         if(a.kind==='divine'){
           const x=a.x+a.w/2;
-          effects.push({kind:'divineCrater',x,y:a.laneY,radius:a.w/2,life:1.6,maxLife:1.6});
-          soundAt('divineLand',x,'bow');shake=Math.max(shake,9);
+          effects.push({kind:'divineCrater',x,y:a.laneY,radius:a.w/2,shadow:a.group.shadow,life:1.6,maxLife:1.6});
+          if(!a.group.shadow){soundAt('divineLand',x,'bow');shake=Math.max(shake,9);}
         }else if(a.kind==='meteor'){
           effects.push({kind:'meteorCrater',x:a.impactX,y:a.impactY+12,radius:a.w*.44,life:2.8,maxLife:2.8});
           soundAt('meteorLand',a.impactX,'staff',a.talentEcho?.55:1);
@@ -3594,7 +3608,6 @@
       for(const e of candidates){
         if(a.waterTornado?a.hits.size>=a.group.maxTargets:!bolt&&!a.group.targets.has(e)&&a.group.targets.size>=a.group.maxTargets)continue;
         resolveAttackHit(a,e);
-        if(a.shadowCast&&!e.dead)resolveAttackHit({...a,group:a.shadowCast,shadowCast:null,hits:new Set(),damage:a.damage*a.shadowCast.bonus/a.group.bonus},e);
         const spent=bolt||a.kind==='arrow';
         if(spent){a.life=0;break;}
       }
@@ -3726,7 +3739,7 @@
     for(const a of attacks)if(backAttack(a)&&isWorldVisible(a.x,a.y,a.w,a.h,180))drawAttack(a);
     for(const f of effects){
       if(!isWorldVisible(f.x,f.y,0,0,320))continue;
-      if(f.kind==='divineCrater'){bowFX.impact(ctx,f.x,f.y,1-f.life/f.maxLife,f.radius,false,true);frontEffects.push(f);}
+      if(f.kind==='divineCrater'){bowFX.impact(ctx,f.x,f.y,1-f.life/f.maxLife,f.radius,f.shadow,true);frontEffects.push(f);}
       else if(f.kind==='bowDraw'||f.kind==='bowLaunch'||f.kind.startsWith('impact')||f.kind==='battleCue'||f.kind==='playerHit'||f.kind==='potionUse'||f.kind==='enemyDive'||f.kind==='enemySpore')frontEffects.push(f);
       else drawEffect(f);
     }
@@ -4038,24 +4051,24 @@
     ctx.restore();
   }
   const backAttack=a=>a.kind==='rootBurst'||a.kind==='sporeSeal'||a.kind==='nova'||a.kind==='meteor'&&a.maxLife-a.life>=a.delay;
-  function drawDivine(x,y,r,age,delay){
+  function drawDivine(x,y,r,age,delay,shadow=false){
     if(age>=delay)return;
     const t=clamp((age-delay+.29)/.29,0,1),pulse=age/delay;
     ctx.save();
-    fxRing(x,y,r,r*.26,'#f4b352',.85*pulse,2);
-    fxRing(x,y,r*(1-pulse),r*.26*(1-pulse),'#fff2bc',pulse,1.5);
+    fxRing(x,y,r,r*.26,shadow?'#9566e5':'#f4b352',.85*pulse,2);
+    fxRing(x,y,r*(1-pulse),r*.26*(1-pulse),shadow?'#d7baff':'#fff2bc',pulse,1.5);
     ctx.restore();
     if(t>0){
       ctx.save();ctx.translate(x,y-510*(1-t*t));
-      bowFX.arrow(ctx,0,0,Math.PI/2,'divine',false,age);ctx.restore();
+      bowFX.arrow(ctx,0,0,Math.PI/2,'divine',shadow,age);ctx.restore();
     }
   }
   function drawAttack(a){
     const t=clamp(1-a.life/a.maxLife,0,1),alpha=Math.min(1,(1-t)*3)*(a.talentEcho?.55:1);
-    if(a.kind==='divine')return drawDivine(a.x+a.w/2,a.laneY,a.w/2,a.maxLife-a.life,a.delay);
-    if(a.bowArrow||a.kind==='shard'||a.kind==='arrow'&&a.group?.shadow&&!a.target){
+    if(a.kind==='divine')return drawDivine(a.x+a.w/2,a.laneY,a.w/2,a.maxLife-a.life,a.delay,a.group.shadow);
+    if(a.bowArrow||a.kind==='shard'){
       const tip=a.kind==='shard'?0:a.dir*a.w/2;
-      return bowFX.arrow(ctx,a.x+a.w/2+tip,a.y+a.h/2,a.angle??(a.dir===1?0:Math.PI),a.kind==='arrow'?'basic':a.kind,a.group.shadow,a.maxLife-a.life);
+      return bowFX.arrow(ctx,a.x+a.w/2+tip,a.y+a.h/2,a.angle??(a.dir===1?0:Math.PI),a.kind,a.group.shadow,a.maxLife-a.life);
     }
     if(a.target){
       const e=a.target,u=clamp((a.maxLife-a.life)/a.delay,0,1);
@@ -4085,7 +4098,7 @@
     if(a.kind==='slash'||a.kind==='cleave'||a.kind==='wave'){
       if(a.kind==='wave'&&a.gearProc)ctx.scale(.68,.68);
       const wave=a.kind==='wave',heavy=a.kind==='cleave';
-      const edge=wave?'#549ee7':heavy?'#46c9a1':'#e59535',r=wave?51:heavy?75:57;
+      const edge=a.group?.shadow?'#804bca':wave?'#549ee7':heavy?'#46c9a1':'#e59535',r=wave?51:heavy?75:57;
       const length=wave?75:w*1.34,peak=wave?1:Math.min(1,elapsed/(heavy?.15:.112));
       const cut=1-(1-peak)**2,strength=alpha*(1-.44*t);
       ctx.translate(wave?0:w*.12,wave?0:cut*13-12);
@@ -4097,6 +4110,7 @@
       }
       fxHalo(length*.31,0,r,edge,strength*.56,r*1.19);
       if(full)fxRibbon(-length*.44,-r,-length*.51,r,-length*1.95,4,'#fff6ce',.67*strength);
+      if(a.group?.shadow)ctx.filter='hue-rotate(240deg) brightness(.78)';
       fxArt(wave?'tide':heavy?'jade':'ember',0,0,length,r*2,strength);
       const u=wave?0:cut*2-1,x=length*(.45-.9*u*u);
       fxSpark(x,r*.9*u,17,light,strength);fxHalo(x,r*.9*u,32,edge,.68*strength);
@@ -4145,17 +4159,20 @@
       fxRing(0,0,r,r,'#dcfffc',shine*.9,1);
       fxSpark(-r*.54,-r*.65,3.6,'#ffffff',shine);
     }else if(a.kind==='nova'){
+      const shadow=a.group?.shadow;
       const r=w*(.15+.85*(1-(1-t)**5));ctx.rotate(sweep*.85+t*.52);
       for(let i=0;i<8;i++){
         const shift=i%2?.12:0,shine=alpha*clamp((t-shift)*9,0,1);
         if(!shine)continue;
         const x=r*(.91+.06*Math.cos(i*4)),size=(i%2?30:53)*(1-.38*t);
         ctx.save();ctx.rotate(i*Math.PI/4);
-        fxRing(0,0,x,x,'#b0e6ee',shine*.8,1.8,0,-.66,-.08);
-        if(full)fxRibbon(x*.38,-x*.36,x,0,-x*.23,6,'#91cfdf',shine*.73);
-        fxHalo(x,0,45,'#73a7e7',shine*.54);
+        fxRing(0,0,x,x,shadow?'#deccff':'#b0e6ee',shine*.8,1.8,0,-.66,-.08);
+        if(full)fxRibbon(x*.38,-x*.36,x,0,-x*.23,6,shadow?'#a889ea':'#91cfdf',shine*.73);
+        fxHalo(x,0,45,shadow?'#633ab1':'#73a7e7',shine*.54);
         fxArt('star',x,0,size,size,shine,t*2+i*.34);ctx.restore();
       }
+    }else if(a.kind==='arrow'&&a.group?.shadow){
+      bowFX.arrow(ctx,w,0,0,'basic',true,elapsed);
     }else if(a.kind==='arrow'){
       const length=76;
       const tip=w,tail=tip-clamp(elapsed*Math.abs(a.vx)+32,0,length*1.42);
@@ -4179,6 +4196,7 @@
       ctx.strokeText(f.text,0,0);ctx.fillText(f.text,0,0);ctx.restore();return;
     }
     if(kind==='afterimage'){
+      if(f.shadow)return drawBowShadow(f.x,f.y,f.dir,.58*alpha,c=>drawHeroFrame(c,art.bowHero,2,1,.785));
       ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);
       fxHalo(0,-44,54,color,alpha*.75,85);
       const hero=currentHeroArt();
@@ -4188,7 +4206,7 @@
       }
       ctx.restore();return;
     }
-    if(kind==='divineCrater')return bowFX.impact(ctx,f.x,f.y,t,f.radius,false,false);
+    if(kind==='divineCrater')return bowFX.impact(ctx,f.x,f.y,t,f.radius,f.shadow,false);
     if(kind==='bowDraw'){
       const p=f.style==='triple'?(t-.42)/.58:t;
       const x=player.x+player.w/2+(f.shadow?shadowOffset(f.dir):0);
@@ -4198,7 +4216,7 @@
     if(kind==='bowLaunch')return bowFX.launch(ctx,f.x,f.y,f.dir,t,f.style,f.shadow);
     ctx.save();ctx.translate(f.source?f.source.x+f.source.w/2:f.x,f.y);
     ctx.scale(Math.sign(f.dir)||1,1);
-    if(f.shadow){
+    if(f.shadow&&kind.startsWith('impact')){
       fxHalo(0,0,32,'#492e76',alpha);
       fxSpark(0,0,16*alpha,'#d4bdff',alpha);
       fxRing(0,0,6+ease*19,6+ease*19,'#ab8beb',alpha,1.5);
@@ -4335,10 +4353,10 @@
         if(full)fxShards(t,r*1.38,color,alpha,9);
       }
     }else if(kind==='bowShot'){
-      const r=14+ease*22,edge='#ffdb63',glow='#ff9727',shine=alpha;
+      const r=14+ease*22,edge=f.shadow?'#bfa4f8':'#ffdb63',glow=f.shadow?'#542992':'#ff9727',shine=alpha;
       ctx.translate(36+ease*11,-3);
       fxHalo(0,0,59,glow,shine*.86,41);
-      fxSpark(0,0,25*shine,'#fff7c8',shine);
+      fxSpark(0,0,25*shine,f.shadow?'#e4d6ff':'#fff7c8',shine);
       for(let i=0;i<3;i++){
         const a=i*2.094+ease*4;
         fxRing(0,0,r*.38,r,edge,alpha*.88,1.9,0,a,a+1.68);
@@ -4353,10 +4371,11 @@
       const length=26+ease*(leap?52:95);
       fxHalo(length*.48,0,69,color,alpha*.51,24);
       for(let i=-2;i<=2;i++){
-        fxRibbon(-24+ease*24,i*9,length,i*15,i*9,i?3:6,i%2?color:'#fff0ca',alpha*.84);
+        fxRibbon(-24+ease*24,i*9,length,i*15,i*9,i?3:6,i%2?color:f.shadow?'#e2d4ff':'#fff0ca',alpha*.84);
         if(full)fxSpark(length*.74-i*13,i*14,6,color,alpha);
       }
-      if(kind!=='dash')fxArt(kind==='swordLeap'?'jade':'ember',length*.55,0,48,79,alpha*.7);
+      if(f.shadow)fxSpark(length*.55,0,28,color,alpha);
+      else if(kind!=='dash')fxArt(kind==='swordLeap'?'jade':'ember',length*.55,0,48,79,alpha*.7);
     }else if(kind==='teleport'){
       const r=5+Math.sin(t*Math.PI)*27;fxRing(0,0,r,54,color,alpha,2.5,-.17);
       fxHalo(0,0,53,'#4387ff',alpha*.82,95);
