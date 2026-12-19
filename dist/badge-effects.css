@@ -1,0 +1,18 @@
+.profile-badge{--badge-rim:drop-shadow(.5px 0 0 #ffedb9) drop-shadow(-.5px 0 0 #ffedb9) drop-shadow(0 .5px 0 #ffedb9) drop-shadow(0 -.5px 0 #ffedb9) drop-shadow(0 0 4px var(--badge-color));position:relative;display:inline-block;flex:none;width:24px;height:24px;vertical-align:middle;background-image:url('assets/profile-badges-scene-v1.webp');background-size:400% 400%;background-repeat:no-repeat;filter:var(--badge-rim) brightness(1.25);animation:badgeGlow 3s ease-in-out infinite}
+.profile-badge:after{position:absolute;inset:0;content:'';background:inherit;filter:brightness(1.6);clip-path:polygon(-40% 0,-20% 0,-50% 100%,-70% 100%);animation:badgeShine 5s linear infinite}
+.badge-rank-3,.badge-rank-4,.badge-rank-5{filter:var(--badge-rim) drop-shadow(0 0 3px var(--badge-color)) brightness(1.3);animation-duration:2s}
+.badge-rank-5:after{animation-duration:2.5s}
+@keyframes badgeGlow{50%{filter:var(--badge-rim) drop-shadow(0 0 3px var(--badge-color)) brightness(1.4)}}
+@keyframes badgeShine{to{clip-path:polygon(160% 0,180% 0,150% 100%,130% 100%)}}
+@media(prefers-reduced-motion:reduce){.profile-badge,.profile-badge:after{animation:none}}
+.identity-preview .profile-badge{width:32px;height:32px}
+#panel#panel .identity-preview>b{display:flex;align-items:center;justify-content:center;gap:5px}
+.cosmetic-grid .profile-badge{margin-right:5px}
+.character-badge-slot{position:absolute;z-index:1;left:50%;bottom:8px;transform:translateX(-50%);display:grid;place-items:center;width:46px;height:42px;padding:3px;border:1px solid var(--rim);border-radius:7px;background:#30251fc9;box-shadow:inset 0 1px 0 #d3b47b30;cursor:pointer}
+.character-badge-slot .badge-live-preview{display:block;width:32px;height:32px;justify-self:center;align-self:center}
+.badge-selector>p{font-size:12px;color:#cfb99a}
+.badge-selection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.badge-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 5px;border:1px solid var(--rim);border-radius:7px;background:linear-gradient(#49372a,#2e241f);color:var(--ui-cream);font-family:inherit;cursor:pointer}
+.badge-option .profile-badge{width:38px;height:38px}
+.badge-option b{font-size:12px;text-align:center}.badge-option small{color:#c5af8d;font-size:11px}
+.badge-option.active{border-color:#efd18f;box-shadow:inset 0 0 0 1px #efd18f66;background:#4c3e2c}

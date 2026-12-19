@@ -1,4 +1,21 @@
 .inventory-pack>footer [data-gear-action]{margin-left:auto}
+.inventory-character>header .character-loadouts,.touch-input #panel .inventory-character>header .character-loadouts{padding:7px 14px;border:1px solid var(--rim);border-radius:6px;background:var(--copper);color:var(--ui-cream);font-size:13px}
+.character-player-level{padding-left:5px;color:#f7c76e;font-size:13px;font-weight:800}
+.inventory-character>header,.touch-input #panel#panel .inventory-character>header{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+.inventory-character>header .character-namebox,.touch-input #panel .inventory-character>header .character-namebox{justify-self:center;width:100%;max-width:190px;min-width:0;min-height:32px;padding:5px 10px;border:1px solid var(--rim);border-radius:6px;background:linear-gradient(#473429,#30251f);box-shadow:inset 0 1px 0 #d3b47b25;color:var(--ui-cream);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.character-stage-title{position:absolute;left:50%;transform:translateX(-50%);max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1;border:0;background:#241b1a99;border-radius:6px;padding:5px 10px;font-family:inherit;font-weight:800;font-size:14px;line-height:1.4;color:#fff0cf}
+.character-stage-title{top:7px;color:#99ddc0}
+.salvage-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:#ffdc94}
+.salvage-toolbar strong{margin-right:auto}
+.salvage-toolbar small{flex-basis:100%;color:#e4b99c;font-size:11px}
+.salvage-toolbar button{padding:5px 10px;border:1px solid var(--rim);border-radius:5px;color:var(--ui-cream);background:var(--copper);font:inherit}
+.salvage-check{position:absolute;right:4px;bottom:4px;width:22px;height:22px;display:grid;place-items:center;border:1px solid #d4b16d;border-radius:5px;background:#211914dd;color:#ffe6a4;font-weight:900;font-size:14px}
+.inventory-cell.salvage-selected{outline:2px solid #ffd476;outline-offset:-2px}
+.salvage-selected .salvage-check{color:#2d2115;background:#ffda85}
+.gear-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:12px}
+.gear-footer>span{min-width:0;color:#d2bfa2}
+.gear-footer>.gear-options,.touch-input #panel .gear-footer>.gear-options{margin:0;flex:none}
+.gear-footer .gear-options>button:last-child{padding:8px 26px;color:var(--ui-ink);background:var(--gilt)}
 .inventory-cell .gear-star,.character-equip-slot .gear-star{left:3px;right:auto;color:#ffce58}
 .inventory-cell.gear .gear-star~strong:not(.gear-job){left:17px;font-size:14px;line-height:1}
 .inventory-cell.gear small,.inventory-cell.gear .gear-job{position:absolute;top:auto;bottom:var(--note-bottom,22px);padding:1px 3px;border-radius:4px;font:700 10px/1.2 system-ui}
@@ -64,3 +81,5 @@
   .warehouse-items .inventory-cell :is(em,b),.warehouse-equipment button>span{font-size:10px}
   .warehouse-equipment{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));--note-bottom:36px}
 }
+
+#panel#panel .inventory-pack>footer .salvage-quality-picks{display:flex;align-items:center;justify-content:center;gap:8px;margin-left:auto;min-width:0}#panel#panel .salvage-quality-picks button{display:flex;align-items:center;gap:4px;margin:0;padding:5px 3px;border:0;background:none;color:var(--ui-cream);font:inherit;cursor:pointer;white-space:nowrap}#panel#panel .salvage-quality-picks button:disabled{opacity:.4;cursor:default}#panel#panel .salvage-quality-picks i{display:grid;place-items:center;width:16px;height:16px;border:1px solid #c7a36a;border-radius:3px;background:#211914;color:#ffdc86;font-style:normal}#panel#panel .salvage-quality-picks [aria-checked=true] i{background:#69502d}

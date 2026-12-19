@@ -174,12 +174,14 @@ module.exports=({run,advance,assert,querySelector,canvasClick})=>{
   assert(run("recommendDraft(standardOffer).reason.includes('飞行')"));
   run("enemies=[makeEnemy(player.x+50,'elite')]");
   assert.equal(run("recommendDraft(standardOffer).card.id"),1,'focus strong enemy nearby');
-  run("state.bossCleared=[];enterZone('camp');enterZone('boss');damageEnemy(enemies[0],1e6);enterZone('boss')");
-  assert(run("!enemies.length&&state.run.queue.length===1"),'pending scout card on reload');
-  advance(1);pick(0);
-  assert(run("enemies.length===1&&enemies[0].scout&&runSlots().length===1"));
-  run("damageEnemy(enemies[0],1e6);enterZone('boss')");advance(1);pick(1);
-  assert(run("enemies.length===1&&enemies[0].type==='boss'&&runSlots().length===2"),'no extra scout on resume');
+  run("state.bossCleared=[];enterZone('camp');enterZone('boss')");
+  assert(run("enemies.length===1&&enemies[0].type==='boss'&&!cardBuild(state.run)&&!state.run.queue.length"),'normal boss starts directly without cards');
+  run("queueCard(enemies[0]);onCardKill(enemies[0]);updateDraft(1)");
+  assert(run("!state.run.queue.length&&!draftOpen()"),'boss cannot drop or open cards');
+  run("state.run.fromCards=true;state.run.slots=[];state.run.queue=[{age:1}];state.run.attack=3;enterZone('boss')");
+  assert(run("!state.run.queue.length&&!state.run.fromCards&&state.run.attack===0&&runSlots().length===explorationSkills().length&&!draftOpen()"),'legacy boss cards are cleared and normal skills restored');
+  run("enterZone('camp');enterZone('forest',110,false,'c1s1m1',false);queueCard(enemies[0]);onCardKill(enemies[0]);updateDraft(1)");
+  assert(run("!state.run.queue.length&&!draftOpen()&&!cardBuild(state.run)"),'normal field tasks cannot drop cards');
   for(const weapon of ['bow','sword','staff']){
     init(weapon);
     run(`state.draftPlans[state.weapon]={order:[2,0],refresh:true,swap:false,evo:2};

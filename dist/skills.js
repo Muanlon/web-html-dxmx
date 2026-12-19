@@ -1,6 +1,6 @@
 window.DaylessSkills=(()=>{
   const type=i=>i<4?'主动':i<6?'被动':'终极';
-  const rune=([x,y])=>`<i aria-hidden="true" class="tree-rune" style="background-position:${x*100/6}% ${y*100/6}%"></i>`;
+  const rune=icon=>typeof icon==='string'?`<i aria-hidden="true" class="tree-rune" style="background-image:url('${icon}');background-position:center;background-size:100% 100%"></i>`:`<i aria-hidden="true" class="tree-rune" style="background-position:${icon[0]*100/6}% ${icon[1]*100/6}%"></i>`;
 
   function render({skills,roleName,order,points,pair,locked,selected,tier,option,pick}){
     const {name,levels,level,chosen}=skills[selected],branch=levels[tier][option];

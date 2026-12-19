@@ -4,7 +4,7 @@ window.DaylessPrologue={
     const scenes=[
       ['lamps','无昼前哨','我们住在看不见太阳的地方。\n每当地脉点亮万家灯火，清晨就到了。','zone',''],
       ['nest','菌心深窟','可今天，先醒来的是菌脉母巢。\n它的根须缠紧了地脉。','break','<i class="p-boss"></i>'],
-      ['road','荧孢林径','一路上，石碑的光接连熄灭。\n你循着最后一只晶翼虫的微光，赶回了前哨。','respawn','<i class="p-stone"></i>'+hero+'<i class="p-firefly"></i>'],
+      ['road','荧孢林径','一路上，菌灯的光接连熄灭。\n你循着最后一只晶翼虫的微光，赶回了前哨。','respawn',hero+'<i class="p-firefly"></i>'],
       ['return','向导 · 莉亚',name+'，打开任务，接下「点亮前路」。\n先去荧孢林径击退魔物，把清晨带回来。','buff','<i class="p-guide"></i>'+hero]
     ];
     host.innerHTML=`<section class="dayless-story" aria-label="序章" tabindex="-1">

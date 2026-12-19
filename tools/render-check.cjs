@@ -85,10 +85,29 @@ function render(name) {
   console.log(name,stage.width,stage.height,run('({x:player.x,y:player.y+player.h,camera,zone:state.zone})'));
 }
 
+function checkMageAnimation(){
+  const fx=run('window.DaylessMageFX'),image=run('art.mageFx'),c=createCanvas(320,320).getContext('2d');
+  for(const kind of ['orb','roots','tornado','meteor']){
+    const frames=[.4,.55].map(age=>{
+      c.clearRect(0,0,320,320);
+      const attack={...run('waterTiming'),x:110,y:90,w:100,h:160,laneY:265,dir:1,life:.7,maxLife:.7+age,delay:.62,startX:180,startY:180,impactX:180,impactY:180};
+      fx[kind](c,attack,kind==='tornado'?false:image);
+      return c.getImageData(0,0,320,320).data;
+    });
+    assert.notDeepEqual(frames[0],frames[1],kind+' animates even with a fixed position and full opacity');
+    assert(frames.every(frame=>frame.some((value,i)=>i%4===3&&value>0)),kind+' remains visible');
+  }
+  console.log('Checked mage spell motion at fixed positions and undistorted meteor texture');
+}
 function checkEquipmentFrames() {
   const {drawHeroCell,art,equipmentSets,gearSlotOrder}=run('({drawHeroCell,art,equipmentSets,gearSlotOrder})');
   const c=makeCanvas(128,128).getContext('2d');
   for(const [weapon,body] of Object.entries({sword:art.hero,staff:art.staffHero,bow:art.bowHero})){
+    const base=makeCanvas(362,362).getContext('2d'),toe={sword:[250,340],staff:[248,322],bow:[252,340]}[weapon];
+    run('window.DaylessWeapons').drawBase(base,body,weapon,0,0,0,362);
+    assert.ok(base.getImageData(...toe,1,1).data[3]>0,weapon+' test samples the original shoe');
+    run('window.drawDaylessBoots').erase(base,weapon,0);
+    assert.equal(base.getImageData(...toe,1,1).data[3],0,weapon+' original shoe removed before replacement');
     function pixels(equipment,i){
       c.clearRect(0,0,128,128);
       drawHeroCell(c,{weapon,equipment},i<12?body:art.heroResponse,i,7,7,114);
@@ -260,8 +279,8 @@ function checkCampStart() {
 
 async function main() {
   const paths=new Set((game+read('index.html')+read('style.css')).match(/assets\/[\w.-]+\.(?:webp|png)/g));
-  paths.add('assets/forge-ores.svg');
-  for(const [,atlas] of game.matchAll(/atlas:'([\w.-]+\.(?:webp|png))'/g)) paths.add('assets/'+atlas);
+  paths.add('assets/forge-materials-scene-v4.webp');
+  for(const [,atlas] of game.matchAll(/(?:atlas|iconAtlas):'([\w.-]+\.(?:webp|png))'/g)) paths.add('assets/'+atlas);
   await Promise.all([...paths].map(async src=>{
     images[src]=await loadImage(path.join(dist,src));
     assert.ok(images[src].naturalWidth&&images[src].complete,src);
@@ -270,16 +289,22 @@ async function main() {
   // Unwrap only inside the VM, and deliver decoded images even for lazy monster loads.
   run(read('atlas.js'));
   run(read('skills.js'));
+  run(read('branch-icons.js'));
+  run(read('title-effects.js'));
+  run(read('badge-effects.js'));
+  run(read('skill-branches.js'));
   run(read('boots.js'));
   run(read('armor.js'));
   run(read('helm.js'));
   run(read('gear-effects.js'));
+  run(read('mage-fx.js'));
   run(read('weapons.js'));
   run(read('enhancement.js'));
   run(game.trim().replace(/^\(\(\) => \{/,'').replace(/\}\)\(\);$/,'')
     .replace(/const loadArt\s*=[^\n]+/,'const loadArt=src=>images[src];'));
   const openingState=run('JSON.stringify(state)'),openingSeed=seed;
   checkEquipmentFrames();
+  checkMageAnimation();
   assert(run(`chapterDefs.every((_,i)=>{
     const maps=chapterMaps(i),atlas=campTravelPanel(maps[0]);
     return !atlas.includes('#undefined')&&maps.every(m=>atlas.includes('data-piece="'+m.id+'"'));
@@ -301,9 +326,14 @@ async function main() {
   for(const job of ['sword','staff','bow']){
     run(`previewClass('${job}')`);
     for(let i=0;i<5;i++){
-      run(`previewSkill(${i});idleDrawAt=0;drawCreation(460);drawCreation(900)`);
-      assert.equal(calls.at(-1)[1],job);
-      assert.equal(calls.at(-1)[2],i);
+      const start=calls.length;
+      run(`previewSkill(${i});idleDrawAt=0;drawCreation(460);drawCreation(900);drawCreation(2700);drawCreation(2800)`);
+      const preview=calls.slice(start);
+      assert.equal(preview.filter(([api,w,n])=>api==='skill'&&w===job&&n===i).length,1);
+      if(job==='staff'&&(i===2||i===3)){
+        const land=i===2?'waterSlam':'meteorLand';
+        assert.equal(preview.filter(([api,n])=>api==='sfx'&&n===land).length,1,'one preview impact');
+      }
     }
     assert.equal(run('JSON.stringify(state)'),openingState,'previews must not change the save');
     assert(run('!running && !attacks.length && !effects.length'));
@@ -321,7 +351,7 @@ async function main() {
     ctx.fillText=function(text,x,y){
       const {a,d,e,f}=this.getTransform();
       if(text===state.playerName||text===titleData[state.cosmetics.title].name){
-        const expectedY=player.y+player.h-leapHeight()-(text===state.playerName?117:132);
+        const expectedY=player.y+player.h-leapHeight()-(text===state.playerName?117:140);
         points.push([(x*a+e)/RENDER_SCALE-player.x-player.w/2,(y*d+f)/RENDER_SCALE-expectedY]);
       }
     };
@@ -463,6 +493,69 @@ async function main() {
   assert.ok(run("!attacks.length && effects.some(f=>f.kind==='impactMagic'&&f.stopped)"),'orb dissipates at target cap');
   advance(14);
   assert.notEqual(run('playerArtFrame().row'),2,'no second release at end of follow-through');
+  for(const dir of [1,-1]){
+    run(`setupShot('staff',${dir*180},[]);player.dir=${dir};state.talents.staff.iceLance=1;
+      enemies.push({...enemies[0],x:player.x+${dir*245},homeX:player.x+${dir*245}});doAttack()`);
+    advance(7);
+    assert(run("attacks.length===1&&attacks[0].kind==='orb'&&attacks[0].w===attacks[0].h&&enemies.every(e=>e.hp===5000)"),'one round light orb, no damage before contact');
+    advance(37);
+    assert(run("!attacks.length&&enemies[0].hp<5000&&enemies[1].hp===5000"),'basic orb stops on first contact in either direction');
+    run('state.talents.staff.iceLance=0');
+  }
+  for(let level=1;level<=4;level++){
+    run(`setupShot('staff',${level===1?55:96},[0]);runSkill(0).level=${level};enemies[0].h=22;enemies.push({...enemies[0],x:player.x+250,homeX:player.x+250});useSkill(0);updateAttackQueue(.04)`);
+    assert.equal(run("attacks.filter(a=>a.kind==='orbBig').length"),Math.min(3,level),'one, two, then three bolts');
+    advance(10);
+    assert(run("enemies[0].hp<5000&&!attacks.some(a=>a.kind==='orbBig')"),'all bolts stop on first contact');
+    assert.equal(run("attacks.filter(a=>a.kind==='sporeSeal').length"),Number(level===4),'only rank four leaves a single seal per target');
+    const hp=run('enemies[0].hp');
+    advance(10);
+    assert.equal(run('enemies[0].hp'),hp,'no premature blast');
+    advance(19);
+    assert.equal(run('enemies[0].hp')<hp,level===4,'delayed burst deals actual damage');
+    assert.equal(run('enemies[1].hp'),5000,'no bolt pierces the first enemy');
+  }
+  run("setupShot('staff',150,[1]);useSkill(1)");
+  advance(8);
+  assert.equal(run('enemies[0].hp'),5000,'mist travels from the caster before hitting');
+  advance(10);
+  assert(run("enemies[0].hp<5000&&!enemies[0].stun&&!enemies[0].slow&&!attacks.some(a=>a.kind==='iceSpike')"),'base mist has no spikes or innate control');
+  run("setupShot('staff',150,[1]);Object.assign(runSkill(1),{level:2,branches:[1]});useSkill(1)");
+  advance(18);
+  assert(run("enemies[0].slow>0&&!enemies[0].stun&&!attacks.some(a=>a.kind==='iceSpike')"),'slow is a separate upgrade');
+  run("setupShot('staff',150,[1]);Object.assign(runSkill(1),{level:3,branches:[0,0]});useSkill(1)");
+  advance(18);
+  assert(run("enemies[0].frozen>0&&attacks.some(a=>a.kind==='iceSpike'&&a.spikeTarget===enemies[0])"),'freeze and spike upgrades');
+  const frostHp=run('enemies[0].hp');
+  advance(16);
+  assert(run('enemies[0].hp')<frostHp,'spike has a second hit');
+  advance(48);
+  assert(run("!attacks.some(a=>a.kind==='rootBurst'||a.kind==='iceSpike')"),'mist and spikes clear');
+  run("setupShot('staff',194,[1]);enemies[0].patrolPause=5;enemies[0].vx=0;useSkill(1)");
+  assert(run("attacks[0].w-attacks[0].tipX===120"),'mist extends 120 units from the staff');
+  advance(43);
+  assert.equal(run('enemies[0].hp'),5000,'base mist cannot reach the old outer third');
+  run("setupShot('staff',194,[1]);Object.assign(runSkill(1),{level:2,branches:[1]});performAttack()");
+  assert(run("attacks[0].mist&&attacks[0].w-attacks[0].tipX===168"),'range branch applies to the plume');
+  advance(20);
+  assert(run('enemies[0].hp<5000'),'upgraded mist reaches the distant target');
+  run("setupShot('staff',188,[1]);performAttack()");
+  assert(run("!player.skillCd[1]&&state.mp===state.maxMp&&pendingAttacks.length===1"),'manual attack holds out-of-range mist');
+  run("setupShot('staff',188,[1]);state.auto=true;enemies[0].patrolPause=5;enemies[0].vx=0");
+  advance(29);
+  assert(run("player.x>1080&&player.skillCd[1]>0&&enemies[0].hp<5000"),'auto approaches before spraying');
+  run("state.auto=false;setupShot('staff',346,[2]);enemies[0].vx=0;enemies[0].patrolPause=5;useSkill(2)");
+  const waterStart=calls.length;
+  advance(140);
+  const beforeSlam=run('enemies[0].hp');
+  assert(run("!attacks[0].slammed&&enemies[0].hp<5000"));
+  assert(!calls.slice(waterStart).some(([,name])=>name==='waterSlam'));
+  advance(1);
+  assert(run("attacks[0].slammed&&enemies[0].hitWeight>=1.4&&Math.abs(enemies[0].vx)>100")&&run('enemies[0].hp')<beforeSlam,'slam damage and heavy recoil at contact');
+  const afterSlam=run('enemies[0].hp');
+  advance(40);
+  assert.equal(run('enemies[0].hp'),afterSlam,'no extra damage while the spray fades');
+  assert.equal(calls.slice(waterStart).filter(([,name])=>name==='waterSlam').length,1,'one landing sound');
   run("setupShot('sword',22);enemies[0].attackCd=0");
   advance(2);
   run('damageEnemy(enemies[0],1,0,false,.7)');
@@ -552,9 +645,8 @@ async function main() {
   run("enterZone('camp')");
   assert.equal(run('pendingAttacks.length'),0,'cancel queued volley on map change');
   console.log('Checked close-range arrow visibility, pause and zone change');
-  run(`drawBounceMushroom({x:100,baseY:420,life:.5});
-    for(const sizeClass of ['medium','large'])drawPlatform({sizeClass,x:100,y:300,w:250,h:50});`);
-  for(const key of ['campBackground','mid','far','ground','hero','staffHero','bowHero','combat','loot','bounceMushroom','platformMedium','platformLarge'])
+  run(`for(const sizeClass of ['medium','large'])drawPlatform({sizeClass,x:100,y:300,w:250,h:50});`);
+  for(const key of ['campBackground','mid','far','ground','hero','staffHero','bowHero','combat','loot','platformMedium','platformLarge'])
     assert.ok(drawn.has(run('art.'+key)),key+' rendered');
   assert.ok(drawn.has(run('bossAnimationArt()')),'boss rendered');
   console.log('Checked aspect ratios on',Object.values(images).filter(image=>drawn.has(image)).length,'assets at',stage.width,stage.height);

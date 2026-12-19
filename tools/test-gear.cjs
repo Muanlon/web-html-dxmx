@@ -63,6 +63,17 @@ module.exports=({run,advance,assert,querySelector})=>{
   run("receiveGearDrop(createGear('helmet'))");
   assert(!offer.onclick&&run("state.equipment.helmet&&!state.gear.some(g=>g.slot==='helmet')"),'a second empty slot equips independently');
   const press=dataset=>run('handleGearAction({dataset:'+JSON.stringify(dataset)+'})');
+  run("state=fresh();state.gear=['common','common','uncommon','rare','epic'].map(q=>createGear('weapon',q));state.gear[1].locked=true;openPanel('inventory')");
+  press({gearAction:'salvageAll'});
+  press({gearAction:'salvageQuality',i:'common'});
+  assert.equal(run('selectedSalvage().length'),1,'quality selection excludes locked equipment');
+  press({gearAction:'salvageQuality',i:'rare'});
+  assert.equal(run('selectedSalvage().length'),2,'quality choices combine independently');
+  press({gearAction:'salvageQuality',i:'common'});
+  assert(run("selectedSalvage().length===1&&selectedSalvage()[0].quality==='rare'"),'unchecking one quality keeps other choices');
+  press({gearAction:'salvageQuality',i:'epic'});
+  assert.equal(run('selectedSalvage().length'),1,'only requested qualities support bulk selection');
+  press({gearAction:'salvageCancel'});
   run("state=fresh();state.weapon='sword';openPanel('inventory');state.equipment.weapon=createGear('weapon','epic')");
   assert.equal(run("receiveGearDrop(createGear('weapon'))"),0,'auto-salvage defaults off');
   press({gearAction:'auto',i:'common'});

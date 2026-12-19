@@ -110,7 +110,7 @@ window.DaylessGearFX=(()=>{
         if(enhance===18){
           // Curl the crest down to the central gem, leaving the upper silhouette clear.
           c.globalAlpha*=.82+.12*pulse;
-          c.translate(0,y+ry);
+          c.translate(0,y+ry-120);
           c.beginPath();c.moveTo(0,0);
           c.bezierCurveTo(90,11,r,-9,r*.94,-91);
           c.bezierCurveTo(r*.81,-25,78,-9,0,0);
@@ -122,7 +122,7 @@ window.DaylessGearFX=(()=>{
       }
       return;
     }
-    glow(c,0,-102,146+rank*13+power*38,color,.29+.062*rank+.038*pulse+.24*power);
+    glow(c,0,-222,146+rank*13+power*38,color,.29+.062*rank+.038*pulse+.24*power);
     c.save();c.scale(1,h/r);glow(c,0,0,r*1.32,color,.76+.1*pulse);c.restore();
     c.beginPath();c.ellipse(0,0,r,h,0,Math.PI,tau);
     c.lineWidth=7;c.strokeStyle=color+'65';c.stroke();
@@ -133,7 +133,7 @@ window.DaylessGearFX=(()=>{
     const accent=c.createLinearGradient(8,-16,85,-112);
     accent.addColorStop(0,light+'7c');accent.addColorStop(.56,'#fff9d4');accent.addColorStop(1,light);
     for(const side of [-1,1]){
-      c.save();c.scale(side,1);c.translate(58-rank*2,-52-rank*3-power*17);
+      c.save();c.scale(side,1);c.translate(58-rank*2,-172-rank*3-power*17);
       c.rotate(pulse*.037);c.scale(size,size);
       glow(c,82,-90,103,color,.47+.06*pulse+.22*power);
       c.globalAlpha*=Math.min(1,.77+rank*.055+.16*power);

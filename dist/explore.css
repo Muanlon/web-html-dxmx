@@ -15,7 +15,7 @@
 .explore-choices button[data-explore="guard"]{background:linear-gradient(#356152,#1e3632);border-color:#96d7b5;color:#b2ffda}
 #panel .explore-scene p{font-size:14px;color:#fff0d8;line-height:1.8;margin:0;text-shadow:0 1px 3px #120e0d}
 .explore-scene i{
-  flex:none;width:78px;aspect-ratio:1;background:url(assets/loot-icons-v1.webp) 100% 33.333% / 400%;
+  flex:none;width:78px;aspect-ratio:1;background:url(assets/loot-icons-scene-v2.webp) 100% 33.333% / 400%;
   filter:drop-shadow(0 4px 3px #20151b) drop-shadow(0 0 9px #ffe19a70);
 }
 .explore-scene.mine i{background-position:33.333% 100%}

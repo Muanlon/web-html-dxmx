@@ -17,7 +17,7 @@ module.exports=({run,advance,assert})=>{
   learn(4,1);learn(4,0);
   assert(run('runSkill(0).evo===2&&skillPoints()===30'));
   run('state.hp=50;useSkill(0);resolveAttackHit(attacks[0],enemies[0])');
-  assert(run('state.hp===50+Math.ceil(state.maxHp*.04)&&attacks[0].group.shatter&&attacks[0].w>350'));
+  assert(run('state.hp===50+Math.ceil(state.maxHp*.05)&&attacks[0].group.shatter&&attacks[0].w>350'));
   action('equip');action('slot',1);action('confirm');
   assert.equal(run("runSlots().map(s=>s.id).join()"),'0,1');
   run("finishMap(fieldMaps[0]);finishLine(0);enterZone('forest',110,false,fieldMaps[0].id,true)");
@@ -31,6 +31,18 @@ module.exports=({run,advance,assert})=>{
   assert(run(`hasBranch(runSkill(${card.id}),${2+Math.floor(card.extra/3)},${card.extra%3})&&runSlots().length===2&&!draftOpen()`));
   run("enterZone('camp');enterZone('forest')");
   assert(run('runSkill(0).evo===2&&!runSkill(0).extras&&runSkill(1).level===1'));
+  run("state=fresh();state.weapon='staff';state.skillPair=[0,1];state.skillPaths={1:[0,2,2]};setupShot('staff',145);refreshLoadout()");
+  assert.equal(run("new Set(skillTree().slice(0,3).flatMap(s=>s.levels.flat().map(b=>b.icon))).size"),36,'base, branches and evolutions use distinct mage icons');
+  run("Object.assign(enemies[0],{mark:'凝霜',markUntil:99});useSkill(1);resolveAttackHit(attacks[0],enemies[0]);draw()");
+  assert(run("enemies[0].mark==='霜缚'&&enemies[0].stun>=3.2&&effects.filter(f=>f.kind==='impactReturn').length===1"),'incoming frost adds stun before binding, with one return effect');
+  run("finishMap(fieldMaps[0]);finishLine(0);enterZone('forest',110,false,fieldMaps[0].id,true)");
+  assert(run("inEndless()"));
+  for(let id=0;id<3;id++){
+    run(`state.run.slots=[{id:${id},level:5,evo:1,branches:[0,1,2]}];applyCard({kind:'branch',id:${id},extra:7});player.skillCd.fill(0);state.mp=state.maxMp;useSkill(${id});updateAttackQueue(.8);updateAttackQueue(.8)`);
+    if(id===0)assert(run("attacks.filter(a=>a.kind==='orbBig').length===3&&attacks[0].group.seal&&attacks[0].group.branch.sealPower===.45"),'extra branch upgrades the seal without firing a fourth bolt');
+    else assert.equal(run(`attacks.filter(a=>a.group.skill===${id}&&a.talentEcho).map(a=>a.echoIndex).sort().join()`),'1,2','evolution and extra branch get separate echoes');
+    assert(run(`cardInfo({kind:'branch',id:${id},extra:7},0).icon===skillTree()[${id}].levels[3][1].icon`),'card and tree match');
+  }
   for(const weapon of ['sword','staff','bow']){
     run(`state=fresh();state.level=35;setThreat('${weapon}');state.skillPaths={4:[2],5:[0,2,0,0,1],6:[2,2,2,0,1]}`);
     assert(run("skillTree().length===7&&skillTree().every(s=>s.levels.map(a=>a.length).join()==='1,3,3,3,2')"));
@@ -48,5 +60,43 @@ module.exports=({run,advance,assert})=>{
     }
   }
   run("enterZone('camp')");
+  for(const weapon of ['sword','staff','bow']){
+    const descriptions=[];
+    for(let id=0;id<4;id++)for(let tier=0;tier<3;tier++)for(let option=0;option<3;option++){
+      run(`setupShot('${weapon}',80,[${id}]);Object.assign(runSkill(${id}),{level:4,evo:0,branches:[-1,-1,-1]});runSkill(${id}).branches[${tier}]=${option};useSkill(${id});updateAttackQueue(.8)`);
+      const effect=run(`skillBranchEffects(runSkill(${id}))`);
+      const description=run(`activeBranches(${id})[${tier}][${option}].description`);
+      assert.equal(run(`cardInfo({kind:'branch',id:${id},extra:${tier*3+option}},0).description`),description,'card and skill tree must share the same branch');
+      descriptions.push(description);
+      assert(description.length>5);
+      assert(run(`attacks.some(a=>a.group.skill===${id})`),weapon+' branch casts');
+      if(effect.stun)assert(run(`attacks.some(a=>a.group.skill===${id}&&a.stun>=${effect.stun})`));
+      if(effect.slow)assert(run(`attacks.some(a=>a.group.skill===${id}&&a.slow>=${effect.slow})`));
+      if(effect.echo){run('updateAttackQueue(.8)');assert(run('attacks.some(a=>a.talentEcho)'),weapon+' echo actually appears');}
+      run(`{state.hp=20;state.mp=1;player.shield=0;const branchAttack=attacks.find(a=>a.group.skill===${id}&&!a.talentEcho);resolveAttackHit(branchAttack,enemies[0]);}`);
+      if(effect.heal)assert(run(`state.hp>=20+Math.ceil(state.maxHp*${effect.heal})`));
+      if(effect.mana)assert(run(`state.mp>=1+${effect.mana}`));
+      if(effect.shield)assert(run('player.shield>0&&player.shieldTime>=3'));
+    }
+    assert(new Set(descriptions).size>=33,weapon+' branches must differ between skills');
+  }
+  for(const dir of [-1,1]){
+    run(`setupShot('staff',80,[2]);player.dir=${dir};enemies=[];player.attackCd=99;useSkill(2);globalThis.water=attacks.find(a=>a.waterTornado);globalThis.waterStart=water.x`);
+    assert(run('water&&water.ticks===4&&water.maxLife===3'));
+    advance(30);
+    assert(run(`Math.abs((water.x-waterStart)*${dir}-240)<.01&&water.vx*${dir}>0`),'crest travels 240 units in half a second');
+    advance(40);const stop=run('water.x');
+    assert(run('water.vx===0&&water.life>1'),'water tornado stops and lingers');
+    assert(run(`Math.abs((water.x-waterStart)*${dir}-345.6)<.01`),'longer crest reaches the same range in both directions');
+    advance(30);assert.equal(run('water.x'),stop,'water tornado stays at its stopping point');
+    advance(90);assert(!run('attacks.includes(water)'),'water tornado expires');
+  }
+  run("setupShot('staff',80,[3]);enemies=[];useSkill(3);globalThis.meteor=attacks.find(a=>a.kind==='meteor')");
+  advance(15);assert(!run("effects.some(f=>f.kind==='meteorCrater')"),'no crater before impact');
+  advance(30);assert(run("effects.filter(f=>f.kind==='meteorCrater').length===1"),'impact creates one crater');
+  advance(30);assert(run("!attacks.includes(meteor)&&effects.some(f=>f.kind==='meteorCrater')"),'crater outlives the explosion');
+  advance(180);assert(!run("effects.some(f=>f.kind==='meteorCrater')"),'crater fades without changing terrain');
+  console.log('Checked travelling and lingering water tornadoes in both directions and timed meteor craters');
+  console.log('Checked all 108 active branches, actual control, echoes, healing, mana and shields');
   console.log('Checked skill points, branch locks, evolution, both slots, temporary card branches and all three classes');
 };

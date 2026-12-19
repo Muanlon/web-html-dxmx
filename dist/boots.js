@@ -60,12 +60,25 @@ window.drawDaylessBoots=(()=>{
     const motions=poses[weapon];
     return index>=12?poses.response[index-12]:motions[Math.min(motions.length-1,Math.max(0,index-3))];
   }
+  function erase(c,weapon,index){
+    const pose=bootPose(weapon,index);
+    c.save();c.globalCompositeOperation='destination-out';
+    if(index<4){
+      // Keep the trouser bridge between the cuffs; the old boot mask spans both legs.
+      const left=Math.min(pose[0],pose[4]),right=Math.max(pose[0],pose[4]),top=Math.min(pose[1]-Math.abs(pose[3]),pose[5]-Math.abs(pose[7]));
+      path(c,[left+18,top-12,(left+right)/2,top+40,right-18,top-12]);
+      c.rect(-48,-48,458,458);c.clip('evenodd');
+    }
+    for(const cut of pose[8]){path(c,cut);c.fill()}
+    if(index<4){
+      const sole=Math.max(pose[1],pose[5]),left=Math.min(pose[0],pose[4]),right=Math.max(pose[0],pose[4]);
+      c.fillRect(left-85,sole-3,right-left+170,365-sole);
+    }
+    c.restore();
+  }
   function draw(c,weapon,index,gear,atlas){
     const [gx,gy,h,points]=boots[gear.setId],tile=atlas.naturalWidth/4;
     const pose=bootPose(weapon,index);
-    c.save();c.globalCompositeOperation='destination-out';
-    for(const cut of pose[8]){path(c,cut);c.fill()}
-    c.restore();
     for(let i=0;i<8;i+=4){
       const x=pose[i],y=pose[i+1],a=pose[i+2],size=pose[i+3];
       c.save();c.translate(x,y);c.rotate(a*Math.PI/180);
@@ -75,6 +88,7 @@ window.drawDaylessBoots=(()=>{
       c.restore();
     }
   }
+  draw.erase=erase;
   draw.pose=bootPose;
   return draw;
 })();

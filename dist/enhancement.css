@@ -2,7 +2,7 @@
 .grade-1{--grade:#8bcbff}
 .grade-2{--grade:#f4be69}
 .ore-icon{
-  display:block;flex:none;width:36px;height:36px;background:url("assets/forge-ores.svg") no-repeat;
+  display:block;flex:none;width:36px;height:36px;background:url("assets/forge-materials-scene-v4.webp") no-repeat;
   background-size:400% 200%;filter:drop-shadow(0 2px 2px #160f0c)
 }
 .ore-icon:is(.grade-1,.grade-2){filter:drop-shadow(0 0 4px var(--grade))}

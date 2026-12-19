@@ -167,7 +167,7 @@ dialog{border:1px solid var(--rim);border-radius:8px;background:var(--ui-panel-2
 .inventory-pack .quick-bind-slots small{border:1px solid #96714d;border-radius:3px;padding:1px 4px;color:#dabf9b}
 .inventory-pack [data-item=""] em{display:none}
 .inventory-pack>footer span{display:flex;align-items:center;gap:5px;font-size:15px}
-.pack-coin{width:24px;aspect-ratio:1;background:url('assets/loot-icons-v1.webp') 66.6667% 33.3333%/400% 400%}
+.pack-coin{width:24px;aspect-ratio:1;background:url('assets/loot-icons-scene-v2.webp') 66.6667% 33.3333%/400% 400%}
 @media(hover:hover){.inventory-layout button:enabled:hover{filter:brightness(1.2)}}
 
 /* Shared game HUD. Only the input surfaces select a device layout. */
@@ -496,7 +496,7 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
 #autoBtn{--art:16.6667% 50%}
 [data-action="dash"]{--art:33.3333% 50%}
 .settings-button{--art:83.3333% 50%}
-[data-id="shop"] .visual-hero{--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:66.6667% 33.3333%}
+[data-id="shop"] .visual-hero{--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:66.6667% 33.3333%}
 [data-buff="haste"]{--art:33.3333% 50%}
 [data-buff="recharge"]{--art:16.6667% 50%}
 [data-buff="critical"]{--art:83.3333% 33.3333%}
@@ -505,17 +505,14 @@ html:is(.game-only,:fullscreen) .game-wrap{width:100%;height:100%;max-width:none
 [data-buff="echo"]{--art:16.6667% 16.6667%}
 [data-buff="shield"]{--art:0% 100%}
 .buff-hud [data-buff="shield"] em{color:#bcffdf}
-[data-item="potion"],.shop-card:has([data-buy="potion"]),.warehouse-stacks article:has([data-storage-stack="potion"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:0% 0%}
-[data-item="bounceMushroom"],.visual-card:has([data-do="bounceMushroom"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:66.6667% 66.6667%}
-[data-item="advancedBounceMushroom"]{--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:100% 66.6667%}
-[data-item="corrosivePotion"],.visual-card:has([data-do="corrosivePotion"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:0% 100%}
+[data-item="potion"],.shop-card:has([data-buy="potion"]),.warehouse-stacks article:has([data-storage-stack="potion"]){--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:0% 0%}
 .visual-hero,.checkpoint-dialog{--art:83.3333% 66.6667%}
 .brand-mark,.shop-card:has([data-buy="charm"]){--art:100% 66.6667%}
-[data-item="iron"],.shop-card:has([data-buy="iron"]),.warehouse-stacks article:has([data-storage-stack="iron"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:33.3333% 100%}
-[data-item="spore"],.warehouse-stacks article:has([data-storage-stack="spore"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:66.6667% 100%}
-[data-item="core"],.visual-card:has([data-do="process"]),.warehouse-stacks article:has([data-storage-stack="core"]){--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:100% 100%}
-[data-item="mushroomCap"]{--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:0% 66.6667%}
-[data-item="venom"]{--icon-sheet:url("assets/loot-icons-v1.webp");--sheet-size:400%;--art:33.3333% 66.6667%}
+[data-item="iron"],.shop-card:has([data-buy="iron"]),.warehouse-stacks article:has([data-storage-stack="iron"]){--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:33.3333% 100%}
+[data-item="spore"],.warehouse-stacks article:has([data-storage-stack="spore"]){--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:66.6667% 100%}
+[data-item="core"],.visual-card:has([data-do="process"]),.warehouse-stacks article:has([data-storage-stack="core"]){--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:100% 100%}
+[data-item="mushroomCap"]{--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:0% 66.6667%}
+[data-item="venom"]{--icon-sheet:url("assets/loot-icons-scene-v2.webp");--sheet-size:400%;--art:33.3333% 66.6667%}
 .shop-card:has([data-buy="weapon"]){--art:0% 0%}
 .shop-card:has([data-buy="armor"]){--art:0% 100%}
 [data-id="forge"] .visual-hero{--art:33.3333% 100%}
@@ -953,3 +950,5 @@ dialog{background:var(--paper-grain),var(--ui-panel-2)}
   .game-wrap button,.bar i,.xp-dock .xp-track i{transition:none}
   .rotate-device span{animation:none}
 }
+
+#panel#panel .settings-session-actions{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:10px 0 12px;background:#2b211c;border-bottom:1px solid #96754c;margin-bottom:12px}#panel#panel .settings-session-actions button{flex:1;min-height:36px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700}#panel#panel .settings-session-actions button:last-child{color:#efbd9d}

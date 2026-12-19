@@ -110,12 +110,7 @@ module.exports=({run,advance,assert,querySelector})=>{
   run("markRecovery('event')");
   assert(run("bossRequirements(0).ready&&!state.unlockedFieldMaps.includes('c2s1m1')"),'completing every map only opens the boss');
   const winBoss=()=>{
-    for(let i=run('runSlots().length');i<2;i++){
-      assert(run('enemies[0].scout'));
-      run("damageEnemy(enemies[0],1e6)");advance(55);
-      assert(run("draftOpen()"));run("chooseCard('0')");advance(1);
-    }
-    assert(run("enemies[0].type==='boss'&&runSlots().length===2"));
+    assert(run("enemies[0].type==='boss'&&!cardBuild(state.run)&&!state.run.queue.length&&!draftOpen()"));
     advance(30);run("damageEnemy(enemies[0],1e6)");
   };
   follow('boss');winBoss();

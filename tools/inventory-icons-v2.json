@@ -1,0 +1,30 @@
+{
+  "generator": "Built-in image_gen",
+  "styleReference": "dist/assets/forge-materials-scene-v4.webp",
+  "prompts": {
+    "base": "Match reference 1's hand-painted 2D cave-game item style exactly: soft warm dark-brown THIN irregular outlines, broad simple shaded planes, physically specific material surfaces, restrained wear and color, readable small icons, no uniform paper overlay, no vector clipart, no neon, no modern UI frames, no labels, no text. Transparent background. Strict equal square cells with all items centered independently at 76 percent cell extent, identical padding, NO crossing cell boundaries. Do not change the original object identities or the order of cells. Reference 2 is the original inventory sheet whose items you are redrawing, not a style to copy. ",
+    "gear": "2:1 atlas, EXACT four columns by two rows. Top row: sword, staff, longbow, offhand charm/flask. Bottom row: helmet or bandana, necklace, torso coat/armor (no person), pair of boots. Match original set motifs and color theme and object facing, silhouette, proportions, size within each cell closely, improve cohesion with reference1. Preserve metal sharp highlights, crystal facets, cloth folds, wood grain and leather seams, all in painterly game art.",
+    "loot": "1:1 square atlas, EXACT four columns by four rows. Row1 red healing potion with a cream plus symbol; blue mana potion with cream crescent; amber attack potion with flame; green defense potion with shield. Row2 purple experience potion with diamond star; gold experience potion with two stars; gold coin with embossed star; leather treasure chest. Row3 orange mushroom cap with gills; green venom droplet; red spotted bounce mushroom with curled stalk; gold spotted advanced bounce mushroom with curled stalk. Row4 green corrosive potion in conical corked flask with few bubbles; dark iron ore cluster; three turquoise spore bulbs with fine stems; purple crystal cluster. Keep original iconic symbols but hand-painted instead of glossy sticker. Mushroom caps are fungal material, crystal is crystal, ore is metal, bottles are clear thick glass with actual liquids and corks. White glints restrained. All16 complete centered not touching."
+  },
+  "equipmentReferences": [
+    "dist/assets/gear-set-01-ink-v1.fine.webp",
+    "dist/assets/gear-set-40-ink-v1.fine.webp",
+    "dist/assets/gear-set-80-ink-v1.fine.webp",
+    "dist/assets/gear-set-120-ink-v1.fine.webp",
+    "dist/assets/gear-set-160-ink-v1.fine.webp",
+    "dist/assets/gear-set-210-ink-v1.fine.webp",
+    "dist/assets/gear-set-255-ink-v1.fine.webp"
+  ],
+  "itemReference": "dist/assets/loot-icons-v1.webp",
+  "outputs": [
+    "dist/assets/gear-icons-01-scene-v2.webp",
+    "dist/assets/gear-icons-40-scene-v2.webp",
+    "dist/assets/gear-icons-80-scene-v2.webp",
+    "dist/assets/gear-icons-120-scene-v2.webp",
+    "dist/assets/gear-icons-160-scene-v2.webp",
+    "dist/assets/gear-icons-210-scene-v2.webp",
+    "dist/assets/gear-icons-255-scene-v2.webp",
+    "dist/assets/loot-icons-scene-v2.webp"
+  ],
+  "export": "Transparent RGBA. Each cell is alpha-bounds cropped and fitted with preserved aspect ratio into a 192px square with 15px minimum padding. Encoded WebP quality 92, alpha quality 100. Gear atlases 4x2, item atlas 4x4."
+}
